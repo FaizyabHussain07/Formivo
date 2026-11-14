@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { CommunityFeedback } from "@/components/marketing/community-feedback";
 import { Faq, faqItems } from "@/components/marketing/faq";
-import { FeaturedBadges } from "@/components/marketing/featured-badges";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { FounderSection } from "@/components/marketing/founder-section";
 import { HowItWorks } from "@/components/marketing/how-it-works";
@@ -286,30 +285,6 @@ export default function HomePage() {
             </div>
           </div>
           <Faq />
-        </Container>
-      </section>
-
-      <section aria-labelledby="featured-heading" className="border-b border-border">
-        <Container className="flex flex-col gap-6 py-14">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-2">
-              <span className="eyebrow">Featured on</span>
-              <h2
-                id="featured-heading"
-                className="max-w-2xl text-2xl font-semibold tracking-tight text-foreground"
-              >
-                Listed on the launch directories developers actually read.
-              </h2>
-            </div>
-            <Link
-              href="/featured-on"
-              className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
-            >
-              All listings
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-          <FeaturedBadges compact />
         </Container>
       </section>
 

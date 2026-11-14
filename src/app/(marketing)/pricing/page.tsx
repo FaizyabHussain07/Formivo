@@ -1,15 +1,19 @@
-import { Check } from "lucide-react";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { TrackView } from "@/components/analytics/track-view";
+import { PricingTiers } from "@/components/billing/pricing-tiers";
 import { JsonLd } from "@/components/marketing/structured-data";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { getSessionUser } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
+import { getBillingConfig } from "@/lib/billing/paddle";
 import { PLANS, PLAN_ORDER, type PlanKey } from "@/lib/billing/plans";
+import { annualBillingAvailable, getPricingTiers } from "@/lib/billing/tiers";
 import { canonicalUrl, socialImage } from "@/lib/seo";
-import { cn } from "@/lib/utils/cn";
 
 const seoTitle = "Formivo Pricing: Free, Light, Pro and Agency Plans";
 const seoDescription =
@@ -64,7 +68,7 @@ const faqs = [
   {
     question: "Do you offer annual billing?",
     answer:
-      "Not yet. Only monthly prices are configured, so there is no annual discount to show. When annual prices exist they will be listed on this page rather than promised in advance.",
+      "Yes. Switch the toggle to Yearly and each tier shows its annual price, which is two months cheaper than paying monthly. Annual plans are billed once a year in USD by Paddle.",
   },
   {
     question: "Is there a team seat?",
@@ -103,9 +107,86 @@ const rows: { label: string; render: (key: PlanKey) => string }[] = [
   { label: "Support", render: (key) => (key === "free" ? "Email, best effort" : key === "light" ? "Email" : "Priority email") },
 ];
 
-export default function Page() {
-  const payments = getPaymentAvailability();
+function PlansFallback() {
+  return (
+    <div id="plans" className="flex flex-col gap-6">
+      <div className="mx-auto h-9 w-56 animate-pulse rounded-full bg-surface-muted" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((index) => (
+          <div
+            key={index}
+            className="flex h-80 flex-col gap-4 rounded-2xl border border-border bg-surface p-6"
+          >
+            <div className="h-4 w-24 animate-pulse rounded bg-surface-muted" />
+            <div className="h-3 w-40 animate-pulse rounded bg-surface-muted" />
+            <div className="h-9 w-28 animate-pulse rounded bg-surface-muted" />
+            <div className="mt-auto h-10 w-full animate-pulse rounded-lg bg-surface-muted" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
+/**
+ * Prices, the billing toggle and the subscribe buttons.
+ *
+ * Session and geo headers are per-request reads, so this section streams inside its own
+ * suspense boundary: the page shell (headline, comparison table, FAQ) is served at once
+ * and the live Paddle prices fill in as soon as they are resolved.
+ */
+async function PlansSection() {
+  const payments = getPaymentAvailability();
+  const billing = getBillingConfig();
+  const tiers = getPricingTiers();
+  const user = await getSessionUser();
+
+  // Country is only forwarded when the host actually provides it. Without the header
+  // no country is passed, so Paddle detects the visitor from their own IP instead.
+  const countryHeader = (await headers()).get("x-vercel-ip-country")?.trim().toUpperCase() ?? "";
+  const countryCode = /^[A-Z]{2}$/.test(countryHeader) ? countryHeader : null;
+
+  return (
+    <div id="plans" className="scroll-mt-24">
+      {billing.clientToken ? (
+        <PricingTiers
+          tiers={tiers.map((tier) => ({
+            planKey: tier.planKey,
+            name: tier.name,
+            description: tier.description,
+            features: tier.features,
+            featured: tier.featured,
+            priceId: { month: tier.priceId.month ?? "", year: tier.priceId.year ?? "" },
+          }))}
+          environment={billing.environment}
+          clientToken={billing.clientToken}
+          countryCode={countryCode}
+          annualAvailable={annualBillingAvailable(tiers)}
+          signedIn={Boolean(user)}
+          email={user?.email ?? null}
+          checkoutEnabled={payments.checkoutEnabled}
+          checkoutNote={
+            payments.checkoutEnabled
+              ? payments.note
+              : "Paid checkout is not open on this deployment yet. Create a free account and keep your data."
+          }
+        />
+      ) : (
+        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-foreground-secondary">
+          Live prices are unavailable because this deployment has no Paddle client token.
+        </p>
+      )}
+      <p className="mt-4 text-center text-sm text-foreground-secondary">
+        Need a single form at no cost?{" "}
+        <Link href="/signup" className="font-medium text-accent hover:underline">
+          Start on the Free plan {"–"} one active form, 100 submissions a month, no card required.
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+export default function Page() {
   return (
     <Container className="flex flex-col gap-14 py-14 sm:py-20">
       <TrackView event="pricing_viewed" />
@@ -137,67 +218,13 @@ export default function Page() {
         </h1>
         <p className="max-w-xl text-base text-foreground-secondary">
           Every plan includes the same public endpoint, validation, spam controls and client access
-          model. Monthly prices in USD, billed through Paddle. No annual plans yet.
+          model. Prices are localized by Paddle, billed monthly or yearly in USD.
         </p>
       </header>
 
-      <div id="plans" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {PLAN_ORDER.map((key) => {
-          const plan = PLANS[key];
-          const featured = plan.featured;
-          return (
-            <section
-              key={plan.key}
-              aria-labelledby={`plan-${plan.key}`}
-              className={cn(
-                "relative flex flex-col gap-5 rounded-2xl border bg-surface p-6",
-                featured
-                  ? "border-accent/60 shadow-[0_16px_40px_-24px_rgb(15_118_110/0.45)]"
-                  : "border-border shadow-[0_1px_2px_rgb(11_31_28/0.04)]",
-              )}
-            >
-              {featured ? (
-                <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground">
-                  Most popular
-                </span>
-              ) : null}
-              <div className="flex flex-col gap-1">
-                <h2 id={`plan-${plan.key}`} className="text-[15px] font-semibold text-foreground">
-                  {plan.name}
-                </h2>
-                <p className="text-sm text-foreground-secondary">{plan.description}</p>
-              </div>
-              <p className="flex items-baseline gap-1">
-                <span className="text-4xl font-semibold tracking-tight text-foreground">
-                  ${plan.priceMonthly}
-                </span>
-                <span className="text-sm text-foreground-muted">/ month</span>
-              </p>
-              <ul className="flex flex-1 flex-col gap-2.5 text-sm text-foreground-secondary">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              <ButtonLink
-                href={key === "free" ? "/signup" : `/checkout/${key}`}
-                variant={featured ? "primary" : "secondary"}
-              >
-                {key === "free" ? "Start free" : `Choose ${plan.name}`}
-              </ButtonLink>
-              <p className="text-center text-xs text-foreground-muted">
-                {key === "free"
-                  ? "No card required."
-                  : payments.checkoutEnabled
-                    ? payments.note
-                    : "Paid checkout is not open on this deployment yet. Create a free account and keep your data."}
-              </p>
-            </section>
-          );
-        })}
-      </div>
+      <Suspense fallback={<PlansFallback />}>
+        <PlansSection />
+      </Suspense>
 
       <section
         id="compare"

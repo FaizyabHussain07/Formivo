@@ -38,9 +38,10 @@ const contentSecurityPolicy = [
   isProduction
     ? `script-src 'self' 'unsafe-inline' ${analyticsScriptOrigins}`
     : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${analyticsScriptOrigins}`,
-  "style-src 'self' 'unsafe-inline'",
+  // Paddle.js injects its own stylesheet and fonts from the environment's CDN.
+  "style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com",
   "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://cdn.paddle.com https://sandbox-cdn.paddle.com",
   // The founder walkthrough and the Paddle checkout overlay are the only third-party
   // frames on the site.
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://*.paddle.com",

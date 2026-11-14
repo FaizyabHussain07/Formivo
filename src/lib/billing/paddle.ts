@@ -33,8 +33,22 @@ export type BillingConfig = {
   clientToken: string | undefined;
 };
 
+/** Reads the environment without a fallback, so a missing value is never mistaken for sandbox. */
+function readPaddleEnvironment(): PaddleEnvironment | null {
+  const value = getServerEnv().PADDLE_ENVIRONMENT;
+  return value === "sandbox" || value === "production" ? value : null;
+}
+
+/**
+ * The environment is never defaulted: an unset PADDLE_ENVIRONMENT must fail loudly
+ * instead of quietly charging against the sandbox (or the live account).
+ */
 export function getPaddleEnvironment(): PaddleEnvironment {
-  return getServerEnv().PADDLE_ENVIRONMENT === "production" ? "production" : "sandbox";
+  const environment = readPaddleEnvironment();
+  if (!environment) {
+    throw new AppError("NOT_CONFIGURED", "PADDLE_ENVIRONMENT must be set to sandbox or production.");
+  }
+  return environment;
 }
 
 export function paddleApiBase(environment = getPaddleEnvironment()): string {
@@ -44,29 +58,34 @@ export function paddleApiBase(environment = getPaddleEnvironment()): string {
 export function getBillingConfig(): BillingConfig {
   const env = getServerEnv();
   const status = getIntegrationStatus(env, "paddle");
+  const environment = readPaddleEnvironment();
+  const missing = environment ? status.missing : [...status.missing, "PADDLE_ENVIRONMENT"];
   return {
-    configured: status.configured,
-    missing: status.missing,
-    environment: getPaddleEnvironment(),
+    configured: missing.length === 0,
+    missing,
+    environment: environment ?? "sandbox",
     clientToken: env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN,
   };
 }
 
-function priceIdForPlan(plan: PlanKey): string | undefined {
+export type BillingCycle = "month" | "year";
+
+/** Each plan has a monthly and an optional annual price, both from the environment. */
+export function priceIdForPlan(plan: PlanKey, cycle: BillingCycle = "month"): string | undefined {
   const env = getServerEnv();
-  if (plan === "light") return env.PADDLE_PRICE_LIGHT;
-  if (plan === "pro") return env.PADDLE_PRICE_PRO;
-  if (plan === "agency") return env.PADDLE_PRICE_AGENCY;
+  if (plan === "light") return cycle === "year" ? env.PADDLE_PRICE_LIGHT_YEAR : env.PADDLE_PRICE_LIGHT;
+  if (plan === "pro") return cycle === "year" ? env.PADDLE_PRICE_PRO_YEAR : env.PADDLE_PRICE_PRO;
+  if (plan === "agency") return cycle === "year" ? env.PADDLE_PRICE_AGENCY_YEAR : env.PADDLE_PRICE_AGENCY;
   return undefined;
 }
 
-/** Maps a Paddle price id back to a plan. Unknown prices return null. */
+/** Maps a Paddle price id back to a plan, for either billing cycle. */
 export function planForPriceId(priceId: string | null | undefined): PlanKey | null {
   if (!priceId) return null;
   const env = getServerEnv();
-  if (env.PADDLE_PRICE_LIGHT === priceId) return "light";
-  if (env.PADDLE_PRICE_PRO === priceId) return "pro";
-  if (env.PADDLE_PRICE_AGENCY === priceId) return "agency";
+  if (env.PADDLE_PRICE_LIGHT === priceId || env.PADDLE_PRICE_LIGHT_YEAR === priceId) return "light";
+  if (env.PADDLE_PRICE_PRO === priceId || env.PADDLE_PRICE_PRO_YEAR === priceId) return "pro";
+  if (env.PADDLE_PRICE_AGENCY === priceId || env.PADDLE_PRICE_AGENCY_YEAR === priceId) return "agency";
   return null;
 }
 
@@ -121,13 +140,18 @@ export async function createCheckoutTransaction(input: {
   workspaceId: string;
   plan: PlanKey;
   appUrl: string;
+  cycle?: BillingCycle;
+  /** Page the overlay and Paddle's own checkout return to after a payment. */
+  successPath?: string;
 }): Promise<CheckoutSession> {
   if (!isPaidPlan(input.plan)) {
     throw new AppError("INVALID_REQUEST", "This plan does not require checkout.");
   }
 
   const config = getBillingConfig();
-  const priceId = priceIdForPlan(input.plan);
+  const cycle = input.cycle ?? "month";
+  const successPath = input.successPath ?? "/billing?checkout=success";
+  const priceId = priceIdForPlan(input.plan, cycle);
   if (!config.configured || !priceId || !config.clientToken) {
     throw new AppError("NOT_CONFIGURED", "Billing is not configured on this deployment.");
   }
@@ -139,7 +163,7 @@ export async function createCheckoutTransaction(input: {
       plan: input.plan,
     },
     checkout: {
-      url: `${input.appUrl}/billing?checkout=success`,
+      url: `${input.appUrl}${successPath}`,
     },
   };
 
@@ -150,7 +174,7 @@ export async function createCheckoutTransaction(input: {
     body,
     // One click, one transaction. A retried request reuses the same provider record
     // when the caller supplies the same id.
-    idempotencyKey: `checkout-${input.workspaceId}-${input.plan}-${Math.floor(Date.now() / 60_000)}`,
+    idempotencyKey: `checkout-${input.workspaceId}-${input.plan}-${cycle}-${Math.floor(Date.now() / 60_000)}`,
   });
 
   const transactionId = result.data?.id;
@@ -174,12 +198,13 @@ export async function createCheckoutTransaction(input: {
 export async function updateSubscriptionPlan(input: {
   subscriptionId: string;
   plan: PlanKey;
+  cycle?: BillingCycle;
 }): Promise<void> {
   if (!isPaidPlan(input.plan)) {
     throw new AppError("INVALID_REQUEST", "Cancelling is done from the customer portal.");
   }
 
-  const priceId = priceIdForPlan(input.plan);
+  const priceId = priceIdForPlan(input.plan, input.cycle ?? "month");
   if (!getBillingConfig().configured || !priceId) {
     throw new AppError("NOT_CONFIGURED", "Billing is not configured on this deployment.");
   }
@@ -192,6 +217,30 @@ export async function updateSubscriptionPlan(input: {
       custom_data: { plan: input.plan },
     },
   });
+}
+
+/**
+ * Resolves the Paddle customer for a subscription.
+ *
+ * Used when the mirrored row has no `provider_customer_id` (for example a deployment
+ * whose Paddle column migration has not been applied yet): the portal still works
+ * because the customer is read from the provider, not from the browser.
+ */
+export async function getCustomerIdForSubscription(
+  subscriptionId: string,
+): Promise<string | null> {
+  if (!getBillingConfig().configured || !subscriptionId) return null;
+
+  try {
+    const result = await paddleRequest<{ data?: { customer_id?: string | null } }>(
+      `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      { method: "GET" },
+    );
+    const customerId = result.data?.customer_id;
+    return customerId && customerId.startsWith("ctm_") ? customerId : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Authenticated Paddle customer portal for an existing customer id. */

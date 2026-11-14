@@ -4,63 +4,25 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { startCheckoutAction, type BillingState } from "@/app/(developer)/billing/actions";
+import { loadPaddle } from "@/components/billing/paddle-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 const initialState: BillingState = {};
-
-type PaddleCheckout = {
-  open: (options: Record<string, unknown>) => void;
-};
-
-type PaddleGlobal = {
-  Environment: { set: (environment: "sandbox" | "production") => void };
-  Initialize: (options: Record<string, unknown>) => void;
-  Checkout: PaddleCheckout;
-};
-
-declare global {
-  interface Window {
-    Paddle?: PaddleGlobal;
-  }
-}
-
-const PADDLE_SCRIPT_ID = "formivo-paddle";
-let paddleLoader: Promise<PaddleGlobal | null> | null = null;
-
-/** Loads Paddle.js once and waits for it to be usable, or resolves null if blocked. */
-function loadPaddle(): Promise<PaddleGlobal | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  if (window.Paddle) return Promise.resolve(window.Paddle);
-  if (paddleLoader) return paddleLoader;
-
-  paddleLoader = new Promise((resolve) => {
-    const existing = document.getElementById(PADDLE_SCRIPT_ID) as HTMLScriptElement | null;
-    const script = existing ?? document.createElement("script");
-    const done = () => resolve(window.Paddle ?? null);
-    script.addEventListener("load", done, { once: true });
-    script.addEventListener("error", () => resolve(null), { once: true });
-    if (!existing) {
-      script.id = PADDLE_SCRIPT_ID;
-      script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-      script.async = true;
-      document.head.appendChild(script);
-    }
-  });
-
-  return paddleLoader;
-}
 
 export function CheckoutButton({
   plan,
   label,
   disabled,
   disabledLabel,
+  email,
 }: {
   plan: "light" | "pro" | "agency";
   label: string;
   disabled?: boolean;
   disabledLabel?: string;
+  /** Prefills the signed-in customer's email in the Paddle overlay. */
+  email?: string | null;
 }) {
   const [state, formAction, pending] = useActionState(startCheckoutAction, initialState);
   const [clientError, setClientError] = useState<string | null>(null);
@@ -100,11 +62,13 @@ export function CheckoutButton({
         });
         paddle.Checkout.open({
           transactionId: checkout.transactionId,
+          ...(email ? { customer: { email } } : {}),
           settings: {
             displayMode: "overlay",
+            variant: "one-page",
             theme: "light",
             allowLogout: false,
-            successUrl: `${window.location.origin}/billing?checkout=success`,
+            successUrl: `${window.location.origin}${checkout.successPath}`,
           },
         });
       } catch {
@@ -116,7 +80,7 @@ export function CheckoutButton({
     return () => {
       cancelled = true;
     };
-  }, [state.checkout, router]);
+  }, [state.checkout, router, email]);
 
   const error = state.error ?? clientError;
 

@@ -7,8 +7,10 @@ import { requireDeveloper } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
 import {
   createCheckoutTransaction,
+  getCustomerIdForSubscription,
   getCustomerPortalUrl,
   updateSubscriptionPlan,
+  type BillingCycle,
 } from "@/lib/billing/paddle";
 import { isPlanKey } from "@/lib/billing/plans";
 import { getPublicEnv } from "@/lib/env/public";
@@ -23,6 +25,9 @@ export type BillingState = {
     environment: "sandbox" | "production";
     checkoutUrl: string | null;
     plan: string;
+    cycle: BillingCycle;
+    /** Page the overlay returns to after a successful payment. */
+    successPath: string;
   };
 };
 
@@ -32,6 +37,12 @@ export async function startCheckoutAction(
 ): Promise<BillingState> {
   const developer = await requireDeveloper();
   const plan = String(formData.get("plan") ?? "");
+  const requestedCycle = String(formData.get("cycle") ?? "month");
+  const cycle: BillingCycle = requestedCycle === "year" ? "year" : "month";
+  const successPath =
+    String(formData.get("successPath") ?? "") === "/welcome"
+      ? "/welcome"
+      : "/billing?checkout=success";
 
   if (!isPlanKey(plan) || plan === "free") {
     return { error: "Choose a paid plan to continue." };
@@ -50,7 +61,7 @@ export async function startCheckoutAction(
     // paying for two subscriptions at once.
     const existingSubscription = developer.entitlements.providerSubscriptionId;
     if (existingSubscription) {
-      await updateSubscriptionPlan({ subscriptionId: existingSubscription, plan });
+      await updateSubscriptionPlan({ subscriptionId: existingSubscription, plan, cycle });
       await queueAnalyticsEvent("upgrade");
       return {
         notice:
@@ -61,6 +72,8 @@ export async function startCheckoutAction(
     const checkout = await createCheckoutTransaction({
       workspaceId: developer.workspace.id,
       plan,
+      cycle,
+      successPath,
       appUrl: getPublicEnv().NEXT_PUBLIC_APP_URL,
     });
     await queueAnalyticsEvent("select_plan", "begin_checkout");
@@ -72,6 +85,8 @@ export async function startCheckoutAction(
         environment: checkout.environment,
         checkoutUrl: checkout.checkoutUrl,
         plan,
+        cycle,
+        successPath,
       },
     };
   } catch (error) {
@@ -82,7 +97,12 @@ export async function startCheckoutAction(
 
 export async function openBillingPortalAction(): Promise<void> {
   const developer = await requireDeveloper();
-  const customerId = developer.entitlements.providerCustomerId;
+  // The customer id comes from the mirrored row when present, otherwise from the
+  // subscription on Paddle. It is never taken from the request.
+  const subscriptionId = developer.entitlements.providerSubscriptionId;
+  const customerId =
+    developer.entitlements.providerCustomerId ??
+    (subscriptionId ? await getCustomerIdForSubscription(subscriptionId) : null);
   if (!customerId) redirect("/billing?portal=unavailable");
 
   const url = await getCustomerPortalUrl(customerId);

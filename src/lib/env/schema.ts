@@ -68,6 +68,10 @@ export const serverEnvSchema = publicEnvSchema.extend({
   PADDLE_PRICE_LIGHT: optionalString,
   PADDLE_PRICE_PRO: optionalString,
   PADDLE_PRICE_AGENCY: optionalString,
+  // Annual prices. Optional: without them the pricing page shows monthly only.
+  PADDLE_PRICE_LIGHT_YEAR: optionalString,
+  PADDLE_PRICE_PRO_YEAR: optionalString,
+  PADDLE_PRICE_AGENCY_YEAR: optionalString,
   // Deliberate switch: production checkout stays off until this is "true".
   BILLING_CHECKOUT_ENABLED: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),

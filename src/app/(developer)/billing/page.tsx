@@ -118,7 +118,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
               </dd>
             </div>
           </dl>
-          {entitlements.providerCustomerId ? (
+          {entitlements.providerCustomerId || entitlements.providerSubscriptionId ? (
             <form action={openBillingPortalAction} className="mt-4">
               <Button type="submit" variant="secondary" size="sm">
                 Manage payment and invoices
@@ -180,6 +180,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
                 ) : isPaidPlan(planKey) ? (
                   <CheckoutButton
                     plan={planKey}
+                    email={developer.user.email}
                     label={
                       entitlements.providerSubscriptionId ? `Switch to ${plan.name}` : `Choose ${plan.name}`
                     }
