@@ -39,7 +39,7 @@ const contentSecurityPolicy = [
     ? `script-src 'self' 'unsafe-inline' ${analyticsScriptOrigins}`
     : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${analyticsScriptOrigins}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com",
+  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co",
   "font-src 'self' data:",
   // The founder walkthrough and the Paddle checkout overlay are the only third-party
   // frames on the site.

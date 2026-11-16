@@ -27,6 +27,28 @@ export const directories: DirectoryListing[] = [
     note: "Product page",
   },
   {
+    name: "ProductsBoost",
+    href: "https://productsboost.com/?ref=badge",
+    badge: {
+      src: "https://productsboost.com/badge.svg",
+      width: 220,
+      height: 54,
+      alt: "Featured on ProductsBoost",
+    },
+    note: "Featured listing",
+  },
+  {
+    name: "Better Launch",
+    href: "https://www.betterlaunch.co/product/formivo",
+    badge: {
+      src: "https://www.betterlaunch.co/badge-find-dark.svg",
+      width: 200,
+      height: 56,
+      alt: "Formivo on Better Launch",
+    },
+    note: "Product listing",
+  },
+  {
     name: "DevHunt",
     href: "https://devhunt.org/tool/formivo",
     note: "Developer tool listing",

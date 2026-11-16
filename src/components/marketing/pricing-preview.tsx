@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { getPaymentAvailability } from "@/lib/billing/availability";
 import { PLANS, PLAN_ORDER } from "@/lib/billing/plans";
 import { cn } from "@/lib/utils/cn";
 
@@ -14,6 +15,8 @@ import { cn } from "@/lib/utils/cn";
  * drift away from what the product actually enforces.
  */
 export function PricingPreview() {
+  const payments = getPaymentAvailability();
+
   return (
     <section id="pricing" className="scroll-mt-20 border-b border-border bg-surface">
       <Container className="flex flex-col gap-10 py-20 sm:py-24">
@@ -77,17 +80,26 @@ export function PricingPreview() {
                 </ul>
 
                 <div className="flex flex-col gap-2">
-                  <ButtonLink
-                    href={key === "free" ? "/signup" : "/pricing"}
-                    variant={featured ? "primary" : "secondary"}
-                  >
-                    {key === "free" ? "Start free" : `View ${plan.name}`}
-                    <ArrowRight aria-hidden="true" />
-                  </ButtonLink>
+                  {key === "free" || payments.checkoutEnabled ? (
+                    <ButtonLink
+                      href={key === "free" ? "/signup" : "/pricing"}
+                      variant={featured ? "primary" : "secondary"}
+                    >
+                      {key === "free" ? "Start free" : `View ${plan.name}`}
+                      <ArrowRight aria-hidden="true" />
+                    </ButtonLink>
+                  ) : (
+                    // Paid plans are not purchasable yet, so the button says so instead.
+                    <Button variant={featured ? "primary" : "secondary"} disabled>
+                      Coming soon
+                    </Button>
+                  )}
                   <p className="text-center text-[10.5px] text-foreground-muted">
                     {key === "free"
                       ? "No card required."
-                      : "Choose or change plans on the pricing page."}
+                      : payments.checkoutEnabled
+                        ? "Choose or change plans on the pricing page."
+                        : "Paid plans open soon. Free works today."}
                   </p>
                 </div>
               </li>

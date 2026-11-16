@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { TrackView } from "@/components/analytics/track-view";
 import { JsonLd } from "@/components/marketing/structured-data";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { getPaymentAvailability } from "@/lib/billing/availability";
 import { PLANS, PLAN_ORDER, type PlanKey } from "@/lib/billing/plans";
@@ -181,12 +181,19 @@ export default function Page() {
                   </li>
                 ))}
               </ul>
-              <ButtonLink
-                href={key === "free" ? "/signup" : `/checkout/${key}`}
-                variant={featured ? "primary" : "secondary"}
-              >
-                {key === "free" ? "Start free" : `Choose ${plan.name}`}
-              </ButtonLink>
+              {key === "free" || payments.checkoutEnabled ? (
+                <ButtonLink
+                  href={key === "free" ? "/signup" : `/checkout/${key}`}
+                  variant={featured ? "primary" : "secondary"}
+                >
+                  {key === "free" ? "Start free" : `Choose ${plan.name}`}
+                </ButtonLink>
+              ) : (
+                // Paid checkout is not open yet: never show a button that leads nowhere.
+                <Button variant={featured ? "primary" : "secondary"} disabled>
+                  Coming soon
+                </Button>
+              )}
               <p className="text-center text-xs text-foreground-muted">
                 {key === "free"
                   ? "No card required."

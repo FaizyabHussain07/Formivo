@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/auth/viewer";
+import { getPaymentAvailability } from "@/lib/billing/availability";
 import { isPlanKey } from "@/lib/billing/plans";
 
 /**
@@ -18,6 +19,12 @@ export async function GET(
   const url = new URL(request.url);
 
   if (!isPlanKey(plan) || plan === "free") {
+    return NextResponse.redirect(new URL("/pricing", url.origin));
+  }
+
+  // While checkout is closed, a paid-plan link must not start a signup for a plan that
+  // cannot be bought. The pricing page explains the state instead.
+  if (!getPaymentAvailability().checkoutEnabled) {
     return NextResponse.redirect(new URL("/pricing", url.origin));
   }
 
