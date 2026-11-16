@@ -94,8 +94,8 @@ export default function HomePage() {
           aria-hidden="true"
           className="marketing-grid pointer-events-none absolute inset-0 opacity-70"
         />
-        <Container className="relative grid gap-14 py-16 sm:py-20 lg:grid-cols-[1.02fr_1fr] lg:items-center lg:gap-12 lg:py-24">
-          <div className="flex flex-col items-start">
+        <Container className="relative grid gap-10 py-12 sm:gap-14 sm:py-20 lg:grid-cols-[1.02fr_1fr] lg:items-center lg:gap-12 lg:py-24">
+          <div className="flex min-w-0 flex-col items-start">
             <span className="animate-rise inline-flex items-center gap-2 rounded-full border border-accent/20 bg-surface/80 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-accent uppercase shadow-[0_1px_2px_rgb(11_31_42/0.04)] backdrop-blur">
               <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
               Forms to leads. Leads to clients.
@@ -103,7 +103,7 @@ export default function HomePage() {
 
             <h1
               id="hero-heading"
-              className="animate-rise mt-6 max-w-2xl text-[2.6rem] leading-[1.03] font-semibold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.55rem]"
+              className="animate-rise mt-6 max-w-2xl text-[clamp(2.2rem,8.6vw,2.6rem)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-foreground sm:text-5xl sm:leading-[1.03] xl:text-[3.55rem]"
               style={{ animationDelay: "60ms" }}
             >
               Your forms collect leads. Formivo helps you manage what happens{" "}
@@ -153,7 +153,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="animate-rise relative lg:pl-4" style={{ animationDelay: "300ms" }}>
+          <div className="animate-rise relative min-w-0 lg:pl-4" style={{ animationDelay: "300ms" }}>
             <ProductPreview />
           </div>
         </Container>

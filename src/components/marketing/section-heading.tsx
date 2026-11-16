@@ -30,30 +30,41 @@ export function SectionHeading({
       <span className="eyebrow">{eyebrow}</span>
       <div
         className={cn(
-          "flex w-full flex-col gap-4",
-          align === "center" ? "items-center" : "sm:flex-row sm:items-end sm:justify-between",
+          "w-full gap-4",
+          align === "center"
+            ? "flex flex-col items-center"
+            : "grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end",
         )}
       >
         <h2
           className={cn(
-            "max-w-2xl text-3xl leading-[1.12] font-semibold tracking-[-0.022em] text-balance text-foreground sm:text-4xl lg:text-[2.65rem]",
+            "min-w-0 max-w-2xl text-3xl leading-[1.12] font-semibold tracking-[-0.022em] text-balance text-foreground sm:text-4xl lg:text-[2.65rem]",
             titleClassName,
           )}
         >
           {title}
         </h2>
-        {actions ? <div className="shrink-0">{actions}</div> : null}
+        {description ? (
+          <p
+            className={cn(
+              "max-w-2xl text-[15px] leading-7 text-foreground-secondary sm:text-base",
+              align === "center" ? "mx-auto" : "sm:col-start-1 sm:row-start-2",
+            )}
+          >
+            {description}
+          </p>
+        ) : null}
+        {actions ? (
+          <div
+            className={cn(
+              "shrink-0",
+              align === "left" && "sm:col-start-2 sm:row-start-1 sm:self-end",
+            )}
+          >
+            {actions}
+          </div>
+        ) : null}
       </div>
-      {description ? (
-        <p
-          className={cn(
-            "max-w-2xl text-[15px] leading-7 text-foreground-secondary sm:text-base",
-            align === "center" && "mx-auto",
-          )}
-        >
-          {description}
-        </p>
-      ) : null}
     </div>
   );
 }

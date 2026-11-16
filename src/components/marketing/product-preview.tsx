@@ -196,61 +196,11 @@ export function ProductPreview() {
           </div>
         </div>
 
-        <div className="floating-card animate-float-soft absolute top-24 -right-3 hidden w-52 rounded-xl p-3 md:block">
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-full bg-success/10">
-              <span className="live-dot" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold text-foreground">Submission received</p>
-              <p className="truncate text-[9px] text-foreground-muted">
-                Website contact form · now
-              </p>
-            </div>
-          </div>
-          <div className="mt-2.5 flex items-center justify-between rounded-md border border-border bg-surface px-2 py-1.5">
-            <span className="font-mono text-[8.5px] text-foreground-muted">
-              POST /api/f/frm_2c9a
-            </span>
-            <span className="font-mono text-[8.5px] text-success">201</span>
-          </div>
-        </div>
-
-        <div className="floating-card absolute -bottom-10 -left-4 hidden w-60 rounded-xl p-3 lg:block">
-          <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-            <div className="flex items-center gap-1.5">
-              <span className="flex size-4 items-center justify-center rounded-full bg-surface-muted text-[8px] font-semibold text-foreground-secondary">
-                N
-              </span>
-              <span className="text-[9.5px] font-semibold text-foreground">Client portal</span>
-            </div>
-            <Badge tone="neutral">Read only</Badge>
-          </div>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {submissions.slice(0, 2).map((submission) => (
-              <li key={submission.email} className="flex items-center justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-[9.5px] font-medium text-foreground">
-                    {submission.name}
-                  </span>
-                  <span className="block truncate text-[8.5px] text-foreground-muted">
-                    {submission.time} ago
-                  </span>
-                </span>
-                <Badge tone={submission.tone}>{submission.status}</Badge>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 border-t border-border pt-2 text-[8px] text-foreground-muted">
-            Scoped to one form · no workspace access
-          </p>
-        </div>
       </div>
 
       <figcaption className="sr-only">
         A preview of the Formivo dashboard using sample data: the Northside Studio workspace shows
-        recent submissions, lead statuses, a form endpoint receiving a new submission, and the
-        read-only client portal a developer can share with one client.
+        workspace totals and recent submissions with their lead statuses.
       </figcaption>
     </figure>
   );
