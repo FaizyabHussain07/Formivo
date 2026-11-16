@@ -16,15 +16,10 @@ const analyticsScriptOrigins = [
   "https://www.googletagmanager.com",
   "https://us.i.posthog.com",
   "https://us-assets.i.posthog.com",
-  // Paddle.js is loaded from the CDN and opens the overlay in an iframe.
-  "https://cdn.paddle.com",
-  "https://sandbox-cdn.paddle.com",
 ].join(" ");
 
 const analyticsConnectOrigins = [
   "https://datafa.st",
-  "https://*.paddle.com",
-  "https://paddle.com",
   "https://www.google-analytics.com",
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
@@ -41,9 +36,9 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co",
   "font-src 'self' data:",
-  // The founder walkthrough and the Paddle checkout overlay are the only third-party
-  // frames on the site.
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://*.paddle.com",
+  // The founder walkthrough is the only third-party frame. Polar checkout is a full
+  // page redirect, not an embedded frame.
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${analyticsConnectOrigins}`,
   "manifest-src 'self'",
   "frame-ancestors 'none'",

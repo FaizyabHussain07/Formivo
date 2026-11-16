@@ -36,7 +36,7 @@ export const faqItems = [
   },
   {
     question: "Can I manage forms for multiple clients?",
-    answer: `Yes. One workspace holds every form you create, up to the plan's active-form limit: ${free.forms} on Free, ${light.forms} on Light, ${pro.forms} on Pro and ${agency.forms} on Agency. Name each form after its client site and filter the submissions view by form. Formivo does not create separate project folders beyond those forms.`,
+    answer: `Yes. One workspace holds every form you create, up to the plan's active-form limit: ${free.forms} on Free, ${light.forms} on Lite, ${pro.forms} on Pro and ${agency.forms} on Agency. Name each form after its client site and filter the submissions view by form. Formivo does not create separate project folders beyond those forms.`,
   },
   {
     question: "Can my clients access their submissions?",
@@ -56,7 +56,7 @@ export const faqItems = [
   {
     question: "Can I export submissions?",
     answer:
-      "CSV export is included on Light, Pro and Agency. Free cannot export, and the restriction is enforced on the server rather than by hiding a button. An export only includes submissions you are allowed to read.",
+      "CSV export is included on Lite, Pro and Agency. Free cannot export, and the restriction is enforced on the server rather than by hiding a button. An export only includes submissions you are allowed to read.",
   },
   {
     question: "Is there a free plan?",
@@ -65,17 +65,17 @@ export const faqItems = [
   {
     question: "How do I upgrade or downgrade?",
     answer:
-      "Open Billing in your workspace. Choosing a paid plan opens a Paddle checkout; if you already have a subscription, the same control changes the price on that subscription with proration. The new limits apply once Paddle confirms the change through a signed webhook.",
+      "Open Billing in your workspace. Choosing a paid plan opens a Polar checkout; if you already have a subscription, the same control changes the product on that subscription with proration. The new limits apply once Polar confirms the change through a signed webhook.",
   },
   {
     question: "How does billing work?",
     answer:
-      "Paid plans are billed monthly in USD by Paddle, which acts as merchant of record and handles tax. Subscriptions renew automatically until cancelled. Free never requires a payment method.",
+      "Paid plans are billed monthly in USD by Polar, which acts as merchant of record and handles tax. Subscriptions renew automatically until cancelled. Free never requires a payment method.",
   },
   {
     question: "How do I cancel?",
     answer:
-      "Cancel from the Paddle customer portal, opened from your billing page. Access continues until the end of the period you already paid for, then the workspace moves to Free. Your forms, submissions and client access records are kept; the server still enforces the Free limits.",
+      "Cancel from the Polar customer portal, opened from your billing page. Access continues until the end of the period you already paid for, then the workspace moves to Free. Your forms, submissions and client access records are kept; the server still enforces the Free limits.",
   },
   {
     question: "Which integrations are supported?",
@@ -90,7 +90,7 @@ export const faqItems = [
   {
     question: "How do I contact support?",
     answer:
-      "Email faizyabdev@gmail.com. Free and Light plans get email support; Pro and Agency are prioritized. There is no live chat or phone support.",
+      "Email faizyabdev@gmail.com. Free and Lite plans get email support; Pro and Agency are prioritized. There is no live chat or phone support.",
   },
 ];
 

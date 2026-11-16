@@ -137,7 +137,7 @@ export function SolutionSection() {
             points={[
               "Lead statuses from New through Contacted, Qualified and Converted.",
               "Search, form filters and full submission detail.",
-              "CSV export on Light, Pro and Agency, enforced on the server.",
+              "CSV export on Lite, Pro and Agency, enforced on the server.",
             ]}
             href="/docs/submissions"
             linkLabel="Explore lead management"

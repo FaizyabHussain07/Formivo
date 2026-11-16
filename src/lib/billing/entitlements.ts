@@ -10,9 +10,13 @@ export type WorkspaceEntitlements = {
   plan: PlanDefinition;
   subscriptionStatus: string;
   cancelAtPeriodEnd: boolean;
+  currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
+  canceledAt: string | null;
+  billingInterval: string | null;
   providerSubscriptionId: string | null;
   providerCustomerId: string | null;
+  providerProductId: string | null;
   priceId: string | null;
   activeFormCount: number;
   viewerCount: number;
@@ -34,18 +38,25 @@ type SubscriptionState = {
   cancel_at_period_end: boolean;
   current_period_start: string | null;
   current_period_end: string | null;
+  canceled_at: string | null;
+  ended_at: string | null;
+  billing_interval: string | null;
   provider_subscription_id: string | null;
   provider_customer_id: string | null;
+  provider_product_id: string | null;
   price_id: string | null;
 };
 
 /**
  * A cancelled subscription keeps its entitlements until the paid period it already
  * paid for actually ends. Cancelling must not immediately downgrade a customer who
- * cancelled mid-cycle (Paddle reports `canceled` with a scheduled change).
+ * cancelled mid-cycle (Polar reports `canceled` with `cancel_at_period_end`).
+ * A subscription Polar has ended or revoked never grants access, even if the stored
+ * period end is still in the future.
  */
 function isEntitled(subscription: SubscriptionState | null, now: Date): boolean {
   if (!subscription) return false;
+  if (subscription.ended_at) return false;
   if (ENTITLED_STATUSES.has(subscription.status)) return true;
   if (subscription.status !== "cancelled") return false;
   const end = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
@@ -82,11 +93,10 @@ export async function getWorkspaceEntitlements(
   const admin = requireAdminClient();
   const now = new Date();
 
-  // `select("*")` rather than an explicit column list: the Paddle columns
-  // (`price_id`, `provider_customer_id`) are added by a migration, and a deployment can
-  // legitimately run against a database where that migration has not been applied yet.
-  // Naming them here would throw for every workspace and take the whole dashboard down.
-  // Missing fields simply read back as `null`.
+  // `select("*")` rather than an explicit column list: the billing columns are added by
+  // migrations, and a deployment can legitimately run against a database where one has
+  // not been applied yet. Naming them here would throw for every workspace and take the
+  // whole dashboard down. Missing fields simply read back as `null`.
   const subscriptionResult = await admin
     .from("subscriptions")
     .select("*")
@@ -136,9 +146,13 @@ export async function getWorkspaceEntitlements(
     plan,
     subscriptionStatus: subscription?.status ?? "active",
     cancelAtPeriodEnd: subscription?.cancel_at_period_end ?? false,
+    currentPeriodStart: subscription?.current_period_start ?? null,
     currentPeriodEnd: subscription?.current_period_end ?? null,
+    canceledAt: subscription?.canceled_at ?? null,
+    billingInterval: subscription?.billing_interval ?? null,
     providerSubscriptionId: subscription?.provider_subscription_id ?? null,
     providerCustomerId: subscription?.provider_customer_id ?? null,
+    providerProductId: subscription?.provider_product_id ?? null,
     priceId: subscription?.price_id ?? null,
     activeFormCount,
     viewerCount,

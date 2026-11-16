@@ -11,9 +11,9 @@ import { PLANS, PLAN_ORDER, type PlanKey } from "@/lib/billing/plans";
 import { canonicalUrl, socialImage } from "@/lib/seo";
 import { cn } from "@/lib/utils/cn";
 
-const seoTitle = "Formivo Pricing: Free, Light, Pro and Agency Plans";
+const seoTitle = "Formivo Pricing: Free, Lite, Pro and Agency Plans";
 const seoDescription =
-  "Formivo pricing in USD, billed monthly: Free, $9 Light, $19 Pro and $49 Agency. Compare forms, monthly submissions, client views and CSV export for each plan.";
+  "Formivo pricing in USD, billed monthly: Free, $9 Lite, $19 Pro and $49 Agency. Compare forms, monthly submissions, client views and CSV export for each plan.";
 
 export const metadata: Metadata = {
   title: { absolute: seoTitle },
@@ -74,19 +74,25 @@ const faqs = [
   {
     question: "How does billing work?",
     answer:
-      "Paid plans are billed monthly in USD by Paddle, the merchant of record. Paddle handles payment methods, invoices and tax. Your card details never reach Formivo servers.",
+      "Paid plans are billed monthly in USD by Polar, the merchant of record. Polar handles payment methods, invoices and tax. Your card details never reach Formivo servers.",
   },
   {
     question: "How do I cancel or downgrade?",
     answer:
-      "Open the Paddle customer portal from your billing page. Access continues to the end of the paid period, then the workspace returns to Free limits. Forms, submissions and client records are kept; existing data is never deleted on cancellation.",
+      "Open the Polar customer portal from your billing page. Access continues to the end of the paid period, then the workspace returns to Free limits. Forms, submissions and client records are kept; existing data is never deleted on cancellation.",
   },
 ];
 
 const rows: { label: string; render: (key: PlanKey) => string }[] = [
-  { label: "Price per month", render: (key) => (PLANS[key].priceMonthly === 0 ? "$0" : `$${PLANS[key].priceMonthly}`) },
+  {
+    label: "Price per month",
+    render: (key) => (PLANS[key].priceMonthly === 0 ? "$0" : `$${PLANS[key].priceMonthly}`),
+  },
   { label: "Active forms", render: (key) => String(PLANS[key].forms) },
-  { label: "Submissions per month", render: (key) => PLANS[key].monthlyLeads.toLocaleString("en-US") },
+  {
+    label: "Submissions per month",
+    render: (key) => PLANS[key].monthlyLeads.toLocaleString("en-US"),
+  },
   { label: "Client views", render: (key) => String(PLANS[key].viewers) },
   {
     label: "Search and filtering",
@@ -100,7 +106,11 @@ const rows: { label: string; render: (key: PlanKey) => string }[] = [
   { label: "Validation and rate limits", render: () => "Included" },
   { label: "Per-form client permissions", render: () => "Included" },
   { label: "Team seats", render: () => "1 owner" },
-  { label: "Support", render: (key) => (key === "free" ? "Email, best effort" : key === "light" ? "Email" : "Priority email") },
+  {
+    label: "Support",
+    render: (key) =>
+      key === "free" ? "Email, best effort" : key === "light" ? "Email" : "Priority email",
+  },
 ];
 
 export default function Page() {
@@ -137,7 +147,7 @@ export default function Page() {
         </h1>
         <p className="max-w-xl text-base text-foreground-secondary">
           Every plan includes the same public endpoint, validation, spam controls and client access
-          model. Monthly prices in USD, billed through Paddle. No annual plans yet.
+          model. Monthly prices in USD, billed through Polar. No annual plans yet.
         </p>
       </header>
 
@@ -265,7 +275,9 @@ export default function Page() {
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {faqs.map((faq) => (
             <details key={faq.question} className="group p-5">
-              <summary className="cursor-pointer font-medium text-foreground">{faq.question}</summary>
+              <summary className="cursor-pointer font-medium text-foreground">
+                {faq.question}
+              </summary>
               <p className="mt-2 text-sm leading-6 text-foreground-secondary">{faq.answer}</p>
             </details>
           ))}

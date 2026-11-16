@@ -48,8 +48,8 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: "Plans, limits and billing",
     paragraphs: [
       "Each plan sets a number of active forms, a monthly submission allowance and a number of client viewers. Limits are enforced server-side. If you exceed your allowance, new submissions are rejected until the next period or until you upgrade; existing data always stays.",
-      "Paid subscriptions are processed by Paddle as the merchant of record, which also handles payment methods, invoices and applicable tax. Paid plans renew automatically until cancelled. Cancellation takes effect at the end of the period already paid for; after that the workspace returns to the Free limits, and your data is retained. Free plans do not require a card.",
-      "Plan changes on an existing subscription are prorated through Paddle. Limits apply from the moment the provider confirms the change, and are never granted on the basis of a browser redirect alone.",
+      "Paid subscriptions are processed by Polar as the merchant of record, which also handles payment methods, invoices and applicable tax. Paid plans renew automatically until cancelled. Cancellation takes effect at the end of the period already paid for; after that the workspace returns to the Free limits, and your data is retained. Free plans do not require a card.",
+      "Plan changes on an existing subscription are prorated through Polar. Limits apply from the moment the provider confirms the change, and are never granted on the basis of a browser redirect alone.",
     ],
   },
   {

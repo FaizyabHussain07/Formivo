@@ -28,7 +28,7 @@ No API keys. No secret rotation. No form builder to learn.
   an invited client viewer) can read. Row Level Security enforces the same boundary in Postgres.
 - **Client-ready.** Invite a client to exactly one form. Their account gets a client role — a
   read-only portal, never a workspace of their own.
-- **Simple plans.** Free (1 form · 100 submissions/month · 1 client view), Light ($9 · 5 ·
+- **Simple plans.** Free (1 form · 100 submissions/month · 1 client view), Lite ($9 · 5 ·
   1,000 · 3), Pro ($19 · 25 · 5,000 · 10) and Agency ($49 · 100 · 20,000 · 50). Quotas are
   enforced server-side, atomically. One owner per workspace; team seats are not available.
 - **Light by default, dark on request.** One semantic token set across marketing, auth, dashboard
@@ -95,7 +95,7 @@ Supabase Postgres (RLS)  ◄── dashboard & client portal (session-scoped rea
 ## Getting started
 
 Requirements: Node.js 20.9+ (24 recommended), a Supabase project, and — optionally — Resend for
-invitation email and Paddle for paid plans.
+invitation email and Polar for paid plans.
 
 ```bash
 npm ci
@@ -119,15 +119,16 @@ Supabase email template to include `{{ .Token }}` (see `supabase/config.toml` no
 2. Add `<app>/auth/callback` to the Auth redirect allow-list.
 3. Keep the service-role key server-side only — it is used by `src/lib/supabase/admin.ts`.
 
-### Resend and Paddle (optional)
+### Resend and Polar (optional)
 
 - Verify your sender domain in Resend and set `RESEND_API_KEY` / `RESEND_FROM_EMAIL`. If delivery
   fails (including the provider's daily cap), the dashboard shows the invitation link so you can
   share it manually.
-- Point the Paddle notification destination at `<app>/api/webhooks/paddle`, set the signing secret
-  and the three monthly price ids, and set `PADDLE_ENVIRONMENT=sandbox` while testing. Until
-  billing is configured, paid buttons stay disabled and the rest of the product works. The full
-  sandbox and live checklist is in [`docs/payments.md`](docs/payments.md).
+- Create a Polar webhook endpoint at `<app>/api/webhooks/polar`, set its signing secret and the
+  three monthly product ids. `POLAR_SERVER=production` (the default) takes live payments; set
+  `POLAR_SERVER=sandbox` only for tests. Until billing is configured, paid buttons stay disabled
+  and the rest of the product works. The full live checklist is in
+  [`docs/payments.md`](docs/payments.md).
 
 ## Scripts
 
@@ -177,7 +178,7 @@ src/
     client/          read-only portal for invited clients
     invite/[token]/  invitation acceptance
     api/f/[formId]/  public submission endpoint
-    api/webhooks/    Paddle webhook
+    api/webhooks/    Polar webhook
     auth/callback/   Supabase code exchange + account bootstrap
   components/        UI primitives, layout, marketing, forms, clients, billing, settings
   lib/
@@ -220,7 +221,7 @@ features degrade to an explicit "not configured" state instead of failing silent
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Database, auth, server-side admin       |
 | `INVITATION_TOKEN_PEPPER`                                                                | HMAC pepper for invitation tokens       |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`                                                    | Invitation email                        |
-| `PADDLE_*`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`                                            | Checkout, portal, webhook verification  |
+| `POLAR_SERVER`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_*`          | Checkout, portal, webhook verification  |
 | `CRON_SECRET`                                                                            | Scheduled maintenance tasks             |
 
 ## Documentation

@@ -50,7 +50,7 @@ const steps = [
     detail: [
       "Validation, rate limits and your plan quota are checked before storage",
       "Duplicate retries with the same idempotency key do not create a second lead",
-      "CSV export on Light, Pro and Agency",
+      "CSV export on Lite, Pro and Agency",
     ],
     link: { href: "/docs/submissions", label: "Submission management" },
   },

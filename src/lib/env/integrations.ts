@@ -1,18 +1,17 @@
 import type { ServerEnv } from "./schema";
 
-export type IntegrationName = "supabase" | "supabaseAdmin" | "resend" | "paddle";
+export type IntegrationName = "supabase" | "supabaseAdmin" | "resend" | "polar";
 
 const requiredVariables: Record<IntegrationName, (keyof ServerEnv)[]> = {
   supabase: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
   supabaseAdmin: ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
   resend: ["RESEND_API_KEY", "RESEND_FROM_EMAIL"],
-  paddle: [
-    "PADDLE_API_KEY",
-    "PADDLE_WEBHOOK_SECRET",
-    "PADDLE_PRICE_LIGHT",
-    "PADDLE_PRICE_PRO",
-    "PADDLE_PRICE_AGENCY",
-    "NEXT_PUBLIC_PADDLE_CLIENT_TOKEN",
+  polar: [
+    "POLAR_ACCESS_TOKEN",
+    "POLAR_WEBHOOK_SECRET",
+    "POLAR_PRODUCT_LITE",
+    "POLAR_PRODUCT_PRO",
+    "POLAR_PRODUCT_AGENCY",
   ],
 };
 
@@ -34,7 +33,7 @@ export function getAllIntegrationStatuses(
     supabase: getIntegrationStatus(env, "supabase"),
     supabaseAdmin: getIntegrationStatus(env, "supabaseAdmin"),
     resend: getIntegrationStatus(env, "resend"),
-    paddle: getIntegrationStatus(env, "paddle"),
+    polar: getIntegrationStatus(env, "polar"),
   };
 }
 

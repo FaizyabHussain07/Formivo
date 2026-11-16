@@ -9,7 +9,7 @@ import { canonicalUrl } from "@/lib/seo";
 
 const title = "Formivo Changelog: What Shipped and When";
 const description =
-  "Every change to Formivo, described as shipped: billing on Paddle, the four plans, email verification, client access, submission management and the public endpoint.";
+  "Every change to Formivo, described as shipped: billing on Polar, the four plans, email verification, client access, submission management and the public endpoint.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

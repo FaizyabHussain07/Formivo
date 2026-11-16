@@ -87,7 +87,7 @@ export default function AboutPage() {
                 label: "Plans",
                 value: PLAN_ORDER.map((key) => `${PLANS[key].name} $${PLANS[key].priceMonthly}`).join(" · "),
               },
-              { label: "Billing", value: "Monthly through Paddle, card handled by Paddle" },
+              { label: "Billing", value: "Monthly through Polar, card handled by Polar" },
               { label: "Hosting", value: "Next.js on Vercel with Supabase Postgres" },
               {
                 label: "Not offered",

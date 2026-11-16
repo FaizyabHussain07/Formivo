@@ -57,7 +57,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   },
   light: {
     key: "light",
-    name: "Light",
+    name: "Lite",
     priceMonthly: 9,
     forms: 5,
     monthlyLeads: 1000,
@@ -122,7 +122,7 @@ export function isPlanKey(value: string): value is PlanKey {
   return value === "free" || value === "light" || value === "pro" || value === "agency";
 }
 
-/** Every plan that requires a Paddle checkout. Free never does. */
+/** Every plan that requires a Polar checkout. Free never does. */
 export function isPaidPlan(value: string): value is Exclude<PlanKey, "free"> {
   return value === "light" || value === "pro" || value === "agency";
 }

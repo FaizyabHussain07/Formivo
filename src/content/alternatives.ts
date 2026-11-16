@@ -59,7 +59,7 @@ export const alternatives: Alternative[] = [
       },
       {
         dimension: "CSV export",
-        formivo: "Light, Pro and Agency plans",
+        formivo: "Lite, Pro and Agency plans",
         competitor: "Listed from the entry paid plan",
       },
       {
@@ -231,7 +231,7 @@ export const alternatives: Alternative[] = [
       },
       {
         dimension: "Exports",
-        formivo: "Light, Pro and Agency",
+        formivo: "Lite, Pro and Agency",
         competitor: "Listed on free and upgraded workspaces",
       },
       {
@@ -388,7 +388,7 @@ export const alternatives: Alternative[] = [
       },
       {
         dimension: "Export",
-        formivo: "CSV on Light, Pro and Agency",
+        formivo: "CSV on Lite, Pro and Agency",
         competitor: "Not applicable",
       },
     ],

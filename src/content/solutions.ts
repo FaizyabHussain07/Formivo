@@ -165,7 +165,7 @@ export const solutions: Solution[] = [
       },
       {
         title: "One workspace view",
-        body: "Search across submissions, filter by form, set a lead status, and export CSV on Light, Pro and Agency.",
+        body: "Search across submissions, filter by form, set a lead status, and export CSV on Lite, Pro and Agency.",
       },
       {
         title: "One client, one form",

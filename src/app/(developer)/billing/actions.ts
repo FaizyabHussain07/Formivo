@@ -6,10 +6,10 @@ import { queueAnalyticsEvent } from "@/lib/analytics/intent";
 import { requireDeveloper } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
 import {
-  createCheckoutTransaction,
+  createCheckoutSession,
   getCustomerPortalUrl,
   updateSubscriptionPlan,
-} from "@/lib/billing/paddle";
+} from "@/lib/billing/polar";
 import { isPlanKey } from "@/lib/billing/plans";
 import { getPublicEnv } from "@/lib/env/public";
 import { AppError, errorMessage } from "@/lib/errors";
@@ -17,13 +17,6 @@ import { AppError, errorMessage } from "@/lib/errors";
 export type BillingState = {
   error?: string;
   notice?: string;
-  checkout?: {
-    transactionId: string;
-    clientToken: string;
-    environment: "sandbox" | "production";
-    checkoutUrl: string | null;
-    plan: string;
-  };
 };
 
 export async function startCheckoutAction(
@@ -46,34 +39,32 @@ export async function startCheckoutAction(
   if (!payments.checkoutEnabled) return { error: payments.note };
 
   try {
-    // An existing subscriber changes plan on the subscription, so they never end up
-    // paying for two subscriptions at once.
+    // An existing subscriber changes the product on their subscription, so they never
+    // end up paying for two subscriptions at once.
     const existingSubscription = developer.entitlements.providerSubscriptionId;
     if (existingSubscription) {
       await updateSubscriptionPlan({ subscriptionId: existingSubscription, plan });
       await queueAnalyticsEvent("upgrade");
       return {
         notice:
-          "Paddle is applying the plan change. Your limits update as soon as the subscription webhook arrives, usually within a minute.",
+          "Polar is applying the plan change. Your limits update as soon as the subscription webhook arrives, usually within a minute.",
       };
     }
 
-    const checkout = await createCheckoutTransaction({
+    // The checkout is bound to the authenticated user's id on the server. A crafted
+    // request cannot start checkout for another account.
+    const checkout = await createCheckoutSession({
       workspaceId: developer.workspace.id,
+      userId: developer.user.id,
+      email: developer.user.email,
       plan,
       appUrl: getPublicEnv().NEXT_PUBLIC_APP_URL,
     });
     await queueAnalyticsEvent("select_plan", "begin_checkout");
 
-    return {
-      checkout: {
-        transactionId: checkout.transactionId,
-        clientToken: checkout.clientToken,
-        environment: checkout.environment,
-        checkoutUrl: checkout.checkoutUrl,
-        plan,
-      },
-    };
+    // The server owns the redirect target; the browser only follows it. If this action
+    // returns, the redirect throws and the client shows its own error state.
+    redirect(checkout.url);
   } catch (error) {
     if (error instanceof AppError) return { error: errorMessage(error) };
     throw error;
@@ -82,10 +73,13 @@ export async function startCheckoutAction(
 
 export async function openBillingPortalAction(): Promise<void> {
   const developer = await requireDeveloper();
-  const customerId = developer.entitlements.providerCustomerId;
-  if (!customerId) redirect("/billing?portal=unavailable");
 
-  const url = await getCustomerPortalUrl(customerId);
+  // Polar resolves the customer from the external id set at checkout, which is the
+  // authenticated user's own id. Another customer's portal is never reachable.
+  const url = await getCustomerPortalUrl({
+    externalCustomerId: developer.user.id,
+    appUrl: getPublicEnv().NEXT_PUBLIC_APP_URL,
+  });
   if (!url) redirect("/billing?portal=unavailable");
   redirect(url);
 }

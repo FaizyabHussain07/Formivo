@@ -1,89 +1,106 @@
-# Paddle payments
+# Polar payments
 
-Formivo bills through Paddle Billing. Production checkout is **off by default** and the pricing
-page shows a "not open yet" state until it is deliberately switched on.
+Formivo bills through **Polar** as the merchant of record. Checkout opens as soon as Polar is
+configured; live is the default environment.
 
-Plans and prices live in `src/lib/billing/plans.ts`. That file is the only place a limit or a
-price is defined; the pricing page, the billing page, JSON-LD and the server-side entitlement
-checks all read it.
+Plans and prices live in `src/lib/billing/plans.ts`. That file is the only place a limit or a price
+is defined; the pricing page, the billing page, JSON-LD and the server-side entitlement checks all
+read it.
 
 ## Environment
 
-| Variable                        | Public?   | Where it comes from                                                    |
-| ------------------------------- | --------- | ---------------------------------------------------------------------- |
-| `PADDLE_ENVIRONMENT`            | server    | `sandbox` or `production`. Selects the API host.                       |
-| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | browser | Developer tools → Authentication → client-side token.                 |
-| `PADDLE_API_KEY`                | **secret** | Developer tools → Authentication → API key. Never prefix `NEXT_PUBLIC_`. |
-| `PADDLE_WEBHOOK_SECRET`         | **secret** | Notifications → destination → secret key.                              |
-| `PADDLE_PRICE_LIGHT`            | server    | Product catalogue → Light monthly price (`pri_...`).                   |
-| `PADDLE_PRICE_PRO`              | server    | Product catalogue → Pro monthly price (`pri_...`).                     |
-| `PADDLE_PRICE_AGENCY`           | server    | Product catalogue → Agency monthly price (`pri_...`).                  |
+| Variable               | Public?    | Where it comes from                                              |
+| ---------------------- | ---------- | ---------------------------------------------------------------- |
+| `POLAR_SERVER`         | server     | `production` (default) or `sandbox`. Selects the API host.       |
+| `POLAR_ACCESS_TOKEN`   | **secret** | Polar → Settings → Organization access tokens (`polar_oat_...`). |
+| `POLAR_WEBHOOK_SECRET` | **secret** | The endpoint's signing secret (`whsec_...`).                     |
+| `POLAR_PRODUCT_LITE`   | server     | Product catalogue → Formivo Lite (`$9` monthly, UUID).           |
+| `POLAR_PRODUCT_PRO`    | server     | Product catalogue → Formivo Pro (`$19` monthly, UUID).           |
+| `POLAR_PRODUCT_AGENCY` | server     | Product catalogue → Formivo Agency (`$49` monthly, UUID).        |
 
-Free never has a price id and never opens a checkout.
+Free never has a product id and never opens a checkout. No Polar secret is ever exposed to the
+browser, and there is no client-side Polar script: checkout is a full-page redirect.
 
-Sandbox and live credentials must never be mixed. The API base URL is derived from
-`PADDLE_ENVIRONMENT`, so a sandbox key cannot create a live charge.
+Sandbox and live credentials must never be mixed. The SDK environment is derived from
+`POLAR_SERVER` and defaults to production, so a live deployment never silently opens a sandbox
+checkout. Set `POLAR_SERVER=sandbox` explicitly only for tests.
 
 ## Checkout flow
 
 1. The billing page posts a plan to `startCheckoutAction`.
-2. The server re-checks availability, then creates a Paddle **transaction** with the price id,
-   the workspace id and the plan in `custom_data`.
-3. The browser opens Paddle.js in overlay mode with the returned transaction id.
-4. If the overlay script is blocked, the hosted `checkout.url` is used as a fallback.
+2. The server re-checks availability and reads the authenticated Supabase user. The plan comes
+   from the server's own mapping, never from a client price.
+3. `polar.checkouts.create()` is called with that product, `external_customer_id` = the Supabase
+   user id, `customer_email`, `metadata.workspace_id` and `metadata.plan`, and `allow_trial: false`.
+4. The browser is redirected to the returned Polar checkout URL.
 5. The redirect back to `/billing?checkout=success` only refreshes the page. **No plan is granted
    from the browser.**
 
 An existing subscriber does not create a second subscription: the action calls
-`PATCH /subscriptions/{id}` with the new price and `proration_billing_mode: prorated_immediately`.
+`polar.subscriptions.update(id, { product_id, proration_behavior: "prorate" })` instead.
 
 ## Webhook
 
-Point the destination at `https://<your-domain>/api/webhooks/paddle` and subscribe to:
+Point the endpoint at `https://<your-domain>/api/webhooks/polar` and subscribe to:
 
-`transaction.completed`, `transaction.paid`, `transaction.payment_failed`,
-`subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.trialing`,
-`subscription.past_due`, `subscription.paused`, `subscription.resumed`, `subscription.canceled`,
-`adjustment.created`, `adjustment.updated`.
+`subscription.created`, `subscription.updated`, `subscription.active`, `subscription.cycled`,
+`subscription.canceled`, `subscription.revoked`, `subscription.past_due`, `subscription.paused`,
+`subscription.resumed`, `subscription.uncanceled`, `subscription.migrated`, `order.paid`.
 
-Verification is HMAC-SHA256 over `${ts}:${rawBody}` using `Paddle-Signature: ts=...;h1=...`, with a
-five-minute tolerance so a captured request cannot be replayed. Every delivery is recorded in
-`webhook_events` under `(provider, provider_event_id)`; a duplicate is acknowledged and ignored.
-Adjustments are audit-only and never change a plan.
+Verification uses the official `webhooks.validateEvent` helper from `@polar-sh/sdk/2026-10`
+(Standard Webhooks: HMAC-SHA256 over `id.timestamp.body` from the `webhook-id`,
+`webhook-timestamp` and `webhook-signature` headers). An invalid signature returns **403**.
+
+Every delivery is recorded in `webhook_events` under `(provider, provider_event_id)`, where the id
+is `webhook-id`. A redelivery whose first attempt completed is acknowledged and ignored; one whose
+processing failed is retried. `order.paid` is audit-only and never changes a plan.
 
 The subscription row is the only state the UI reads. `src/lib/billing/entitlements.ts` maps it to
-limits, and a cancelled subscription keeps access until the paid period ends.
+limits:
+
+- `active`, `trialing` → Pro access.
+- `past_due` → Pro access is kept while Polar retries the payment.
+- `canceled` + `cancel_at_period_end` → access until `current_period_end`, then Free.
+- `unpaid`, `revoked`, `ended_at` set, or an expired period → Free.
+
+## Billing management
+
+`openBillingPortalAction` calls `polar.customerSessions.create({ external_customer_id })`, where the
+external id is the authenticated Supabase user id. The returned `customer_portal_url` is the Polar
+customer portal for that user only; another customer is never reachable.
 
 ## Availability
 
 `src/lib/billing/availability.ts` is the single gate used by the pricing page, the billing page
 and the server action:
 
-- Paddle not configured → checkout disabled, buttons read "Coming soon".
-- `NEXT_PUBLIC_ENVIRONMENT=production` and `BILLING_CHECKOUT_ENABLED` is not `true` → disabled.
-- Otherwise → enabled.
+- Polar credentials and all three product ids present → checkout enabled.
+- Otherwise → disabled with an explicit "not configured" state.
 
-## Sandbox checklist
+There is no separate production switch: configuring live credentials enables live checkout, and
+the server action enforces the same value the buttons show.
 
-1. Set the six Paddle variables with sandbox values and `PADDLE_ENVIRONMENT=sandbox`.
-2. `npm run dev`, sign in as a verified developer.
-3. `/billing` → choose Light, Pro and Agency in turn; each must open the Paddle overlay.
-4. Pay with the sandbox test card. Confirm the overlay closes and the page refreshes.
-5. Watch the webhook: the subscription row gains the plan, `provider=paddle`, the price id and the
-   billing period, and `/billing` shows the new limits.
-6. Repeat with a failing test payment and confirm `past_due` is stored without a plan change.
-7. Re-send the same event id and confirm it is recorded once and changes nothing.
-8. Open the customer portal from `/billing` and confirm it is the Paddle portal for that customer.
-9. Change plan on an existing subscription and confirm proration plus the updated webhook.
+## Live setup
+
+1. Create the three monthly products in the Polar organization: **Formivo Lite** ($9), **Formivo
+   Pro** ($19) and **Formivo Agency** ($49), all USD, monthly recurring, no trial.
+2. Put their ids in `POLAR_PRODUCT_LITE`, `POLAR_PRODUCT_PRO` and `POLAR_PRODUCT_AGENCY`, and set
+   `POLAR_SERVER=production` (also the default).
+3. Set `POLAR_ACCESS_TOKEN` to a live organization access token and keep it server-only.
+4. Create the webhook endpoint `<app>/api/webhooks/polar` with the events above and set its
+   `whsec_...` secret as `POLAR_WEBHOOK_SECRET`.
+5. Apply the migrations, deploy, then sign in as a verified developer.
+6. `/billing` → choose Lite, Pro and Agency in turn; each must open Polar's hosted checkout.
+7. Complete one real checkout. The redirect back grants nothing until the signed webhook arrives;
+   then the subscription row gains the plan, `provider=polar`, the product id and the billing
+   period, and `/billing` shows the new limits.
+8. Send an unsigned request to the endpoint and confirm it returns 403; re-send a delivery id and
+   confirm it is recorded once and changes nothing.
+9. Open the customer portal from `/billing` and confirm it is the Polar portal for that customer.
 10. Cancel in the portal: access continues to the period end, then the Free limits apply.
+11. Change plan on an existing subscription and confirm proration plus the updated webhook.
 
-## Switching to live
+## Sandbox (optional)
 
-1. Set `PADDLE_ENVIRONMENT=production`.
-2. Create live prices and put their ids in `PADDLE_PRICE_*`.
-3. Replace the API key and client token with live values.
-4. Create a live webhook destination with the production URL and its secret.
-5. Set `BILLING_CHECKOUT_ENABLED=true` only after the sandbox checklist passes.
-6. Deploy, run one real checkout, and confirm the subscription row and plan badge.
-7. Remove `BILLING_CHECKOUT_ENABLED` (or set `false`) to take payments offline again. Existing
-   subscriptions keep their entitlements until the period ends.
+For tests only: create the same three products in the Polar **sandbox** organization, use sandbox
+credentials and set `POLAR_SERVER=sandbox`. Sandbox and live values must never be mixed.

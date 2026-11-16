@@ -161,7 +161,7 @@ export const comparisons: Comparison[] = [
       },
       {
         dimension: "Pricing",
-        formivo: "Free, $9 Light, $19 Pro, $49 Agency per month",
+        formivo: "Free, $9 Lite, $19 Pro, $49 Agency per month",
         competitor: "See formspree.io/plans; prices and limits change",
       },
     ],
@@ -464,7 +464,7 @@ export const comparisons: Comparison[] = [
       {
         question: "Can Formivo handle hundreds of submissions a month?",
         answer:
-          "Yes: the published limits are 100 on Free, 1,000 on Light, 5,000 on Pro and 20,000 on Agency per billing cycle. The limit is enforced at ingest.",
+          "Yes: the published limits are 100 on Free, 1,000 on Lite, 5,000 on Pro and 20,000 on Agency per billing cycle. The limit is enforced at ingest.",
       },
       {
         question: "Do I lose design control?",

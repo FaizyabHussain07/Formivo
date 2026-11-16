@@ -14,15 +14,15 @@ export type ChangelogEntry = {
 export const changelog: ChangelogEntry[] = [
   {
     date: "2026-11-14",
-    title: "Paddle billing and four plans",
+    title: "Polar billing and four plans",
     tag: "billing",
     summary:
-      "Subscriptions moved to Paddle, with sandbox and live separated by configuration. The plan line-up is now Free, Light, Pro and Agency.",
+      "Subscriptions moved to Polar, with sandbox and live separated by configuration. The plan line-up is now Free, Lite, Pro and Agency.",
     items: [
-      "Checkout opens the Paddle overlay from a server-created transaction, so the price is chosen on the server.",
-      "Webhooks are verified with the Paddle-Signature HMAC and deduplicated by event id.",
+      "Checkout opens Polar's hosted page from a server-created session, so the product and customer are chosen on the server.",
+      "Webhooks are verified with Polar's Standard Webhooks signature and deduplicated by delivery id.",
       "Plan changes on an existing subscription use immediate proration instead of creating a second subscription.",
-      "Free is now 1 form and 100 submissions; Light, Pro and Agency cover 5/25/100 forms.",
+      "Free is now 1 form and 100 submissions; Lite, Pro and Agency cover 5/25/100 forms.",
       "Existing subscriptions and payment history are preserved; nothing is deleted by the migration.",
     ],
   },

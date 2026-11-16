@@ -25,7 +25,7 @@ const facts = [
   "Submissions are stored in a workspace dashboard with search, per-form filters and six lead statuses.",
   "Clients can be invited to a single form and receive a read-only account scoped to it.",
   "Client access is enforced by server-side authorization and row-level security, and can be revoked per form.",
-  "CSV export is available on Light, Pro and Agency plans.",
+  "CSV export is available on Lite, Pro and Agency plans.",
   "Email notifications, native CRM sync, webhooks, file uploads, custom domains and white-label branding are not available.",
 ];
 
@@ -81,7 +81,7 @@ export default function Page() {
             })}
           </ul>
           <p className="text-xs text-foreground-muted">
-            Paid plans are billed monthly by Paddle. See{" "}
+            Paid plans are billed monthly by Polar. See{" "}
             <Link href="/pricing" className="underline">
               pricing
             </Link>{" "}

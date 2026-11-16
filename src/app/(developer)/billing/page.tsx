@@ -6,7 +6,7 @@ import { openBillingPortalAction } from "@/app/(developer)/billing/actions";
 import { TrackView } from "@/components/analytics/track-view";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, UsageBar } from "@/components/ui/stat-card";
@@ -19,6 +19,27 @@ import { cn } from "@/lib/utils/cn";
 export const metadata: Metadata = { title: "Billing", robots: { index: false } };
 
 type SearchParams = Promise<{ checkout?: string; portal?: string; plan?: string }>;
+
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  on_trial: "Trialing",
+  past_due: "Past due",
+  cancelled: "Cancelled",
+  paused: "Paused",
+  expired: "Expired",
+};
+
+function subscriptionLabel(status: string): string {
+  return STATUS_LABELS[status] ?? "Free";
+}
+
+function subscriptionTone(status: string): BadgeTone {
+  if (status === "active") return "success";
+  if (status === "on_trial") return "accent";
+  if (status === "past_due" || status === "paused") return "warning";
+  if (status === "expired") return "error";
+  return "neutral";
+}
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -42,7 +63,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
 
       {sp.checkout === "success" ? (
         <Alert tone="info" title="Payment received">
-          Paddle is confirming the subscription with a signed webhook. This page updates as soon as
+          Polar is confirming the subscription with a signed webhook. This page updates as soon as
           the verified event arrives. If the plan below is still unchanged, wait a few seconds and
           refresh.
         </Alert>
@@ -57,8 +78,8 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
 
       {sp.portal === "unavailable" ? (
         <Alert tone="warning" title="Subscription portal unavailable">
-          No Paddle customer is linked to this workspace yet, or the provider could not be reached.
-          If you just subscribed, wait for the webhook and try again.
+          No Polar customer is linked to this account yet, or Polar could not be reached. If you
+          just subscribed, wait for the webhook and try again.
         </Alert>
       ) : null}
 
@@ -80,6 +101,86 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
           hint={entitlements.planKey === "free" ? "Free plan never renews" : undefined}
         />
       </div>
+
+      <section
+        aria-labelledby="subscription-heading"
+        className="rounded-lg border border-border bg-surface p-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="subscription-heading" className="text-base font-semibold text-foreground">
+              {entitlements.plan.name} plan
+            </h2>
+            <p className="mt-1 text-sm text-foreground-secondary">
+              ${entitlements.plan.priceMonthly} USD per month
+              {entitlements.planKey === "free"
+                ? " · no card required"
+                : " · billed monthly, cancel anytime"}
+            </p>
+          </div>
+          <Badge tone={subscriptionTone(entitlements.subscriptionStatus)}>
+            {subscriptionLabel(entitlements.subscriptionStatus)}
+          </Badge>
+        </div>
+
+        <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+          <div className="flex justify-between gap-3 sm:flex-col sm:justify-start sm:gap-1">
+            <dt className="text-foreground-secondary">Next billing date</dt>
+            <dd className="font-medium text-foreground">
+              {entitlements.planKey === "free"
+                ? "No renewal on Free"
+                : entitlements.currentPeriodEnd
+                  ? formatDate(entitlements.currentPeriodEnd)
+                  : "Pending confirmation"}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3 sm:flex-col sm:justify-start sm:gap-1">
+            <dt className="text-foreground-secondary">Billing interval</dt>
+            <dd className="font-medium text-foreground">
+              {entitlements.planKey === "free"
+                ? "None"
+                : entitlements.billingInterval === "year"
+                  ? "Yearly"
+                  : "Monthly"}
+            </dd>
+          </div>
+          {entitlements.cancelAtPeriodEnd && entitlements.currentPeriodEnd ? (
+            <div className="flex justify-between gap-3 sm:col-span-2 sm:flex-col sm:justify-start sm:gap-1">
+              <dt className="text-foreground-secondary">After cancellation</dt>
+              <dd className="font-medium text-foreground">
+                Pro access ends {formatDate(entitlements.currentPeriodEnd)}. Your forms, submissions
+                and client access stay; free-plan limits apply after that date.
+              </dd>
+            </div>
+          ) : null}
+          {entitlements.subscriptionStatus === "past_due" ? (
+            <div className="flex justify-between gap-3 sm:col-span-2 sm:flex-col sm:justify-start sm:gap-1">
+              <dt className="text-foreground-secondary">Payment issue</dt>
+              <dd className="font-medium text-warning">
+                Polar could not collect the last payment. Update your payment method in the portal
+                to keep Pro access.
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+
+        {entitlements.providerCustomerId ? (
+          <form action={openBillingPortalAction} className="mt-5">
+            <Button type="submit" variant="secondary" size="sm">
+              Manage subscription
+            </Button>
+            <p className="mt-2 text-xs text-foreground-muted">
+              Payment methods, invoices, plan changes and cancellation open in Polar&apos;s secure
+              customer portal.
+            </p>
+          </form>
+        ) : (
+          <p className="mt-5 text-xs text-foreground-muted">
+            Payment methods, invoices and cancellation open in Polar&apos;s customer portal after
+            your first paid subscription.
+          </p>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-surface p-5">
@@ -118,18 +219,9 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
               </dd>
             </div>
           </dl>
-          {entitlements.providerCustomerId ? (
-            <form action={openBillingPortalAction} className="mt-4">
-              <Button type="submit" variant="secondary" size="sm">
-                Manage payment and invoices
-              </Button>
-            </form>
-          ) : (
-            <p className="mt-4 text-xs text-foreground-muted">
-              Payment methods, invoices and cancellation open in the Paddle customer portal after
-              your first paid subscription.
-            </p>
-          )}
+          <p className="mt-4 text-xs text-foreground-muted">
+            Limits are checked on the server. Changing plan never deletes forms or submissions.
+          </p>
         </section>
       </div>
 
@@ -141,7 +233,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
           <p className="text-xs text-foreground-muted">
             {payments.checkoutEnabled
               ? payments.note
-              : "Paid plans are not open on this deployment yet."}
+              : "Checkout is not configured on this deployment."}
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -181,14 +273,16 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
                   <CheckoutButton
                     plan={planKey}
                     label={
-                      entitlements.providerSubscriptionId ? `Switch to ${plan.name}` : `Choose ${plan.name}`
+                      entitlements.providerSubscriptionId
+                        ? `Switch to ${plan.name}`
+                        : `Choose ${plan.name}`
                     }
                     disabled={!payments.checkoutEnabled}
                     disabledLabel={payments.label}
                   />
                 ) : (
                   <p className="text-xs text-foreground-muted">
-                    Change to Free by cancelling in the Paddle customer portal. Your data and forms
+                    Change to Free by cancelling in the Polar customer portal. Your data and forms
                     stay exactly where they are.
                   </p>
                 )}

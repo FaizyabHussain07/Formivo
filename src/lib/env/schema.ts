@@ -33,9 +33,6 @@ export const publicEnvSchema = z.object({
   ),
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
-  // Paddle.js is initialized with a client token. It is public by design and is not
-  // the API key, which never leaves the server.
-  NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: optionalString,
   // Optional product demo video. Absent means the designed placeholder is shown.
   NEXT_PUBLIC_FORMIVO_DEMO_VIDEO_URL: optionalUrl,
   // Analytics are optional: a deployment without either id stays fully functional.
@@ -56,23 +53,19 @@ export const serverEnvSchema = publicEnvSchema.extend({
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.email().default("team@formivo.faizyab.me"),
   ),
-  // Paddle billing. Sandbox and live credentials are never mixed: the API base URL
-  // is derived from PADDLE_ENVIRONMENT, and the API key and webhook secret are
-  // server-only.
-  PADDLE_ENVIRONMENT: z.preprocess(
+  // Polar billing. Sandbox and live credentials are never mixed: the SDK environment
+  // is derived from POLAR_SERVER, and the access token and webhook secret are
+  // server-only. Product ids identify each monthly plan.
+  POLAR_SERVER: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.enum(["sandbox", "production"]).optional(),
   ),
-  PADDLE_API_KEY: optionalString,
-  PADDLE_WEBHOOK_SECRET: optionalString,
-  PADDLE_PRICE_LIGHT: optionalString,
-  PADDLE_PRICE_PRO: optionalString,
-  PADDLE_PRICE_AGENCY: optionalString,
-  // Deliberate switch: production checkout stays off until this is "true".
-  BILLING_CHECKOUT_ENABLED: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    z.enum(["true", "false"]).optional(),
-  ),
+  POLAR_ACCESS_TOKEN: optionalString,
+  POLAR_WEBHOOK_SECRET: optionalString,
+  POLAR_PRODUCT_LITE: optionalString,
+  POLAR_PRODUCT_PRO: optionalString,
+  POLAR_PRODUCT_AGENCY: optionalString,
+
   // Admin dashboard credentials. Server-only: never referenced from client code.
   ADMIN_USERNAME: optionalString,
   ADMIN_PASSWORD: optionalString,

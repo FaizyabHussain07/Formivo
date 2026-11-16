@@ -46,7 +46,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
       "Supabase for database and authentication (accounts, workspaces, submissions).",
       "Resend for transactional email such as client invitations and password resets.",
       "Cloudflare for hosting and delivery of this website.",
-      "Paddle for subscription billing and tax handling when a paid plan is active. Paddle is the merchant of record; card details are handled by Paddle and never reach our servers.",
+      "Polar for subscription billing and tax handling when a paid plan is active. Polar is the merchant of record; card details are handled by Polar and never reach our servers.",
       "Google Analytics 4 and PostHog for aggregate product analytics, only when configured and only after consent. Account identifiers are sent, never passwords, form submission contents or payment details.",
     ],
   },

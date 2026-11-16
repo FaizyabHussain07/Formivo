@@ -26,7 +26,7 @@ export function ExportButton({
       <Link
         href="/pricing#plans"
         className={`${base} border-border bg-surface text-foreground-muted hover:bg-surface-muted ${className}`}
-        title="CSV export is available on the Light, Pro and Agency plans."
+        title="CSV export is available on the Lite, Pro and Agency plans."
       >
         <Lock className="size-4" aria-hidden="true" />
         Export CSV
