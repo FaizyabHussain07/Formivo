@@ -35,7 +35,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: "Cookies and local storage",
     paragraphs: [
       "Formivo uses a session cookie to keep you signed in; without it, authenticated pages would not work. We store your light/dark theme preference, a first-touch attribution record and your analytics consent choice in local storage. We do not use advertising or cross-site tracking cookies.",
-      "Google Analytics 4, PostHog and Microsoft Clarity are loaded only after you accept the cookie banner. When accepted we also record page paths, referrers, campaign parameters, scroll depth, outbound clicks and, if enabled, aggregated click heatmaps; session replay stays off unless the operator turns it on. Use Cookie settings in the footer to change your choice at any time.",
+      "Google Analytics 4 starts in consent mode on every page and stores no cookies or identifiers until you accept the cookie banner. PostHog and Microsoft Clarity are loaded only after you accept. When accepted we also record page paths, referrers, campaign parameters, scroll depth, outbound clicks and, if enabled, aggregated click heatmaps; session replay stays off unless the operator turns it on. Use Cookie settings in the footer to change your choice at any time.",
     ],
   },
   {
@@ -48,7 +48,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
       "Resend for transactional email such as client invitations and password resets.",
       "Cloudflare for hosting and delivery of this website.",
       "Polar for subscription billing and tax handling when a paid plan is active. Polar is the merchant of record; card details are handled by Polar and never reach our servers.",
-      "Google Analytics 4 and PostHog for aggregate product analytics, only when configured and only after consent. Account identifiers are sent, never passwords, form submission contents or payment details.",
+      "Google Analytics 4 in consent mode and PostHog for aggregate product analytics, only when configured; cookies and account identifiers are only used after consent. Never passwords, form submission contents or payment details.",
       "Microsoft Clarity for aggregated heatmaps and usability signals, also only after consent.",
     ],
   },

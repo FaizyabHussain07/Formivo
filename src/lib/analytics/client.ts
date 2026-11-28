@@ -1,3 +1,4 @@
+import { CLARITY_PROJECT_ID, GA_MEASUREMENT_ID, isGaMeasurementId } from "./config";
 import {
   isOncePerSession,
   isValidEventName,
@@ -30,18 +31,13 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     clarity?: (...args: unknown[]) => void;
     posthog?: PosthogClient;
+    /** Set by the head bootstrap so the tag is configured exactly once. */
+    __formivoGaConfigured?: boolean;
   }
 }
 
-/**
- * GA4 and Clarity identifiers are public project ids, not secrets, so the site's own
- * ids ship here. The environment variable still wins when a deployment overrides it.
- */
-const DEFAULT_GA_MEASUREMENT_ID = "G-N7V87Q6L1P";
-const CLARITY_PROJECT_ID = "zkiv14e1vr";
-
 const CONFIG: AnalyticsConfig = {
-  gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? DEFAULT_GA_MEASUREMENT_ID,
+  gaMeasurementId: GA_MEASUREMENT_ID,
   clarityProjectId: CLARITY_PROJECT_ID,
   posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
@@ -86,6 +82,7 @@ export function setConsent(granted: boolean): void {
     // Storage can be unavailable; consent then lasts for the page session only.
   }
 
+  updateGaConsent(granted);
   setGaDisabled(!granted);
   if (!granted) {
     window.posthog?.opt_out_capturing?.();
@@ -156,16 +153,32 @@ function initGa4(measurementId: string): void {
       // eslint-disable-next-line prefer-rest-params
       window.dataLayer?.push(arguments);
     };
-  window.gtag("js", new Date());
-  // Page views are sent explicitly on navigation so a client-side route change is
-  // never counted twice. send_page_view:false is what prevents the duplicate that a
-  // default gtag config would add on every SPA route change.
-  window.gtag("config", measurementId, {
-    send_page_view: false,
-    // DebugView is opt-in per environment instead of always on.
-    ...(process.env.NEXT_PUBLIC_ENVIRONMENT === "production" ? {} : { debug_mode: true }),
-  });
+  // The head bootstrap already configured the tag with Consent Mode defaults; only
+  // configure here when that script did not run (for example an older cached page).
+  if (!window.__formivoGaConfigured) {
+    window.gtag("js", new Date());
+    // Page views are sent explicitly on navigation so a client-side route change is
+    // never counted twice. send_page_view:false is what prevents the duplicate that a
+    // default gtag config would add on every SPA route change.
+    window.gtag("config", measurementId, {
+      send_page_view: false,
+      // DebugView is opt-in per environment instead of always on.
+      ...(process.env.NEXT_PUBLIC_ENVIRONMENT === "production" ? {} : { debug_mode: true }),
+    });
+    window.__formivoGaConfigured = true;
+  }
   loadScript(GA_SCRIPT_ID, `https://www.googletagmanager.com/gtag/js?id=${measurementId}`);
+}
+
+/** Google Consent Mode v2: denied by default, upgraded only after the banner is accepted. */
+function updateGaConsent(granted: boolean): void {
+  if (typeof window === "undefined" || !CONFIG.gaMeasurementId) return;
+  window.gtag?.("consent", "update", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: granted ? "granted" : "denied",
+  });
 }
 
 function initClarity(projectId: string): void {
@@ -211,11 +224,6 @@ function initPosthog(key: string, host: string, replayEnabled: boolean): void {
   });
 }
 
-/** GA4 measurement IDs always look like G-XXXXXXX. Anything else would never report. */
-function isGaMeasurementId(value: string): boolean {
-  return /^G-[A-Z0-9]{6,}$/i.test(value.trim());
-}
-
 /** GA4 keeps a per-property kill switch in a window flag; denial sets it. */
 function setGaDisabled(disabled: boolean): void {
   if (typeof window === "undefined" || !CONFIG.gaMeasurementId) return;
@@ -236,6 +244,7 @@ export function initAnalytics(): void {
     else if (process.env.NODE_ENV !== "production")
       console.warn("NEXT_PUBLIC_GA_MEASUREMENT_ID is not a GA4 measurement id (G-XXXXXXX).");
   }
+  updateGaConsent(true);
   if (CONFIG.clarityProjectId) initClarity(CONFIG.clarityProjectId);
   if (CONFIG.posthogKey)
     initPosthog(CONFIG.posthogKey, CONFIG.posthogHost ?? "", CONFIG.replayEnabled ?? false);

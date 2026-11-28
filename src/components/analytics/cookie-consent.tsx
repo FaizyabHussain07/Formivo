@@ -40,8 +40,9 @@ export function CookieConsent() {
         id="cookie-consent-body"
         className="mt-1.5 text-[12.5px] leading-5 text-foreground-secondary"
       >
-        Google Analytics, PostHog and Clarity load only if you accept. They show which pages help
-        and where visitors get stuck. Sign-in, theme and this choice always work without them.
+        Google Analytics starts in consent mode and stores nothing until you accept. PostHog and
+        Clarity load only if you accept. They show which pages help and where visitors get stuck.
+        Sign-in, theme and this choice always work without them.
       </p>
       <div className="mt-3.5 flex flex-wrap items-center gap-2">
         <button

@@ -4,6 +4,7 @@ import Script from "next/script";
 
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { CookieConsent } from "@/components/analytics/cookie-consent";
+import { GaScript } from "@/components/analytics/ga-script";
 import { SiteEngagement } from "@/components/analytics/site-engagement";
 import { ThemeScript } from "@/components/theme/theme-toggle";
 import { siteConfig } from "@/config/site";
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        <GaScript />
         <ThemeScript />
         <Script
           src="https://datafa.st/js/script.cookieless.js"
