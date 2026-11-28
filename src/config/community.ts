@@ -304,7 +304,8 @@ export const COMMUNITY_QUESTIONS: CommunityQuestion[] = [
     topic: "Social sign-in",
     detail: "Suggested Google Sign-In as a faster way for clients to accept an invitation.",
     kind: "suggestion",
-    status: "Invitations use email and password with a verification code. Social sign-in is not offered.",
+    status:
+      "Invitations use email and password with a verification code. Social sign-in is not offered.",
     sourceUrl: null,
   },
   {

@@ -195,7 +195,6 @@ export function ProductPreview() {
             </div>
           </div>
         </div>
-
       </div>
 
       <figcaption className="sr-only">

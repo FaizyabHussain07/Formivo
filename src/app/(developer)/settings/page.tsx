@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { signOutAction } from "@/app/(auth)/actions";
+import { restartWelcomeTourAction } from "@/app/(developer)/dashboard/actions";
 import { PasswordForm, ProfileForm, WorkspaceForm } from "@/components/settings/account-forms";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -35,6 +36,24 @@ export default async function Page() {
         </h2>
         <div className="rounded-lg border border-border bg-surface p-5">
           <WorkspaceForm initialName={developer.workspace.name} />
+        </div>
+      </section>
+
+      <section aria-labelledby="tour-heading" className="flex flex-col gap-4">
+        <h2 id="tour-heading" className="text-base font-semibold text-foreground">
+          Welcome tour
+        </h2>
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-foreground-secondary">
+            {developer.workspace.tourCompletedAt
+              ? "Replay the guided tour of your workspace, forms, endpoints and client access."
+              : "You skipped or have not finished the guided tour. You can start it again here."}
+          </p>
+          <form action={restartWelcomeTourAction} className="shrink-0">
+            <Button type="submit" variant="secondary">
+              Replay welcome tour
+            </Button>
+          </form>
         </div>
       </section>
 

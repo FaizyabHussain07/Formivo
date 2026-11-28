@@ -143,7 +143,7 @@ export default function Page() {
           {[
             "It does not authenticate your form submissions. Anyone with the endpoint can post to it; protections raise the cost of abuse, they do not replace your own business rules.",
             "It does not store files. Bodies are JSON, form-encoded or multipart without file parts.",
-            "It does not email every submission by default; notification email is configured per form.",
+            "It does not send submission emails yet. A notification address can be saved on a form, but new leads are delivered in the dashboard.",
             "It does not read your site's data. The endpoint receives only what you send it.",
           ].map((item) => (
             <li key={item} className="flex gap-2.5">

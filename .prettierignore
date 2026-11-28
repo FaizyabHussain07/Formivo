@@ -1,6 +1,7 @@
 .next
 node_modules
 coverage
+.qoder
 playwright-report
 test-results
 package-lock.json
@@ -8,6 +9,9 @@ next-env.d.ts
 FORMIVO_PRD_v3.md
 product-documentations
 .tmp-*
+
+# Browser snippet kept as-is (contains TypeScript-only annotations)
+scripts/update-homepage-html.js
 
 # Search engine ownership verification file (must stay byte-identical)
 google*.html

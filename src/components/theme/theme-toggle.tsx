@@ -31,7 +31,7 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => "dark" as Theme);
   const dark = theme === "dark";
 
   return (
@@ -55,14 +55,14 @@ export function ThemeToggle({ className }: { className?: string }) {
 }
 
 /**
- * Runs before first paint so a stored dark preference is applied without a flash.
- * Light is the default for everyone else.
+ * Runs before first paint so a stored preference is applied without a flash.
+ * Dark is the default for everyone else.
  */
 export function ThemeScript() {
   return (
     <script
       dangerouslySetInnerHTML={{
-        __html: `(function(){try{var t=localStorage.getItem("formivo-theme");if(t==="dark"){document.documentElement.dataset.theme="dark"}}catch(e){}})();`,
+        __html: `(function(){try{var t=localStorage.getItem("formivo-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){}})();`,
       }}
     />
   );

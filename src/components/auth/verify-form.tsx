@@ -128,7 +128,7 @@ export function VerifyForm({ email, next }: { email: string; next: string }) {
                 autoComplete={index === 0 ? "one-time-code" : "off"}
                 maxLength={CODE_LENGTH}
                 aria-label={`Digit ${index + 1} of ${CODE_LENGTH}`}
-                className="h-12 w-11 rounded-lg border border-border bg-surface text-center font-mono text-lg font-semibold text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25 sm:w-12"
+                className="h-12 w-11 rounded-lg border border-border bg-surface text-center font-mono text-lg font-semibold text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] transition-colors outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 sm:w-12"
                 // The first box takes focus so desktop users can type immediately.
                 autoFocus={index === 0}
               />

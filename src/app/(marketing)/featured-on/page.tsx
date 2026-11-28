@@ -54,7 +54,10 @@ export default function FeaturedOnPage() {
           <h2 className="text-xl font-semibold tracking-tight text-foreground">All listings</h2>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
             {directories.map((item) => (
-              <li key={item.name} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+              <li
+                key={item.name}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+              >
                 <div className="flex flex-col">
                   <span className="text-sm font-medium text-foreground">{item.name}</span>
                   <span className="text-xs text-foreground-muted">{item.note}</span>

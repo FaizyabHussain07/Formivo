@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
-import { isPlanKey } from "@/lib/billing/plans";
+import { isBillingInterval, isPlanKey, type BillingInterval } from "@/lib/billing/plans";
 
 /**
  * Entry point for a paid plan chosen before signing up.
@@ -11,10 +11,7 @@ import { isPlanKey } from "@/lib/billing/plans";
  * A signed-in user goes straight to billing, where the plan is one click from checkout.
  * The plan never grants anything here: it is only carried into the checkout flow.
  */
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ plan: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ plan: string }> }) {
   const { plan } = await params;
   const url = new URL(request.url);
 
@@ -29,9 +26,12 @@ export async function GET(
   }
 
   const user = await getSessionUser();
-  const destination = user
-    ? `/billing?plan=${encodeURIComponent(plan)}`
-    : `/signup?plan=${encodeURIComponent(plan)}`;
+  const requestedInterval = url.searchParams.get("interval");
+  const interval: BillingInterval = isBillingInterval(requestedInterval)
+    ? requestedInterval
+    : "month";
+  const query = `plan=${encodeURIComponent(plan)}&interval=${interval}`;
+  const destination = user ? `/billing?${query}` : `/signup?${query}`;
 
   return NextResponse.redirect(new URL(destination, url.origin));
 }

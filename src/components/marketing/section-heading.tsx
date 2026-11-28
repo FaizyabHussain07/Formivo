@@ -38,7 +38,7 @@ export function SectionHeading({
       >
         <h2
           className={cn(
-            "min-w-0 max-w-2xl text-3xl leading-[1.12] font-semibold tracking-[-0.022em] text-balance text-foreground sm:text-4xl lg:text-[2.65rem]",
+            "max-w-2xl min-w-0 text-3xl leading-[1.12] font-semibold tracking-[-0.022em] text-balance text-foreground sm:text-4xl lg:text-[2.65rem]",
             titleClassName,
           )}
         >

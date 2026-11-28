@@ -1,72 +1,51 @@
-import { ArrowUpRight, Check, ExternalLink } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ExternalLink } from "lucide-react";
 import Link from "next/link";
 
-import { FounderVideo } from "@/components/marketing/founder-video";
 import { Reveal } from "@/components/marketing/reveal";
 import { Container } from "@/components/ui/container";
 import { founder } from "@/config/founder";
 
+const principles = [
+  "Independent product, built in the open",
+  "Focused on submissions, leads and client access",
+  "No claim of being a CRM or an enterprise sales suite",
+];
+
 export function FounderSection() {
   return (
     <section id="founder" className="border-b border-border bg-surface-muted/40">
-      <Container className="grid gap-10 py-20 sm:py-24 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-16">
+      <Container className="grid gap-10 py-20 sm:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <Reveal>
           <div className="flex flex-col items-start">
             <span className="eyebrow">From the founder</span>
-            <h2 className="mt-5 max-w-xl text-3xl leading-[1.14] font-semibold tracking-[-0.022em] text-balance text-foreground sm:text-4xl">
-              Meet Formivo. Built by a developer who understands the workflow.
+            <h2 className="mt-5 max-w-2xl text-3xl leading-[1.12] font-semibold tracking-[-0.025em] text-balance text-foreground sm:text-4xl lg:text-[2.65rem]">
+              Built by a developer who needed the workflow to work.
             </h2>
-            <p className="mt-5 max-w-xl text-[15px] leading-7 text-foreground-secondary">
+            <p className="mt-6 max-w-2xl text-[15px] leading-7 text-foreground-secondary">
               Formivo started with a practical question: what happens after someone submits a
-              website contact form?
+              website contact form? Too often the answer was an inbox, a spreadsheet and a follow-up
+              nobody owned.
             </p>
-            <p className="mt-3 max-w-xl text-[15px] leading-7 text-foreground-secondary">
+            <p className="mt-3 max-w-2xl text-[15px] leading-7 text-foreground-secondary">
               I built Formivo to make that process simpler for developers and agencies managing
               client websites. It is not a replacement for the form you already designed. It handles
               what comes after it.
             </p>
 
-            <ul className="mt-6 flex flex-col gap-2">
-              {[
-                "Independent product, built in the open",
-                "Focused on submissions, leads and client access",
-                "No claim of being a CRM or an enterprise sales suite",
-              ].map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-2 text-[13px] text-foreground-secondary"
-                >
-                  <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-5">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-full bg-brand-ink font-mono text-[11px] font-semibold text-brand-mint">
-                  {founder.initials}
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-[13px] font-semibold text-foreground">{founder.name}</span>
-                  <span className="text-[11px] text-foreground-muted">{founder.role}</span>
-                </div>
-              </div>
-              <a
-                href={founder.portfolioUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-foreground-secondary underline-offset-2 hover:text-foreground hover:underline"
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-5">
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
               >
-                faizyab.me
-                <ArrowUpRight className="size-3" aria-hidden="true" />
-              </a>
+                Read the full story
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
               {founder.launchPostUrl ? (
                 <a
                   href={founder.launchPostUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline"
+                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-foreground-secondary transition-colors hover:text-foreground"
                 >
                   Launch post
                   <ExternalLink className="size-3" aria-hidden="true" />
@@ -76,31 +55,43 @@ export function FounderSection() {
           </div>
         </Reveal>
 
-        <Reveal delay={120}>
-          <div className="flex min-w-0 flex-col gap-4">
-            <FounderVideo />
-
-            <p className="text-[11px] leading-5 text-foreground-muted">
-              Formivo is built independently by{" "}
-              <Link href="/about" className="font-medium text-foreground-secondary hover:underline">
-                {founder.name}
-              </Link>
-              . The walkthrough is the public launch video, also shared with the{" "}
-              {founder.launchPostUrl ? (
+        <Reveal delay={100}>
+          <aside className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6 sm:p-7">
+            <div className="flex items-center gap-3.5">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-ink font-mono text-[13px] font-semibold text-brand-mint">
+                {founder.initials}
+              </span>
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[14px] font-semibold text-foreground">{founder.name}</span>
+                <span className="text-[11.5px] text-foreground-muted">{founder.role}</span>
                 <a
-                  href={founder.launchPostUrl}
+                  href={founder.portfolioUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-foreground-secondary underline-offset-2 hover:text-foreground hover:underline"
+                  className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-foreground-secondary underline-offset-2 hover:text-foreground hover:underline"
                 >
-                  LinkedIn launch post
+                  faizyab.me
+                  <ArrowUpRight className="size-3" aria-hidden="true" />
                 </a>
-              ) : (
-                "LinkedIn launch post"
-              )}
-              .
+              </div>
+            </div>
+
+            <ul className="flex flex-col gap-3 border-t border-border pt-5">
+              {principles.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-[12.5px] leading-6 text-foreground-secondary"
+                >
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <p className="border-t border-border pt-4 font-mono text-[10px] tracking-[0.12em] text-foreground-muted uppercase">
+              One product. No invented customer logos.
             </p>
-          </div>
+          </aside>
         </Reveal>
       </Container>
     </section>

@@ -38,7 +38,9 @@ function metadataFor(user: Pick<User, "app_metadata">): VerificationMetadata {
 }
 
 /** True when the address is confirmed, by Supabase or by our own code. */
-export function isAccountVerified(user: Pick<User, "email_confirmed_at" | "confirmed_at" | "app_metadata">): boolean {
+export function isAccountVerified(
+  user: Pick<User, "email_confirmed_at" | "confirmed_at" | "app_metadata">,
+): boolean {
   if (user.email_confirmed_at ?? user.confirmed_at) return true;
   return Boolean(metadataFor(user as Pick<User, "app_metadata">).verified_at);
 }
@@ -178,8 +180,7 @@ export async function issueVerificationCode(user: User): Promise<IssueResult> {
 }
 
 export type VerifyResult =
-  | { ok: true }
-  | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
+  { ok: true } | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
 
 /** Checks a submitted code and, on success, records the address as verified. */
 export async function verifyEmailCode(user: User, code: string): Promise<VerifyResult> {

@@ -26,7 +26,8 @@ export type AnalyticsEvent =
   | "cancel_subscription"
   | "export_submissions"
   | "docs_viewed"
-  | "prompt_copied";
+  | "prompt_copied"
+  | "prompt_mode_selected";
 
 export type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
 

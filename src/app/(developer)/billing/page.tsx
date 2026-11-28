@@ -1,10 +1,9 @@
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { openBillingPortalAction } from "@/app/(developer)/billing/actions";
 import { TrackView } from "@/components/analytics/track-view";
-import { CheckoutButton } from "@/components/billing/checkout-button";
+import { PricingPlans } from "@/components/billing/pricing-plans";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,9 +11,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, UsageBar } from "@/components/ui/stat-card";
 import { requireDeveloper } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
-import { PLANS, PLAN_ORDER, formatLimit, isPaidPlan } from "@/lib/billing/plans";
+import { getBillingConfig } from "@/lib/billing/polar";
+import { PLANS, formatLimit, formatMoney, isPaidPlan, priceFor } from "@/lib/billing/plans";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils/cn";
 
 export const metadata: Metadata = { title: "Billing", robots: { index: false } };
 
@@ -53,6 +52,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
   const developer = await requireDeveloper();
   const sp = await searchParams;
   const payments = getPaymentAvailability();
+  const billing = getBillingConfig();
   const entitlements = developer.entitlements;
   const requestedPlan =
     sp.plan && isPaidPlan(sp.plan) && sp.plan !== entitlements.planKey ? sp.plan : null;
@@ -112,10 +112,18 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
               {entitlements.plan.name} plan
             </h2>
             <p className="mt-1 text-sm text-foreground-secondary">
-              ${entitlements.plan.priceMonthly} USD per month
               {entitlements.planKey === "free"
-                ? " · no card required"
-                : " · billed monthly, cancel anytime"}
+                ? "$0 · no card required"
+                : `${formatMoney(
+                    priceFor(
+                      entitlements.planKey,
+                      entitlements.billingInterval === "year" ? "year" : "month",
+                    ),
+                  )} USD per ${entitlements.billingInterval === "year" ? "year" : "month"} · ${
+                    entitlements.billingInterval === "year"
+                      ? "billed yearly, cancel anytime"
+                      : "billed monthly, cancel anytime"
+                  }`}
             </p>
           </div>
           <Badge tone={subscriptionTone(entitlements.subscriptionStatus)}>
@@ -236,60 +244,17 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
               : "Checkout is not configured on this deployment."}
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLAN_ORDER.map((planKey) => {
-            const plan = PLANS[planKey];
-            const isCurrent = planKey === entitlements.planKey;
-            return (
-              <div
-                key={planKey}
-                className={cn(
-                  "flex flex-col gap-4 rounded-lg border bg-surface p-5",
-                  isCurrent ? "border-accent" : "border-border",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-foreground">{plan.name}</h3>
-                  {isCurrent ? <Badge tone="accent">Current</Badge> : null}
-                </div>
-                <p className="text-sm text-foreground-secondary">{plan.description}</p>
-                <p className="text-2xl font-semibold text-foreground">
-                  ${plan.priceMonthly}
-                  <span className="text-sm font-normal text-foreground-muted"> / month</span>
-                </p>
-                <ul className="flex flex-1 flex-col gap-2 text-sm text-foreground-secondary">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                {isCurrent ? (
-                  <Button disabled variant="secondary">
-                    Your current plan
-                  </Button>
-                ) : isPaidPlan(planKey) ? (
-                  <CheckoutButton
-                    plan={planKey}
-                    label={
-                      entitlements.providerSubscriptionId
-                        ? `Switch to ${plan.name}`
-                        : `Choose ${plan.name}`
-                    }
-                    disabled={!payments.checkoutEnabled}
-                    disabledLabel={payments.label}
-                  />
-                ) : (
-                  <p className="text-xs text-foreground-muted">
-                    Change to Free by cancelling in the Polar customer portal. Your data and forms
-                    stay exactly where they are.
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <PricingPlans
+          variant="billing"
+          includeFree
+          currentPlanKey={entitlements.planKey}
+          currentInterval={entitlements.billingInterval === "year" ? "year" : "month"}
+          hasSubscription={Boolean(entitlements.providerSubscriptionId)}
+          checkoutEnabled={payments.checkoutEnabled}
+          checkoutLabel={payments.label}
+          yearlyAvailable={billing.yearlyConfigured}
+          defaultInterval={entitlements.billingInterval === "year" ? "year" : "month"}
+        />
       </section>
 
       <p className="text-xs leading-5 text-foreground-muted">

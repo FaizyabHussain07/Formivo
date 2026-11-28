@@ -52,20 +52,22 @@ export function SecuritySection() {
   return (
     <section id="security" className="border-b border-border bg-surface-muted/40">
       <Container className="flex flex-col gap-10 py-20 sm:py-24">
-        <SectionHeading
-          eyebrow="Security and trust"
-          title="Your clients' submissions deserve careful handling."
-          description="A public form endpoint is only safe when the read side is genuinely closed. These are the controls that exist in Formivo today. No certifications, audits or guarantees that have not been earned."
-        />
+        <Reveal>
+          <SectionHeading
+            eyebrow="Security and trust"
+            title="Your clients' submissions deserve careful handling."
+            description="A public form endpoint is only safe when the read side is genuinely closed. These are the controls that exist in Formivo today. No certifications, audits or guarantees that have not been earned."
+          />
+        </Reveal>
 
         <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-8">
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-px border border-border bg-border sm:grid-cols-2">
             {controls.map((control, index) => {
               const Icon = control.icon;
               return (
                 <li key={control.title}>
                   <Reveal delay={index * 40} className="h-full">
-                    <div className="flex h-full gap-3 rounded-xl border border-border bg-surface p-4">
+                    <div className="flex h-full gap-3 bg-surface p-5">
                       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-accent">
                         <Icon className="size-3.5" aria-hidden="true" />
                       </span>
@@ -85,7 +87,7 @@ export function SecuritySection() {
           </ul>
 
           <Reveal delay={100}>
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#081b22] p-5 text-white sm:p-6">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#071b22] p-5 text-white sm:p-6">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-[radial-gradient(circle,rgb(43_217_196/0.18),transparent_70%)]"

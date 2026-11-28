@@ -7,10 +7,11 @@ import { requireDeveloper } from "@/lib/auth/viewer";
 import { getPaymentAvailability } from "@/lib/billing/availability";
 import {
   createCheckoutSession,
+  getBillingConfig,
   getCustomerPortalUrl,
   updateSubscriptionPlan,
 } from "@/lib/billing/polar";
-import { isPlanKey } from "@/lib/billing/plans";
+import { isBillingInterval, isPlanKey, type BillingInterval } from "@/lib/billing/plans";
 import { getPublicEnv } from "@/lib/env/public";
 import { AppError, errorMessage } from "@/lib/errors";
 
@@ -25,25 +26,32 @@ export async function startCheckoutAction(
 ): Promise<BillingState> {
   const developer = await requireDeveloper();
   const plan = String(formData.get("plan") ?? "");
+  const requestedInterval = String(formData.get("interval") ?? "");
+  const interval: BillingInterval = isBillingInterval(requestedInterval)
+    ? requestedInterval
+    : "month";
 
   if (!isPlanKey(plan) || plan === "free") {
     return { error: "Choose a paid plan to continue." };
   }
-  if (plan === developer.planKey) {
-    return { error: `You are already on the ${developer.plan.name} plan.` };
+  if (plan === developer.planKey && interval === developer.entitlements.billingInterval) {
+    return { error: `You are already on the ${developer.plan.name} plan billed ${interval}ly.` };
   }
 
   // The server enforces the same availability the buttons show, so a crafted request
   // cannot open a checkout that is not supposed to exist yet.
   const payments = getPaymentAvailability();
   if (!payments.checkoutEnabled) return { error: payments.note };
+  if (interval === "year" && !getBillingConfig().yearlyConfigured) {
+    return { error: "Yearly billing is not available on this deployment yet." };
+  }
 
   try {
     // An existing subscriber changes the product on their subscription, so they never
     // end up paying for two subscriptions at once.
     const existingSubscription = developer.entitlements.providerSubscriptionId;
     if (existingSubscription) {
-      await updateSubscriptionPlan({ subscriptionId: existingSubscription, plan });
+      await updateSubscriptionPlan({ subscriptionId: existingSubscription, plan, interval });
       await queueAnalyticsEvent("upgrade");
       return {
         notice:
@@ -58,6 +66,7 @@ export async function startCheckoutAction(
       userId: developer.user.id,
       email: developer.user.email,
       plan,
+      interval,
       appUrl: getPublicEnv().NEXT_PUBLIC_APP_URL,
     });
     await queueAnalyticsEvent("select_plan", "begin_checkout");

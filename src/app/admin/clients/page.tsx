@@ -21,8 +21,8 @@ export default async function Page() {
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Client access</h1>
           <p className="text-sm text-foreground-secondary">
-            Form-level permissions. A row is access, not engagement: no last-viewed time is recorded,
-            so none is shown.
+            Form-level permissions. A row is access, not engagement: no last-viewed time is
+            recorded, so none is shown.
           </p>
         </header>
 
@@ -42,11 +42,21 @@ export default async function Page() {
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
               <tr>
-                <th scope="col" className="px-5 py-2.5">Form</th>
-                <th scope="col" className="px-5 py-2.5">Workspace</th>
-                <th scope="col" className="px-5 py-2.5">Client id</th>
-                <th scope="col" className="px-5 py-2.5">Granted</th>
-                <th scope="col" className="px-5 py-2.5">Status</th>
+                <th scope="col" className="px-5 py-2.5">
+                  Form
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Workspace
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Client id
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Granted
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground-secondary">
@@ -67,8 +77,8 @@ export default async function Page() {
                       <span
                         className={
                           row.revoked
-                            ? "rounded-full border border-border px-2 py-0.5 text-[10px] uppercase text-foreground-muted"
-                            : "rounded-full border border-accent/30 bg-accent-subtle px-2 py-0.5 text-[10px] uppercase text-accent"
+                            ? "rounded-full border border-border px-2 py-0.5 text-[10px] text-foreground-muted uppercase"
+                            : "rounded-full border border-accent/30 bg-accent-subtle px-2 py-0.5 text-[10px] text-accent uppercase"
                         }
                       >
                         {row.revoked ? "Revoked" : "Active"}

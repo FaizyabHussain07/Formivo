@@ -58,6 +58,7 @@ export type Database = {
           owner_user_id: string;
           name: string;
           slug: string | null;
+          tour_completed_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -66,12 +67,14 @@ export type Database = {
           owner_user_id: string;
           name: string;
           slug?: string | null;
+          tour_completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           name?: string;
           slug?: string | null;
+          tour_completed_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -223,6 +226,7 @@ export type Database = {
           cancel_at_period_end: boolean;
           canceled_at: string | null;
           ended_at: string | null;
+          provider_updated_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -245,6 +249,7 @@ export type Database = {
           cancel_at_period_end?: boolean;
           canceled_at?: string | null;
           ended_at?: string | null;
+          provider_updated_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -265,6 +270,7 @@ export type Database = {
           cancel_at_period_end?: boolean;
           canceled_at?: string | null;
           ended_at?: string | null;
+          provider_updated_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

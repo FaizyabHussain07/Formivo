@@ -1,6 +1,7 @@
 import { Alert } from "@/components/ui/alert";
 import { DocPageLayout, DocProse, DocSection, DocSubHeading } from "@/components/docs/doc-page";
 import { docMetadata } from "@/lib/docs/metadata";
+import { PLANS, PLAN_ORDER, formatLimit } from "@/lib/billing/plans";
 
 export const metadata = docMetadata({
   title: "Client portal",
@@ -82,9 +83,33 @@ export default function Page() {
       <DocSection id="limits" title="Viewer limits">
         <DocProse>
           <p>
-            Each plan caps how many distinct client viewers a workspace can have: 3 on Free, 10 on
-            Pro and 50 on Agency. A viewer counts once, however many forms you share with them.
+            Each plan caps how many distinct client accounts a workspace can invite. A client
+            account uses one seat however many of your forms you share with it.
           </p>
+        </DocProse>
+        <div className="overflow-hidden rounded-xl border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
+              <tr>
+                <th scope="col" className="px-4 py-2.5">
+                  Plan
+                </th>
+                <th scope="col" className="px-4 py-2.5">
+                  Client accounts
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-foreground-secondary">
+              {PLAN_ORDER.map((key) => (
+                <tr key={key}>
+                  <td className="px-4 py-3 font-medium text-foreground">{PLANS[key].name}</td>
+                  <td className="px-4 py-3">{formatLimit(PLANS[key].viewers)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <DocProse>
           <DocSubHeading>Removing a viewer</DocSubHeading>
           <p>
             Revoke the permission to free the seat. The client keeps their account; they simply no

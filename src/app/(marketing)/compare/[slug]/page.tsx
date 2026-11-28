@@ -87,13 +87,22 @@ export default async function Page({ params }: { params: Params }) {
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="bg-surface-muted/60">
                 <tr>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold tracking-wide uppercase">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-xs font-semibold tracking-wide uppercase"
+                  >
                     Dimension
                   </th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold tracking-wide uppercase">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-xs font-semibold tracking-wide uppercase"
+                  >
                     Formivo
                   </th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold tracking-wide uppercase">
+                  <th
+                    scope="col"
+                    className="px-4 py-3 text-xs font-semibold tracking-wide uppercase"
+                  >
                     {comparison.competitor}
                   </th>
                 </tr>
@@ -182,7 +191,10 @@ export default async function Page({ params }: { params: Params }) {
           </div>
         </section>
 
-        <section aria-labelledby="more-heading" className="flex flex-col gap-3 border-t border-border pt-8">
+        <section
+          aria-labelledby="more-heading"
+          className="flex flex-col gap-3 border-t border-border pt-8"
+        >
           <h2 id="more-heading" className="text-base font-semibold text-foreground">
             Other comparisons
           </h2>

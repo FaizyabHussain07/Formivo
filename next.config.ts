@@ -14,8 +14,8 @@ const isProduction = process.env.NODE_ENV === "production";
 const analyticsScriptOrigins = [
   "https://datafa.st",
   "https://www.googletagmanager.com",
-  "https://us.i.posthog.com",
-  "https://us-assets.i.posthog.com",
+  "https://*.clarity.ms",
+  "https://*.i.posthog.com",
 ].join(" ");
 
 const analyticsConnectOrigins = [
@@ -24,8 +24,8 @@ const analyticsConnectOrigins = [
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
   "https://www.googletagmanager.com",
-  "https://us.i.posthog.com",
-  "https://us-assets.i.posthog.com",
+  "https://*.clarity.ms",
+  "https://*.i.posthog.com",
 ].join(" ");
 
 const contentSecurityPolicy = [
@@ -34,11 +34,11 @@ const contentSecurityPolicy = [
     ? `script-src 'self' 'unsafe-inline' ${analyticsScriptOrigins}`
     : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${analyticsScriptOrigins}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co",
+  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co",
   "font-src 'self' data:",
-  // The founder walkthrough is the only third-party frame. Polar checkout is a full
-  // page redirect, not an embedded frame.
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+  // No third-party frames: the demo video is served from this origin and Polar
+  // checkout is a full-page redirect.
+  "frame-src 'none'",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${analyticsConnectOrigins}`,
   "manifest-src 'self'",
   "frame-ancestors 'none'",
@@ -77,6 +77,7 @@ const PRIVATE_PREFIXES = [
   "/settings",
   "/client",
   "/invite",
+  "/admin",
   "/login",
   "/signup",
   "/verify",

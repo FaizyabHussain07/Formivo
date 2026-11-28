@@ -7,7 +7,13 @@ import { getServerEnv } from "@/lib/env/server";
 import { AppError } from "@/lib/errors";
 import { requireAdminClient } from "@/lib/supabase/admin";
 
-import { isPlanKey, isPaidPlan, type PlanKey } from "./plans";
+import {
+  isBillingInterval,
+  isPlanKey,
+  isPaidPlan,
+  type BillingInterval,
+  type PlanKey,
+} from "./plans";
 
 /**
  * Polar billing integration (Merchant of Record).
@@ -26,6 +32,9 @@ export type BillingConfig = {
   configured: boolean;
   missing: string[];
   environment: PolarEnvironment;
+  /** Yearly products are optional so an existing monthly-only deployment keeps working. */
+  yearlyConfigured: boolean;
+  missingYearly: string[];
 };
 
 /** Live is the default. Sandbox must be selected explicitly for tests. */
@@ -36,30 +45,73 @@ export function getPolarEnvironment(): PolarEnvironment {
 export function getBillingConfig(): BillingConfig {
   const env = getServerEnv();
   const status = getIntegrationStatus(env, "polar");
+  const yearlyVars = [
+    env.POLAR_PRODUCT_LITE_YEARLY,
+    env.POLAR_PRODUCT_PRO_YEARLY,
+    env.POLAR_PRODUCT_AGENCY_YEARLY,
+  ];
+  const missingYearly = [
+    !env.POLAR_PRODUCT_LITE_YEARLY && "POLAR_PRODUCT_LITE_YEARLY",
+    !env.POLAR_PRODUCT_PRO_YEARLY && "POLAR_PRODUCT_PRO_YEARLY",
+    !env.POLAR_PRODUCT_AGENCY_YEARLY && "POLAR_PRODUCT_AGENCY_YEARLY",
+  ].filter((value): value is string => Boolean(value));
+
   return {
     configured: status.configured,
     missing: status.missing,
     environment: getPolarEnvironment(),
+    yearlyConfigured: yearlyVars.every(Boolean),
+    missingYearly,
   };
 }
 
-/** Product that represents a plan. Free never has one. */
-export function productIdForPlan(plan: PlanKey): string | undefined {
+/** Product that represents a plan for one billing interval. Free never has one. */
+export function productIdFor(
+  plan: PlanKey,
+  interval: BillingInterval = "month",
+): string | undefined {
   const env = getServerEnv();
-  if (plan === "light") return env.POLAR_PRODUCT_LITE;
-  if (plan === "pro") return env.POLAR_PRODUCT_PRO;
-  if (plan === "agency") return env.POLAR_PRODUCT_AGENCY;
+  if (plan === "light") {
+    return interval === "year" ? env.POLAR_PRODUCT_LITE_YEARLY : env.POLAR_PRODUCT_LITE;
+  }
+  if (plan === "pro") {
+    return interval === "year" ? env.POLAR_PRODUCT_PRO_YEARLY : env.POLAR_PRODUCT_PRO;
+  }
+  if (plan === "agency") {
+    return interval === "year" ? env.POLAR_PRODUCT_AGENCY_YEARLY : env.POLAR_PRODUCT_AGENCY;
+  }
   return undefined;
+}
+
+/** Monthly product for a plan. Kept for callers that predate annual billing. */
+export function productIdForPlan(plan: PlanKey): string | undefined {
+  return productIdFor(plan, "month");
+}
+
+/** Maps a Polar product id back to a plan and interval. Unknown products return null. */
+export function planIntervalForProductId(
+  productId: string | null | undefined,
+): { plan: PlanKey; interval: BillingInterval } | null {
+  if (!productId) return null;
+  const env = getServerEnv();
+  if (env.POLAR_PRODUCT_LITE === productId) return { plan: "light", interval: "month" };
+  if (env.POLAR_PRODUCT_PRO === productId) return { plan: "pro", interval: "month" };
+  if (env.POLAR_PRODUCT_AGENCY === productId) return { plan: "agency", interval: "month" };
+  if (env.POLAR_PRODUCT_LITE_YEARLY === productId) return { plan: "light", interval: "year" };
+  if (env.POLAR_PRODUCT_PRO_YEARLY === productId) return { plan: "pro", interval: "year" };
+  if (env.POLAR_PRODUCT_AGENCY_YEARLY === productId) return { plan: "agency", interval: "year" };
+  return null;
 }
 
 /** Maps a Polar product id back to a plan. Unknown products return null. */
 export function planForProductId(productId: string | null | undefined): PlanKey | null {
-  if (!productId) return null;
-  const env = getServerEnv();
-  if (env.POLAR_PRODUCT_LITE === productId) return "light";
-  if (env.POLAR_PRODUCT_PRO === productId) return "pro";
-  if (env.POLAR_PRODUCT_AGENCY === productId) return "agency";
-  return null;
+  return planIntervalForProductId(productId)?.plan ?? null;
+}
+
+/** Yearly checkout needs all three yearly product ids; monthly does not. */
+export function yearlyCheckoutAvailable(): boolean {
+  const config = getBillingConfig();
+  return config.configured && config.yearlyConfigured;
 }
 
 let cachedClient: { key: string; client: ReturnType<typeof createPolar> } | undefined;
@@ -85,27 +137,37 @@ export type CheckoutSession = {
   id: string;
   url: string;
   plan: PlanKey;
+  interval: BillingInterval;
   environment: PolarEnvironment;
 };
 
 /**
  * Creates a Polar checkout for one product, bound server-side to the authenticated
  * user's id as the external customer id. The returned URL is the only thing the
- * browser receives; no token or product choice comes from the client.
+ * browser receives; no token, product or price choice comes from the client.
+ *
+ * Yearly prices already include the two free months. No coupon or trial is attached,
+ * so the amount charged is exactly the listed price.
  */
 export async function createCheckoutSession(input: {
   workspaceId: string;
   userId: string;
   email: string;
   plan: PlanKey;
+  interval?: BillingInterval;
   appUrl: string;
 }): Promise<CheckoutSession> {
   if (!isPaidPlan(input.plan)) {
     throw new AppError("INVALID_REQUEST", "This plan does not require checkout.");
   }
 
+  const interval: BillingInterval = isBillingInterval(input.interval) ? input.interval : "month";
   const config = getBillingConfig();
-  const productId = productIdForPlan(input.plan);
+  if (interval === "year" && !config.yearlyConfigured) {
+    throw new AppError("NOT_CONFIGURED", "Yearly billing is not configured on this deployment.");
+  }
+
+  const productId = productIdFor(input.plan, interval);
   if (!config.configured || !productId) {
     throw new AppError("NOT_CONFIGURED", "Billing is not configured on this deployment.");
   }
@@ -116,8 +178,7 @@ export async function createCheckoutSession(input: {
     return_url: `${input.appUrl}/billing`,
     external_customer_id: input.userId,
     customer_email: input.email || undefined,
-    metadata: { workspace_id: input.workspaceId, plan: input.plan },
-    // Products are sold as plain monthly subscriptions. A trial is never offered.
+    metadata: { workspace_id: input.workspaceId, plan: input.plan, interval },
     allow_trial: false,
   });
 
@@ -125,24 +186,33 @@ export async function createCheckoutSession(input: {
     id: checkout.id,
     url: checkout.url,
     plan: input.plan,
+    interval,
     environment: config.environment,
   };
 }
 
 /**
- * Changes the product on an existing subscription. Entitlements are still applied only
- * by the resulting webhook, never by this call.
+ * Changes the product on an existing subscription. Switching interval and plan both go
+ * through the same subscription, prorated, so nobody ends up paying twice.
+ * Entitlements are still applied only by the resulting webhook, never by this call.
  */
 export async function updateSubscriptionPlan(input: {
   subscriptionId: string;
   plan: PlanKey;
+  interval?: BillingInterval;
 }): Promise<void> {
   if (!isPaidPlan(input.plan)) {
     throw new AppError("INVALID_REQUEST", "Cancelling is done from the customer portal.");
   }
 
-  const productId = productIdForPlan(input.plan);
-  if (!getBillingConfig().configured || !productId) {
+  const interval: BillingInterval = isBillingInterval(input.interval) ? input.interval : "month";
+  const config = getBillingConfig();
+  if (interval === "year" && !config.yearlyConfigured) {
+    throw new AppError("NOT_CONFIGURED", "Yearly billing is not configured on this deployment.");
+  }
+
+  const productId = productIdFor(input.plan, interval);
+  if (!config.configured || !productId) {
     throw new AppError("NOT_CONFIGURED", "Billing is not configured on this deployment.");
   }
 
@@ -186,6 +256,8 @@ type PolarSubscriptionPayload = {
   canceled_at?: string | null;
   ended_at?: string | null;
   recurring_interval?: string | null;
+  /** Provider-side update timestamp; used to drop out-of-order deliveries. */
+  modified_at?: string | null;
   prices?: { id?: string }[];
   metadata?: Record<string, unknown> | null;
   customer?: { external_id?: string | null } | null;
@@ -277,6 +349,21 @@ async function currentPlanForWorkspace(workspaceId: string): Promise<PlanKey> {
     .eq("workspace_id", workspaceId)
     .maybeSingle();
   return isPlanKey(data?.plan_key ?? "") ? ((data?.plan_key ?? "free") as PlanKey) : "free";
+}
+
+/**
+ * True when a delivery describes a state older than the one already stored.
+ * Missing or unparseable timestamps are not treated as stale, so they fall through
+ * to the normal merge instead of being dropped.
+ */
+export function isStaleSubscriptionEvent(
+  incomingModifiedAt: string | null | undefined,
+  storedModifiedAt: string | null | undefined,
+): boolean {
+  if (!incomingModifiedAt || !storedModifiedAt) return false;
+  const incoming = Date.parse(incomingModifiedAt);
+  const stored = Date.parse(storedModifiedAt);
+  return Number.isFinite(incoming) && Number.isFinite(stored) && incoming < stored;
 }
 
 /**
@@ -381,7 +468,9 @@ export async function processPolarWebhook(input: {
   // A subscription id must never move between workspaces.
   const { data: owner } = await admin
     .from("subscriptions")
-    .select("workspace_id")
+    .select(
+      "workspace_id, plan_key, billing_interval, provider_customer_id, current_period_start, current_period_end, cancel_at_period_end, canceled_at, ended_at, provider_updated_at",
+    )
     .eq("provider_subscription_id", subscriptionId)
     .maybeSingle();
   if (owner?.workspace_id && owner.workspace_id !== workspace.workspaceId) {
@@ -389,12 +478,33 @@ export async function processPolarWebhook(input: {
     return { handled: false, duplicate: false, reason: "subscription_conflict" };
   }
 
+  // Polar can deliver events out of order. A delivery describing an older state than
+  // the one already stored must not overwrite newer access, so it is acknowledged and
+  // ignored. Events without a timestamp fall through to the normal merge.
+  const eventModifiedAt = typeof data.modified_at === "string" ? data.modified_at : null;
+  if (isStaleSubscriptionEvent(eventModifiedAt, owner?.provider_updated_at)) {
+    await markProcessed();
+    return { handled: false, duplicate: false, reason: "stale_event" };
+  }
+
   const productId = data.product_id ?? null;
+  const mapped = planIntervalForProductId(productId);
+  const existingPlan = isPlanKey(owner?.plan_key ?? "") ? (owner?.plan_key as PlanKey) : null;
   const planKey =
-    planForProductId(productId) ?? (await currentPlanForWorkspace(workspace.workspaceId));
+    mapped?.plan ?? existingPlan ?? (await currentPlanForWorkspace(workspace.workspaceId));
 
   const revoked = eventType === "subscription.revoked" || Boolean(data.ended_at);
   const status = revoked ? "expired" : (POLAR_STATUS[data.status ?? "active"] ?? "expired");
+  const stillEntitled = status === "active" || status === "on_trial" || status === "past_due";
+
+  // Partial payloads exist: several subscription events omit cancellation or period
+  // fields. An event that says nothing about them must not erase what is already stored.
+  const interval: BillingInterval | null = isBillingInterval(data.recurring_interval)
+    ? data.recurring_interval
+    : (mapped?.interval ??
+      (isBillingInterval(owner?.billing_interval)
+        ? (owner?.billing_interval as BillingInterval)
+        : null));
 
   const row = {
     workspace_id: workspace.workspaceId,
@@ -402,17 +512,25 @@ export async function processPolarWebhook(input: {
     plan_key: planKey,
     status,
     provider: "polar",
-    provider_customer_id: data.customer_id ?? null,
+    provider_customer_id: data.customer_id ?? owner?.provider_customer_id ?? null,
     provider_subscription_id: subscriptionId,
     provider_product_id: productId,
     price_id: data.prices?.[0]?.id ?? null,
-    billing_interval: data.recurring_interval ?? null,
+    billing_interval: interval,
     scheduled_change_action: data.cancel_at_period_end ? "cancel" : null,
-    cancel_at_period_end: revoked ? false : Boolean(data.cancel_at_period_end),
-    canceled_at: data.canceled_at ?? null,
-    ended_at: data.ended_at ?? null,
-    current_period_start: data.current_period_start ?? new Date().toISOString(),
-    current_period_end: data.current_period_end ?? null,
+    cancel_at_period_end: revoked
+      ? false
+      : (data.cancel_at_period_end ?? owner?.cancel_at_period_end ?? false),
+    canceled_at: data.canceled_at ?? owner?.canceled_at ?? null,
+    ended_at: revoked
+      ? (data.ended_at ?? new Date().toISOString())
+      : stillEntitled
+        ? null
+        : (data.ended_at ?? owner?.ended_at ?? null),
+    current_period_start:
+      data.current_period_start ?? owner?.current_period_start ?? new Date().toISOString(),
+    current_period_end: data.current_period_end ?? owner?.current_period_end ?? null,
+    provider_updated_at: eventModifiedAt ?? owner?.provider_updated_at ?? null,
   };
 
   const { error: upsertError } = await admin

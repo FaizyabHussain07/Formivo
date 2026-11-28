@@ -70,6 +70,26 @@ describe("Polar webhook verification", () => {
   });
 });
 
+describe("out-of-order webhook deliveries", () => {
+  it("ignores a delivery older than the stored subscription state", async () => {
+    const { isStaleSubscriptionEvent } = await import("./polar");
+    expect(isStaleSubscriptionEvent("2026-11-01T00:00:00Z", "2026-11-10T00:00:00Z")).toBe(true);
+  });
+
+  it("accepts newer or equally recent deliveries", async () => {
+    const { isStaleSubscriptionEvent } = await import("./polar");
+    expect(isStaleSubscriptionEvent("2026-11-10T00:00:01Z", "2026-11-10T00:00:00Z")).toBe(false);
+    expect(isStaleSubscriptionEvent("2026-11-10T00:00:00Z", "2026-11-10T00:00:00Z")).toBe(false);
+  });
+
+  it("falls through when either side has no usable timestamp", async () => {
+    const { isStaleSubscriptionEvent } = await import("./polar");
+    expect(isStaleSubscriptionEvent(null, "2026-11-10T00:00:00Z")).toBe(false);
+    expect(isStaleSubscriptionEvent("2026-11-01T00:00:00Z", null)).toBe(false);
+    expect(isStaleSubscriptionEvent("not-a-date", "2026-11-10T00:00:00Z")).toBe(false);
+  });
+});
+
 describe("plan configuration", () => {
   it("keeps Free without export and without checkout", async () => {
     const { PLANS, isPaidPlan } = await import("./plans");

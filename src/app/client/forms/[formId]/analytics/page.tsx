@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AnalyticsView } from "@/components/analytics/analytics-view";
-import { getAnalytics, type AnalyticsRange } from "@/lib/analytics";
+import { getAnalytics, parseAnalyticsRange } from "@/lib/analytics";
 import { requireClientForm } from "@/lib/auth/viewer";
 import { getFormWorkspaceId } from "@/lib/forms/service";
 
@@ -20,7 +20,7 @@ export default async function Page({
   await requireClientForm(formId);
   const workspaceId = await getFormWorkspaceId(formId);
 
-  const days: AnalyticsRange = sp.range === "7" ? 7 : sp.range === "90" ? 90 : 30;
+  const days = parseAnalyticsRange(sp.range);
   const analytics = await getAnalytics({ workspaceId, formId, rangeDays: days });
 
   return (

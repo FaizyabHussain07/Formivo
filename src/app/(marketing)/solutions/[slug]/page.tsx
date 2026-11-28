@@ -79,12 +79,18 @@ export default async function Page({ params }: { params: Params }) {
         </section>
 
         <section aria-labelledby="problems-heading" className="flex flex-col gap-4">
-          <h2 id="problems-heading" className="text-xl font-semibold tracking-tight text-foreground">
+          <h2
+            id="problems-heading"
+            className="text-xl font-semibold tracking-tight text-foreground"
+          >
             What usually goes wrong
           </h2>
           <ul className="grid gap-4 sm:grid-cols-3">
             {solution.painPoints.map((point) => (
-              <li key={point.title} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5">
+              <li
+                key={point.title}
+                className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5"
+              >
                 <h3 className="text-sm font-semibold text-foreground">{point.title}</h3>
                 <p className="text-sm leading-6 text-foreground-secondary">{point.body}</p>
               </li>
@@ -101,7 +107,10 @@ export default async function Page({ params }: { params: Params }) {
           </h2>
           <ol className="grid gap-4 sm:grid-cols-3">
             {solution.workflow.map((step, index) => (
-              <li key={step.title} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5">
+              <li
+                key={step.title}
+                className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5"
+              >
                 <span className="font-mono text-[10px] tracking-[0.14em] text-foreground-muted uppercase">
                   Step {index + 1}
                 </span>
@@ -125,7 +134,10 @@ export default async function Page({ params }: { params: Params }) {
             </h2>
             <ul className="flex flex-col gap-2">
               {solution.outcomes.map((outcome) => (
-                <li key={outcome} className="flex items-start gap-2 text-sm text-foreground-secondary">
+                <li
+                  key={outcome}
+                  className="flex items-start gap-2 text-sm text-foreground-secondary"
+                >
                   <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
                   {outcome}
                 </li>

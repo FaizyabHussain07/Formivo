@@ -117,7 +117,10 @@ export default function Page() {
                 <p className="text-sm leading-6 text-foreground-secondary">{step.body}</p>
                 <ul className="mt-auto flex flex-col gap-1.5">
                   {step.detail.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-[13px] text-foreground-secondary">
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-[13px] text-foreground-secondary"
+                    >
                       <Check className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
                       {item}
                     </li>

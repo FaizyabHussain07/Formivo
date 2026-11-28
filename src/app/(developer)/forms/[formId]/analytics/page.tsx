@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AnalyticsView } from "@/components/analytics/analytics-view";
 import { requireDeveloper } from "@/lib/auth/viewer";
-import { getAnalytics, type AnalyticsRange } from "@/lib/analytics";
+import { getAnalytics, parseAnalyticsRange } from "@/lib/analytics";
 import { AppError } from "@/lib/errors";
 import { getOwnedForm } from "@/lib/forms/service";
 
@@ -28,7 +28,7 @@ export default async function Page({
     throw error;
   }
 
-  const days: AnalyticsRange = sp.range === "7" ? 7 : sp.range === "90" ? 90 : 30;
+  const days = parseAnalyticsRange(sp.range);
   const analytics = await getAnalytics({
     workspaceId: developer.workspace.id,
     formId,

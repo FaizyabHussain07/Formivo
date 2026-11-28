@@ -1,19 +1,26 @@
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { TrackView } from "@/components/analytics/track-view";
+import { PricingPlans } from "@/components/billing/pricing-plans";
 import { JsonLd } from "@/components/marketing/structured-data";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { getPaymentAvailability } from "@/lib/billing/availability";
-import { PLANS, PLAN_ORDER, type PlanKey } from "@/lib/billing/plans";
+import { getBillingConfig } from "@/lib/billing/polar";
+import {
+  PLANS,
+  PLAN_ORDER,
+  formatMoney,
+  yearlyMonthlyEquivalent,
+  yearlySaving,
+  type PlanKey,
+} from "@/lib/billing/plans";
 import { canonicalUrl, socialImage } from "@/lib/seo";
-import { cn } from "@/lib/utils/cn";
 
 const seoTitle = "Formivo Pricing: Free, Lite, Pro and Agency Plans";
 const seoDescription =
-  "Formivo pricing in USD, billed monthly: Free, $9 Lite, $19 Pro and $49 Agency. Compare forms, monthly submissions, client views and CSV export for each plan.";
+  "Formivo pricing in USD: Free, $9 Lite, $19 Pro and $49 Agency per month, or $90, $190 and $490 per year with two months free. Compare forms, submissions, client views and CSV export.";
 
 export const metadata: Metadata = {
   title: { absolute: seoTitle },
@@ -64,7 +71,7 @@ const faqs = [
   {
     question: "Do you offer annual billing?",
     answer:
-      "Not yet. Only monthly prices are configured, so there is no annual discount to show. When annual prices exist they will be listed on this page rather than promised in advance.",
+      "Yes. Yearly billing gives you two months free. Lite is $90 per year instead of $108, Pro is $190 instead of $228 and Agency is $490 instead of $588. The yearly price already includes the discount, so no extra coupon is needed, and the plan features are identical.",
   },
   {
     question: "Is there a team seat?",
@@ -74,7 +81,7 @@ const faqs = [
   {
     question: "How does billing work?",
     answer:
-      "Paid plans are billed monthly in USD by Polar, the merchant of record. Polar handles payment methods, invoices and tax. Your card details never reach Formivo servers.",
+      "Paid plans are billed in USD by Polar, the merchant of record. Monthly plans renew every month; yearly plans renew once every 12 months and include two months free. Polar handles payment methods, invoices and tax, and your card details never reach Formivo servers.",
   },
   {
     question: "How do I cancel or downgrade?",
@@ -85,8 +92,20 @@ const faqs = [
 
 const rows: { label: string; render: (key: PlanKey) => string }[] = [
   {
-    label: "Price per month",
+    label: "Monthly price",
     render: (key) => (PLANS[key].priceMonthly === 0 ? "$0" : `$${PLANS[key].priceMonthly}`),
+  },
+  {
+    label: "Yearly price (2 months free)",
+    render: (key) =>
+      PLANS[key].priceYearly === 0
+        ? "—"
+        : `${formatMoney(PLANS[key].priceYearly)} · save ${formatMoney(yearlySaving(key))}`,
+  },
+  {
+    label: "Yearly monthly equivalent",
+    render: (key) =>
+      PLANS[key].priceYearly === 0 ? "—" : `${formatMoney(yearlyMonthlyEquivalent(key))}/mo`,
   },
   { label: "Active forms", render: (key) => String(PLANS[key].forms) },
   {
@@ -102,6 +121,15 @@ const rows: { label: string; render: (key: PlanKey) => string }[] = [
     label: "CSV export",
     render: (key) => (PLANS[key].canExportSubmissions ? "Included" : "Not included"),
   },
+  {
+    label: "Analytics history",
+    render: (key) => {
+      const days = PLANS[key].analyticsDays;
+      if (days < 365) return `${days} days`;
+      if (days < 730) return "1 year";
+      return "2 years";
+    },
+  },
   { label: "Submission statuses", render: () => "Included" },
   { label: "Validation and rate limits", render: () => "Included" },
   { label: "Per-form client permissions", render: () => "Included" },
@@ -115,6 +143,7 @@ const rows: { label: string; render: (key: PlanKey) => string }[] = [
 
 export default function Page() {
   const payments = getPaymentAvailability();
+  const billing = getBillingConfig();
 
   return (
     <Container className="flex flex-col gap-14 py-14 sm:py-20">
@@ -126,15 +155,30 @@ export default function Page() {
           name: "Formivo",
           description: seoDescription,
           url: canonicalUrl("/pricing"),
-          offers: PLAN_ORDER.map((key) => ({
-            "@type": "Offer",
-            name: `${PLANS[key].name} plan`,
-            price: PLANS[key].priceMonthly,
-            priceCurrency: "USD",
-            description: PLANS[key].description,
-            url: canonicalUrl("/pricing"),
-            availability: "https://schema.org/InStock",
-          })),
+          offers: PLAN_ORDER.flatMap((key) => {
+            const plan = PLANS[key];
+            const offer = (interval: "month" | "year", price: number) => ({
+              "@type": "Offer",
+              name:
+                interval === "year" ? `${plan.name} plan, yearly` : `${plan.name} plan, monthly`,
+              price,
+              priceCurrency: "USD",
+              description:
+                interval === "year"
+                  ? `${plan.description} Billed once per year, two months free.`
+                  : `${plan.description} Billed monthly.`,
+              url: canonicalUrl("/pricing"),
+              availability: "https://schema.org/InStock",
+              eligibleQuantity: {
+                "@type": "QuantitativeValue",
+                unitCode: interval === "year" ? "ANN" : "MON",
+                value: 1,
+              },
+            });
+            return plan.priceYearly === 0
+              ? [offer("month", plan.priceMonthly)]
+              : [offer("month", plan.priceMonthly), offer("year", plan.priceYearly)];
+          }),
         }}
       />
 
@@ -147,74 +191,26 @@ export default function Page() {
         </h1>
         <p className="max-w-xl text-base text-foreground-secondary">
           Every plan includes the same public endpoint, validation, spam controls and client access
-          model. Monthly prices in USD, billed through Polar. No annual plans yet.
+          model. Pay monthly or yearly in USD through Polar; yearly billing includes two months
+          free.
         </p>
       </header>
 
-      <div id="plans" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {PLAN_ORDER.map((key) => {
-          const plan = PLANS[key];
-          const featured = plan.featured;
-          return (
-            <section
-              key={plan.key}
-              aria-labelledby={`plan-${plan.key}`}
-              className={cn(
-                "relative flex flex-col gap-5 rounded-2xl border bg-surface p-6",
-                featured
-                  ? "border-accent/60 shadow-[0_16px_40px_-24px_rgb(15_118_110/0.45)]"
-                  : "border-border shadow-[0_1px_2px_rgb(11_31_28/0.04)]",
-              )}
-            >
-              {featured ? (
-                <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground">
-                  Most popular
-                </span>
-              ) : null}
-              <div className="flex flex-col gap-1">
-                <h2 id={`plan-${plan.key}`} className="text-[15px] font-semibold text-foreground">
-                  {plan.name}
-                </h2>
-                <p className="text-sm text-foreground-secondary">{plan.description}</p>
-              </div>
-              <p className="flex items-baseline gap-1">
-                <span className="text-4xl font-semibold tracking-tight text-foreground">
-                  ${plan.priceMonthly}
-                </span>
-                <span className="text-sm text-foreground-muted">/ month</span>
-              </p>
-              <ul className="flex flex-1 flex-col gap-2.5 text-sm text-foreground-secondary">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {key === "free" || payments.checkoutEnabled ? (
-                <ButtonLink
-                  href={key === "free" ? "/signup" : `/checkout/${key}`}
-                  variant={featured ? "primary" : "secondary"}
-                >
-                  {key === "free" ? "Start free" : `Choose ${plan.name}`}
-                </ButtonLink>
-              ) : (
-                // Paid checkout is not open yet: never show a button that leads nowhere.
-                <Button variant={featured ? "primary" : "secondary"} disabled>
-                  Coming soon
-                </Button>
-              )}
-              <p className="text-center text-xs text-foreground-muted">
-                {key === "free"
-                  ? "No card required."
-                  : payments.checkoutEnabled
-                    ? payments.note
-                    : "Paid checkout is not open on this deployment yet. Create a free account and keep your data."}
-              </p>
-            </section>
-          );
-        })}
+      <div id="plans" className="scroll-mt-24">
+        <PricingPlans
+          includeFree
+          yearlyAvailable={billing.yearlyConfigured}
+          checkoutEnabled={payments.checkoutEnabled}
+          checkoutLabel={payments.checkoutEnabled ? undefined : "Coming soon"}
+        />
       </div>
+
+      {!payments.checkoutEnabled ? (
+        <p className="-mt-8 text-center text-xs text-foreground-muted">
+          Paid checkout is not open on this deployment yet. Create a free account and keep your
+          data.
+        </p>
+      ) : null}
 
       <section
         id="compare"

@@ -16,7 +16,13 @@ export type SessionUser = { id: string; email: string; displayName: string };
 export type DeveloperContext = {
   kind: "developer";
   user: SessionUser;
-  workspace: { id: string; name: string; slug: string | null; createdAt: string };
+  workspace: {
+    id: string;
+    name: string;
+    slug: string | null;
+    tourCompletedAt: string | null;
+    createdAt: string;
+  };
   entitlements: WorkspaceEntitlements;
   planKey: PlanKey;
   plan: PlanDefinition;
@@ -191,7 +197,7 @@ export const getDeveloperContext = cache(async (): Promise<DeveloperContext | nu
   const loadWorkspace = async () => {
     const { data, error } = await admin
       .from("workspaces")
-      .select("id, name, slug, created_at")
+      .select("id, name, slug, tour_completed_at, created_at")
       .eq("owner_user_id", user.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -221,6 +227,7 @@ export const getDeveloperContext = cache(async (): Promise<DeveloperContext | nu
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
+      tourCompletedAt: workspace.tour_completed_at,
       createdAt: workspace.created_at,
     },
     entitlements,

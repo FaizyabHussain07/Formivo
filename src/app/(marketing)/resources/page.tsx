@@ -51,7 +51,10 @@ const groups = [
       { href: "/blog", label: "Blog" },
       { href: "/blog/what-is-a-form-backend", label: "What is a form backend?" },
       { href: "/blog/form-backend-vs-custom-backend", label: "Form backend vs custom backend" },
-      { href: "/blog/share-form-submissions-with-clients", label: "Sharing submissions with clients" },
+      {
+        href: "/blog/share-form-submissions-with-clients",
+        label: "Sharing submissions with clients",
+      },
     ],
   },
   {
@@ -61,8 +64,7 @@ const groups = [
     links: [
       { href: "/compare", label: "All comparisons" },
       { href: "/compare/formivo-vs-formspree", label: "vs Formspree" },
-      { href: "/alternatives", label: "Alternatives" },
-      { href: "/alternatives/form-backend-alternatives", label: "Form backend alternatives" },
+      { href: "/alternatives", label: "Form backend alternatives" },
     ],
   },
 ];
@@ -114,7 +116,10 @@ export default function Page() {
           className="grid gap-6 rounded-2xl border border-border bg-surface-muted/40 p-6 lg:grid-cols-2"
         >
           <div className="flex flex-col gap-2">
-            <h2 id="press-heading" className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <h2
+              id="press-heading"
+              className="flex items-center gap-2 text-base font-semibold text-foreground"
+            >
               <Newspaper className="size-4 text-accent" aria-hidden="true" />
               Writing about Formivo?
             </h2>

@@ -1,11 +1,12 @@
 import { CodeBlock } from "@/components/ui/code-block";
 import { DocPageLayout, DocProse, DocSection, DocSubHeading } from "@/components/docs/doc-page";
 import { docMetadata } from "@/lib/docs/metadata";
+import { PLANS, PLAN_ORDER, formatLimit } from "@/lib/billing/plans";
 
 export const metadata = docMetadata({
   title: "Submissions",
   description:
-    "How submissions are stored, the six lead statuses, filtering, notification email and CSV export per plan.",
+    "How submissions are stored, the six lead statuses, how to find one, CSV export and per-plan limits.",
   path: "/docs/submissions",
 });
 
@@ -95,8 +96,9 @@ export default function Page() {
           </p>
           <DocSubHeading>Notifications</DocSubHeading>
           <p>
-            A form can also email each submission to an address you choose. The stored row is the
-            source of truth; email is a convenience, and a failed send never loses the submission.
+            Formivo stores submissions in the dashboard; it does not send submission emails yet. A
+            form can save a notification address, but the dashboard is the delivery channel and the
+            source of truth. Nothing is lost if you never open an inbox.
           </p>
         </DocProse>
       </DocSection>
@@ -105,8 +107,8 @@ export default function Page() {
         <DocProse>
           <p>
             Export is a paid capability and is enforced on the server: a request from a Free plan
-            workspace is refused even if the button is reachable. Lite, Pro and Agency exports include the
-            submission values, status and timestamp.
+            workspace is refused even if the button is reachable. Lite, Pro and Agency exports
+            include the submission values, status and timestamp.
           </p>
           <p>
             Exports are generated per request and are never cached, so a shared link cannot leak
@@ -130,23 +132,26 @@ export default function Page() {
                   Active forms
                 </th>
                 <th scope="col" className="px-4 py-2.5">
+                  Client views
+                </th>
+                <th scope="col" className="px-4 py-2.5">
                   CSV export
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground-secondary">
-              {[
-                ["Free", "300", "3", "No"],
-                ["Pro", "2,000", "10", "Yes"],
-                ["Agency", "10,000", "50", "Yes"],
-              ].map(([plan, submissions, forms, exportable]) => (
-                <tr key={plan}>
-                  <td className="px-4 py-3 font-medium text-foreground">{plan}</td>
-                  <td className="px-4 py-3">{submissions}</td>
-                  <td className="px-4 py-3">{forms}</td>
-                  <td className="px-4 py-3">{exportable}</td>
-                </tr>
-              ))}
+              {PLAN_ORDER.map((key) => {
+                const plan = PLANS[key];
+                return (
+                  <tr key={key}>
+                    <td className="px-4 py-3 font-medium text-foreground">{plan.name}</td>
+                    <td className="px-4 py-3">{formatLimit(plan.monthlyLeads)}</td>
+                    <td className="px-4 py-3">{formatLimit(plan.forms)}</td>
+                    <td className="px-4 py-3">{formatLimit(plan.viewers)}</td>
+                    <td className="px-4 py-3">{plan.canExportSubmissions ? "Yes" : "No"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

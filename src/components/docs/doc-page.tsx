@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { docsPager } from "@/config/docs";
+import { docsPager, findDocPage } from "@/config/docs";
+import { DocStructuredData } from "@/components/docs/doc-structured-data";
 
 /** Section wrapper. Every section gets an id so the on-page table of contents can link to it. */
 export function DocSection({
@@ -67,9 +68,11 @@ export function DocPageLayout({
   children: React.ReactNode;
 }) {
   const { previous, next } = docsPager(href);
+  const keywords = findDocPage(href)?.keywords;
 
   return (
     <article className="flex min-w-0 flex-col gap-9">
+      <DocStructuredData href={href} title={title} description={description} keywords={keywords} />
       <header className="flex flex-col gap-3">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
           <Link

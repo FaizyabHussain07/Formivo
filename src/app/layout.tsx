@@ -3,6 +3,8 @@ import { Geist_Mono, Inter } from "next/font/google";
 import Script from "next/script";
 
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
+import { CookieConsent } from "@/components/analytics/cookie-consent";
+import { SiteEngagement } from "@/components/analytics/site-engagement";
 import { ThemeScript } from "@/components/theme/theme-toggle";
 import { siteConfig } from "@/config/site";
 import { SITE_SOCIAL_IMAGE, SITE_URL } from "@/lib/seo";
@@ -69,7 +71,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfcfc" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
     { media: "(prefers-color-scheme: dark)", color: "#071412" },
   ],
 };
@@ -78,6 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="en"
+      data-theme="dark"
       suppressHydrationWarning
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -99,6 +102,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         {children}
         <AnalyticsProvider />
+        <SiteEngagement />
+        <CookieConsent />
       </body>
     </html>
   );

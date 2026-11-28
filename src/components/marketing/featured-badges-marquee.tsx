@@ -55,7 +55,7 @@ export function FeaturedBadgesMarquee() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-surface to-transparent"
       />
-      <div className="flex w-max items-center py-4 animate-[badge-marquee_55s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+      <div className="flex w-max animate-[badge-marquee_55s_linear_infinite] items-center py-4 group-hover:[animation-play-state:paused] motion-reduce:animate-none">
         {row("primary")}
         {row("duplicate", true)}
       </div>

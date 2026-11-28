@@ -10,11 +10,13 @@ const initialState: BillingState = {};
 
 export function CheckoutButton({
   plan,
+  interval = "month",
   label,
   disabled,
   disabledLabel,
 }: {
   plan: "light" | "pro" | "agency";
+  interval?: "month" | "year";
   label: string;
   disabled?: boolean;
   disabledLabel?: string;
@@ -24,6 +26,7 @@ export function CheckoutButton({
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="plan" value={plan} />
+      <input type="hidden" name="interval" value={interval} />
       <Button type="submit" disabled={disabled} loading={pending} loadingText="Opening checkout…">
         {disabled ? (disabledLabel ?? "Unavailable") : label}
       </Button>

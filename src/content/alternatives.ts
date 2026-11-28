@@ -69,7 +69,7 @@ export const alternatives: Alternative[] = [
       },
       {
         dimension: "Entry paid price",
-        formivo: "$19/month",
+        formivo: "$9/month or $90/year",
         competitor: "$15/month listed for 200 submissions",
       },
     ],
@@ -137,7 +137,7 @@ export const alternatives: Alternative[] = [
       },
       {
         dimension: "Primary delivery",
-        formivo: "Dashboard record; email notification configurable per form",
+        formivo: "Dashboard record with statuses; CSV export on paid plans",
         competitor: "Email delivery",
       },
       {

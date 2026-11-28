@@ -237,6 +237,35 @@ Endpoint for this form: POST ${endpoint}`,
   },
 ];
 
+/** Install command for the Formivo agent skill. Shown only as configured below. */
+export const SKILL_INSTALL_COMMAND = "npx skills add FormivoDev/skills";
+
+/**
+ * Skills mode prompt. The skill itself carries the endpoint contract, so the prompt
+ * asks the agent to install/read it and then wire this specific endpoint instead of
+ * repeating the whole contract inline.
+ */
+export function buildSkillPrompt({
+  endpoint,
+  formName,
+}: {
+  endpoint: string;
+  formName?: string;
+}): string {
+  const heading = formName ? `Connect the "${formName}" form` : "Connect the contact form";
+
+  return `Use the Formivo skill in this project.
+
+If it is not installed yet, run: ${SKILL_INSTALL_COMMAND}
+
+Then ${heading.toLowerCase()} to this endpoint: POST ${endpoint}
+
+Follow the skill's contract: JSON or form-encoded bodies, the reserved field names, the
+error response shape, and no secret in the browser. Update the existing form component,
+keep the site's styling, disable the button while submitting, and show the returned error
+message when the request fails.`;
+}
+
 export function findPromptTarget(id: string): PromptTarget {
   return PROMPT_TARGETS.find((target) => target.id === id) ?? PROMPT_TARGETS[0]!;
 }

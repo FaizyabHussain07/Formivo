@@ -59,15 +59,21 @@ export default function Page() {
           description="The client portal is a read-only account for one form. It removes the forwarded email and the shared login, without giving away your workspace."
         />
 
-        <section aria-labelledby="preview-heading" className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+        <section
+          aria-labelledby="preview-heading"
+          className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center"
+        >
           <div className="flex flex-col gap-3">
-            <h2 id="preview-heading" className="text-xl font-semibold tracking-tight text-foreground">
+            <h2
+              id="preview-heading"
+              className="text-xl font-semibold tracking-tight text-foreground"
+            >
               What a client actually sees
             </h2>
             <p className="text-sm leading-6 text-foreground-secondary">
               The form name they were invited to, its submissions, and a search box. No workspace
-              switcher, no settings, no billing, no other client&apos;s form. Statuses are visible so
-              the client knows what has been handled.
+              switcher, no settings, no billing, no other client&apos;s form. Statuses are visible
+              so the client knows what has been handled.
             </p>
             <ul className="mt-2 flex flex-col gap-2">
               {[
@@ -83,15 +89,22 @@ export default function Page() {
             </ul>
           </div>
 
-          <div aria-hidden="true" className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_60px_-45px_rgb(11_31_28/0.5)]">
+          <div
+            aria-hidden="true"
+            className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_60px_-45px_rgb(11_31_28/0.5)]"
+          >
             <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-muted/50 px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="flex size-6 items-center justify-center rounded-md bg-brand-ink font-mono text-[9px] font-semibold text-brand-mint">
                   AH
                 </span>
                 <div className="flex flex-col leading-tight">
-                  <span className="text-[11.5px] font-medium text-foreground">Northwind contact form</span>
-                  <span className="text-[10px] text-foreground-muted">Shared by Studio Faizyab</span>
+                  <span className="text-[11.5px] font-medium text-foreground">
+                    Northwind contact form
+                  </span>
+                  <span className="text-[10px] text-foreground-muted">
+                    Shared by Studio Faizyab
+                  </span>
                 </div>
               </div>
               <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[9.5px] text-foreground-muted">
@@ -145,7 +158,10 @@ export default function Page() {
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5">
+              <div
+                key={item.title}
+                className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5"
+              >
                 <span className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface-muted text-accent">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
@@ -156,7 +172,10 @@ export default function Page() {
           })}
         </section>
 
-        <section aria-labelledby="share-heading" className="grid gap-6 rounded-2xl border border-border bg-surface-muted/40 p-6 lg:grid-cols-[1fr_1fr]">
+        <section
+          aria-labelledby="share-heading"
+          className="grid gap-6 rounded-2xl border border-border bg-surface-muted/40 p-6 lg:grid-cols-[1fr_1fr]"
+        >
           <div className="flex flex-col gap-2">
             <h2 id="share-heading" className="text-lg font-semibold tracking-tight text-foreground">
               What stays with you
@@ -170,9 +189,9 @@ export default function Page() {
           </div>
           <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5">
             <p className="text-sm leading-6 text-foreground-secondary">
-              White-label domains are not available today: the client opens the portal on the Formivo
-              domain, scoped to their form. That limitation is stated on every plan rather than
-              hidden.
+              White-label domains are not available today: the client opens the portal on the
+              Formivo domain, scoped to their form. That limitation is stated on every plan rather
+              than hidden.
             </p>
             <div className="flex flex-wrap gap-2">
               <ButtonLink href="/signup">Create a workspace</ButtonLink>

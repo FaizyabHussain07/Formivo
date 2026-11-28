@@ -41,21 +41,24 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
   {
     heading: "Your data",
     paragraphs: [
-      "The submissions you receive belong to you. You can export or delete them from the dashboard at any time. You keep ownership of the content you submit through your own forms; you grant us only the permission needed to store and display it back to you and your invited clients.",
+      "The submissions you receive belong to you. You can export them as CSV on paid plans, and you can ask us to delete them. You keep ownership of the content you submit through your own forms; you grant us only the permission needed to store and display it back to you and your invited clients.",
     ],
   },
   {
     heading: "Plans, limits and billing",
     paragraphs: [
       "Each plan sets a number of active forms, a monthly submission allowance and a number of client viewers. Limits are enforced server-side. If you exceed your allowance, new submissions are rejected until the next period or until you upgrade; existing data always stays.",
-      "Paid subscriptions are processed by Polar as the merchant of record, which also handles payment methods, invoices and applicable tax. Paid plans renew automatically until cancelled. Cancellation takes effect at the end of the period already paid for; after that the workspace returns to the Free limits, and your data is retained. Free plans do not require a card.",
-      "Plan changes on an existing subscription are prorated through Polar. Limits apply from the moment the provider confirms the change, and are never granted on the basis of a browser redirect alone.",
+      "Paid subscriptions are processed by Polar as the merchant of record, which also handles payment methods, invoices and applicable tax. Monthly plans are charged every month. Yearly plans are charged once, in full, for twelve months at checkout, and the plan then runs for that year. Paid plans renew automatically until cancelled.",
+      "Cancelling stops future renewal and takes effect at the end of the period already paid for; after that the workspace returns to the Free limits, and your data is retained. Free plans do not require a card.",
+      "Plan changes on an existing subscription are prorated through Polar: an upgrade or interval change charges or credits only the difference for the remaining period, rather than replacing the paid period with a second full charge. Limits apply from the moment the provider confirms the change, and are never granted on the basis of a browser redirect alone.",
+      "If you resume a cancelled subscription before its paid period ends, the same subscription continues and no new charge is made apart from any prorated plan change. If you subscribe again after the period has ended, a new subscription is created at the plan and price shown at that time; earlier prices or promotions are not guaranteed to carry over.",
     ],
   },
   {
     heading: "Refunds",
     paragraphs: [
-      "If a charge is wrong or the service did not work as described, contact us within a reasonable period and we will work it out, including a refund where appropriate. Statutory rights that apply in your jurisdiction are not limited by this section.",
+      "Cancelling a monthly or yearly plan stops future renewal but does not automatically refund the unused part of the current period. In particular, cancelling a yearly plan midway through the year does not produce an automatic refund for the remaining months.",
+      "If a charge is wrong or the service did not work as described, contact us within a reasonable period and we will work it out, including a refund where appropriate; refunds are processed through Polar as the merchant of record. Statutory rights that apply in your jurisdiction are not limited by this section.",
     ],
   },
   {
@@ -90,7 +93,7 @@ export default function Page() {
       <PageHeader
         eyebrow="Legal"
         title="Terms of service"
-        description="The agreement between you and Formivo when you create an account. Last updated 14 November 2026."
+        description="The agreement between you and Formivo when you create an account. Last updated 28 November 2026."
       />
 
       <div className="flex flex-col gap-7">

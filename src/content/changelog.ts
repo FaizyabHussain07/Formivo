@@ -30,8 +30,7 @@ export const changelog: ChangelogEntry[] = [
     date: "2026-11-14",
     title: "Email verification with a six-digit code",
     tag: "security",
-    summary:
-      "A new account must verify its email address before it can reach the dashboard.",
+    summary: "A new account must verify its email address before it can reach the dashboard.",
     items: [
       "The verification screen accepts the six-digit code, handles invalid and expired codes, and resends with a cooldown.",
       "Unverified sessions are redirected to verification by every protected layout.",

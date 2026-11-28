@@ -22,15 +22,20 @@ import { useMemo, useState } from "react";
 
 import { CodeBlock } from "@/components/ui/code-block";
 import { CopyButton } from "@/components/ui/copy-button";
+import { supportedAgents } from "@/config/marketing";
 import { track } from "@/lib/analytics/client";
 import {
   buildPrompt,
+  buildSkillPrompt,
   PROMPT_TARGETS,
   PROMPT_TOOLS,
+  SKILL_INSTALL_COMMAND,
   type PromptTargetId,
   type PromptToolId,
 } from "@/lib/forms/ai-prompts";
 import { cn } from "@/lib/utils/cn";
+
+import { AGENT_MARKS, BrandMarkIcon, TOOL_MARKS } from "./tool-marks";
 
 const targetIcons: Record<PromptTargetId, typeof FileCode2> = {
   html: FileCode2,
@@ -91,6 +96,7 @@ if (!res.ok) throw new Error(data.error.message);`;
 }
 
 export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?: string }) {
+  const [mode, setMode] = useState<"prompt" | "skill">("prompt");
   const [tool, setTool] = useState<PromptToolId>("claude-code");
   const [target, setTarget] = useState<PromptTargetId>("react");
   const [snippet, setSnippet] = useState<"html" | "fetch" | "curl">("html");
@@ -102,6 +108,8 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
     () => buildPrompt({ toolId: tool, targetId: target, endpoint, formName }),
     [tool, target, endpoint, formName],
   );
+
+  const skillPrompt = useMemo(() => buildSkillPrompt({ endpoint, formName }), [endpoint, formName]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -163,100 +171,144 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
           </p>
         </div>
 
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          {PROMPT_TOOLS.map((item) => {
-            const Icon = toolIcons[item.id];
-            const active = item.id === tool;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTool(item.id)}
-                aria-pressed={active}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors",
-                  active
-                    ? "border-accent/40 bg-accent-subtle text-accent-hover"
-                    : "border-border bg-surface text-foreground-secondary hover:border-border-strong hover:text-foreground",
-                )}
-              >
-                <Icon className="size-3.5" aria-hidden="true" />
-                {item.name}
-              </button>
-            );
-          })}
+        <div
+          role="group"
+          aria-label="How to wire the form"
+          className="inline-flex w-fit rounded-lg border border-border bg-surface-muted/60 p-0.5"
+        >
+          {(
+            [
+              ["prompt", "Copy a prompt"],
+              ["skill", "Formivo skill"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setMode(id);
+                track("prompt_mode_selected", { mode: id });
+              }}
+              aria-pressed={mode === id}
+              className={cn(
+                "rounded-[7px] px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                mode === id
+                  ? "bg-surface text-foreground shadow-[0_1px_2px_rgb(11_31_28/0.08)]"
+                  : "text-foreground-secondary hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-2">
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
-              Stack
-            </p>
-            <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
-              {PROMPT_TARGETS.map((item) => {
-                const Icon = targetIcons[item.id];
-                const active = item.id === target;
+        {mode === "prompt" ? (
+          <>
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+              {PROMPT_TOOLS.map((item) => {
+                const Icon = toolIcons[item.id];
+                const brand = TOOL_MARKS[item.id];
+                const active = item.id === tool;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setTarget(item.id)}
+                    onClick={() => setTool(item.id)}
                     aria-pressed={active}
                     className={cn(
-                      "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors",
+                      "inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors",
                       active
-                        ? "border-accent/40 bg-accent-subtle/60"
-                        : "border-border bg-surface hover:border-border-strong",
+                        ? "border-accent/40 bg-accent-subtle text-accent-hover"
+                        : "border-border bg-surface text-foreground-secondary hover:border-border-strong hover:text-foreground",
                     )}
                   >
-                    <Icon
-                      className={cn(
-                        "mt-0.5 size-4 shrink-0",
-                        active ? "text-accent-hover" : "text-foreground-muted",
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-[13px] font-medium text-foreground">{item.name}</span>
-                      <span className="text-[11.5px] leading-snug text-foreground-muted">
-                        {item.summary}
-                      </span>
-                    </span>
+                    {brand ? (
+                      <BrandMarkIcon icon={brand} className="size-3.5" />
+                    ) : (
+                      <Icon className="size-3.5" aria-hidden="true" />
+                    )}
+                    {item.name}
                   </button>
                 );
               })}
             </div>
-          </div>
 
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
-                Prompt for {activeTool.name}
-              </p>
-              <CopyButton
-                value={prompt}
-                label="Copy prompt"
-                onCopy={() =>
-                  track("prompt_copied", { tool: activeTool.id, target: activeTarget.id })
-                }
-              />
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-border bg-surface">
-              <div className="flex flex-col gap-1 border-b border-border bg-surface-muted/60 px-4 py-2.5">
-                <p className="text-[12px] font-medium text-foreground">
-                  {activeTarget.name} · {activeTool.name}
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] lg:items-start">
+              <div className="flex flex-col gap-2">
+                <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+                  Stack
                 </p>
-                <p className="text-[11.5px] leading-snug text-foreground-muted">
-                  Produces {activeTarget.produces}. {activeTool.summary}.
-                </p>
+                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+                  {PROMPT_TARGETS.map((item) => {
+                    const Icon = targetIcons[item.id];
+                    const active = item.id === target;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setTarget(item.id)}
+                        aria-pressed={active}
+                        className={cn(
+                          "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors",
+                          active
+                            ? "border-accent/40 bg-accent-subtle/60"
+                            : "border-border bg-surface hover:border-border-strong",
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "mt-0.5 size-4 shrink-0",
+                            active ? "text-accent-hover" : "text-foreground-muted",
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-[13px] font-medium text-foreground">
+                            {item.name}
+                          </span>
+                          <span className="text-[11.5px] leading-snug text-foreground-muted">
+                            {item.summary}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <pre className="max-h-[380px] max-w-full overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-foreground-secondary">
-                {prompt}
-              </pre>
+
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+                    Prompt for {activeTool.name}
+                  </p>
+                  <CopyButton
+                    value={prompt}
+                    label="Copy prompt"
+                    onCopy={() =>
+                      track("prompt_copied", { tool: activeTool.id, target: activeTarget.id })
+                    }
+                  />
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-border bg-surface">
+                  <div className="flex flex-col gap-1 border-b border-border bg-surface-muted/60 px-4 py-2.5">
+                    <p className="text-[12px] font-medium text-foreground">
+                      {activeTarget.name} · {activeTool.name}
+                    </p>
+                    <p className="text-[11.5px] leading-snug text-foreground-muted">
+                      Produces {activeTarget.produces}. {activeTool.summary}.
+                    </p>
+                  </div>
+                  <pre className="max-h-[380px] max-w-full overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-foreground-secondary">
+                    {prompt}
+                  </pre>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        ) : (
+          <SkillPanel prompt={skillPrompt} />
+        )}
       </section>
 
       {/* Manual snippets */}
@@ -303,6 +355,82 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
           }
         />
       </section>
+    </div>
+  );
+}
+
+/**
+ * Skills mode. The install command is the one the product publishes; nothing here
+ * claims the command edits a website on its own — it only installs documentation that
+ * the user's agent then applies.
+ */
+function SkillPanel({ prompt }: { prompt: string }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-foreground-secondary">
+          The Formivo skill teaches your coding agent the endpoint contract once. After that, ask it
+          to connect any Formivo form without pasting the payload rules every time.
+        </p>
+
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#0a1a17] p-4 text-slate-100">
+          <code className="min-w-0 font-mono text-[12.5px] leading-6 break-all text-emerald-50">
+            <span className="text-emerald-400">$</span> {SKILL_INSTALL_COMMAND}
+          </code>
+          <CopyButton
+            value={SKILL_INSTALL_COMMAND}
+            label="Copy command"
+            onCopy={() => track("prompt_copied", { mode: "skill", kind: "command" })}
+          />
+        </div>
+
+        <p className="text-[11.5px] leading-5 text-foreground-muted">
+          Run the command inside the project you want to change. It installs documentation for your
+          agent; it does not touch your website, deployment or credentials until the agent edits
+          your code. The skill contains no secrets.
+        </p>
+
+        <div className="flex flex-col gap-2">
+          <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+            Verified with these agents
+          </p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {supportedAgents.map((agent) => (
+              <li
+                key={agent.name}
+                className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2"
+              >
+                {AGENT_MARKS[agent.name] ? (
+                  <BrandMarkIcon icon={AGENT_MARKS[agent.name]!} className="size-4" />
+                ) : (
+                  <Bot className="size-4 shrink-0 text-foreground-muted" aria-hidden="true" />
+                )}
+                <span className="text-[12.5px] font-medium text-foreground-secondary">
+                  {agent.name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+            Prompt for the skill
+          </p>
+          <CopyButton
+            value={prompt}
+            label="Copy prompt"
+            onCopy={() => track("prompt_copied", { mode: "skill", kind: "prompt" })}
+          />
+        </div>
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <pre className="max-h-[380px] max-w-full overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-foreground-secondary">
+            {prompt}
+          </pre>
+        </div>
+      </div>
     </div>
   );
 }

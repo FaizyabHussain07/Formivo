@@ -10,7 +10,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/components/ui/table";
-import type { AnalyticsResult } from "@/lib/analytics";
+import { ANALYTICS_RANGE_LABELS, ANALYTICS_RANGES, type AnalyticsResult } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { LEAD_STATUS_LABELS, LEAD_STATUSES } from "@/lib/submissions/queries";
 
@@ -25,30 +25,43 @@ export function AnalyticsView({
 }) {
   const maxDaily = Math.max(1, ...analytics.daily.map((day) => day.count));
   const converted = analytics.byStatus.converted;
+  const longestRange = ANALYTICS_RANGES[ANALYTICS_RANGES.length - 1] ?? 30;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
-        {[7, 30, 90].map((days) => (
-          <Link
-            key={days}
-            href={rangeHref(days)}
-            className={
-              analytics.rangeDays === days
-                ? "rounded-md border border-accent bg-accent-subtle px-3 py-1.5 text-sm font-medium text-accent-hover"
-                : "rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
-            }
-          >
-            Last {days} days
-          </Link>
-        ))}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
+          {ANALYTICS_RANGES.filter((days) => days <= analytics.maxRangeDays).map((days) => (
+            <Link
+              key={days}
+              href={rangeHref(days)}
+              className={
+                analytics.rangeDays === days
+                  ? "rounded-md border border-accent bg-accent-subtle px-3 py-1.5 text-sm font-medium text-accent-hover"
+                  : "rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+              }
+            >
+              Last {ANALYTICS_RANGE_LABELS[days]}
+            </Link>
+          ))}
+        </div>
+        {analytics.maxRangeDays < longestRange ? (
+          <p className="text-xs text-foreground-muted">
+            {analytics.planName} includes up to{" "}
+            {ANALYTICS_RANGE_LABELS[analytics.maxRangeDays as keyof typeof ANALYTICS_RANGE_LABELS]}{" "}
+            of history.{" "}
+            <Link href="/pricing" className="text-accent hover:underline">
+              Compare plans
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Submissions"
           value={analytics.total.toLocaleString("en-US")}
-          hint={`Last ${analytics.rangeDays} days`}
+          hint={`Last ${ANALYTICS_RANGE_LABELS[analytics.rangeDays]}`}
         />
         <StatCard
           label="New"
@@ -73,7 +86,7 @@ export function AnalyticsView({
       >
         <div className="flex flex-col gap-1">
           <h2 id="volume-heading" className="text-base font-semibold text-foreground">
-            Submissions per day
+            Submission volume
           </h2>
           <p className="text-sm text-foreground-secondary">
             {formatDate(analytics.start)} – {formatDate(analytics.end)}

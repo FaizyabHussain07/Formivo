@@ -128,7 +128,10 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   }
 
   if (!data.user) {
-    return { error: "The account could not be created. Try again.", values: { email, displayName } };
+    return {
+      error: "The account could not be created. Try again.",
+      values: { email, displayName },
+    };
   }
 
   // Every new account verifies its address before the workspace opens. The code is

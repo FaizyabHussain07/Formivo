@@ -4,11 +4,7 @@ import { redirect } from "next/navigation";
 
 import { queueAnalyticsEvent } from "@/lib/analytics/intent";
 import { resolvePostAuthPath } from "@/lib/auth/landing";
-import {
-  findUserByEmail,
-  issueVerificationCode,
-  verifyEmailCode,
-} from "@/lib/auth/verification";
+import { findUserByEmail, issueVerificationCode, verifyEmailCode } from "@/lib/auth/verification";
 import { ensureAccountForSession, getSessionUser } from "@/lib/auth/viewer";
 import { errorMessage } from "@/lib/errors";
 import { requireAdminClient } from "@/lib/supabase/admin";
@@ -100,19 +96,26 @@ export async function verifyEmailOtpAction(
     const started = await startSessionAfterVerification(user.email ?? email);
     if (!started) {
       return {
-        error: "The code was accepted, but the session could not be created. Sign in with your password to continue.",
+        error:
+          "The code was accepted, but the session could not be created. Sign in with your password to continue.",
       };
     }
   }
 
+  let destination: string;
   try {
     const sessionUser = (await getSessionUser()) ?? user;
     await ensureAccountForSession(sessionUser, next);
     await queueAnalyticsEvent("email_verified", "sign_up");
-    redirect(await resolvePostAuthPath(sessionUser.id, next));
+    destination = await resolvePostAuthPath(sessionUser.id, next);
   } catch (setupError) {
     return { error: errorMessage(setupError) };
   }
+
+  // `redirect()` signals by throwing NEXT_REDIRECT. Calling it inside the try above
+  // made the catch treat a successful verification as a failure and render the
+  // redirect digest as an error alert, so the redirect happens here instead.
+  redirect(destination);
 }
 
 export async function resendVerificationAction(
@@ -150,7 +153,8 @@ export async function resendVerificationAction(
   }
 
   return {
-    notice: "A new six-digit code is on its way and replaces any earlier code. It works for 15 minutes.",
+    notice:
+      "A new six-digit code is on its way and replaces any earlier code. It works for 15 minutes.",
     cooldown: COOLDOWN_SECONDS,
   };
 }

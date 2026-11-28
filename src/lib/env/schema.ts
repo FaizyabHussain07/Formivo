@@ -65,6 +65,11 @@ export const serverEnvSchema = publicEnvSchema.extend({
   POLAR_PRODUCT_LITE: optionalString,
   POLAR_PRODUCT_PRO: optionalString,
   POLAR_PRODUCT_AGENCY: optionalString,
+  // Yearly products. Optional: until they exist, the yearly toggle stays disabled and
+  // monthly checkout keeps working exactly as before.
+  POLAR_PRODUCT_LITE_YEARLY: optionalString,
+  POLAR_PRODUCT_PRO_YEARLY: optionalString,
+  POLAR_PRODUCT_AGENCY_YEARLY: optionalString,
 
   // Admin dashboard credentials. Server-only: never referenced from client code.
   ADMIN_USERNAME: optionalString,

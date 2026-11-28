@@ -1,24 +1,17 @@
 import { test, expect } from "@playwright/test";
 
-
-
-test.describe("Explore the homepage link", () => {
-  test.beforeEach(async ({ page }) => {
+test.describe("homepage conversion paths", () => {
+  test("start free leads to the signup form", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("link", { name: "Start free" }).first().click();
+    await expect(page).toHaveURL(/\/signup$/);
+    await expect(page.getByText("Create your workspace")).toBeVisible();
   });
 
-  test("Explore the homepage link is visible", async ({ page }) => {
-    await expect(page.getByRole("link", { name: /^Explore the homepage/ })).toBeVisible();
-  });
-
-  test("Explore the homepage link navigates home", async ({ page }) => {
-    await page.getByRole("link", { name: /^Explore the homepage/ }).click();
-    await expect(page).toHaveURL("https://formivo.faizyab.me/");
-  });
-});
-
-test.describe("Explore the homepage scroll helper", () => {
-  test("scrollToFirstRunnableLink focuses the first link", async () => {
-    // Not needed. Only for visual review.
+  test("explore pricing leads to pricing", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Explore pricing" }).first().click();
+    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });

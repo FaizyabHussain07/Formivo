@@ -65,12 +65,16 @@ export const faqItems = [
   {
     question: "How do I upgrade or downgrade?",
     answer:
-      "Open Billing in your workspace. Choosing a paid plan opens a Polar checkout; if you already have a subscription, the same control changes the product on that subscription with proration. The new limits apply once Polar confirms the change through a signed webhook.",
+      "Open Billing in your workspace. Choosing a paid plan and a billing interval (monthly or yearly) opens a Polar checkout; if you already have a subscription, the same control changes the product on that subscription with proration, so you never pay for two subscriptions. The new limits apply once Polar confirms the change through a signed webhook.",
+  },
+  {
+    question: "Do you offer yearly billing?",
+    answer: `Yes. Yearly billing gives you two months free: Lite is $${PLANS.light.priceYearly} per year, Pro $${PLANS.pro.priceYearly} and Agency $${PLANS.agency.priceYearly}. The yearly price already includes the discount, features are identical to monthly, and the plan renews once every 12 months.`,
   },
   {
     question: "How does billing work?",
     answer:
-      "Paid plans are billed monthly in USD by Polar, which acts as merchant of record and handles tax. Subscriptions renew automatically until cancelled. Free never requires a payment method.",
+      "Paid plans are billed in USD by Polar, which acts as merchant of record and handles tax. Monthly subscriptions renew every month; yearly subscriptions renew once every 12 months and include two months free. Renewals continue until cancelled. Free never requires a payment method.",
   },
   {
     question: "How do I cancel?",
@@ -96,11 +100,11 @@ export const faqItems = [
 
 export function Faq() {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="divide-y divide-border border-y border-border">
       {faqItems.map((faq, index) => (
         <details
           key={faq.question}
-          className="group px-5 py-4 transition-colors open:bg-surface-muted/25 [&_summary::-webkit-details-marker]:hidden"
+          className="group py-5 transition-colors open:bg-surface-muted/25 [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
             <span className="flex gap-3">

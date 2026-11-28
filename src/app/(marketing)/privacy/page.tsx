@@ -35,6 +35,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: "Cookies and local storage",
     paragraphs: [
       "Formivo uses a session cookie to keep you signed in; without it, authenticated pages would not work. We store your light/dark theme preference, a first-touch attribution record and your analytics consent choice in local storage. We do not use advertising or cross-site tracking cookies.",
+      "Google Analytics 4, PostHog and Microsoft Clarity are loaded only after you accept the cookie banner. When accepted we also record page paths, referrers, campaign parameters, scroll depth, outbound clicks and, if enabled, aggregated click heatmaps; session replay stays off unless the operator turns it on. Use Cookie settings in the footer to change your choice at any time.",
     ],
   },
   {
@@ -48,6 +49,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
       "Cloudflare for hosting and delivery of this website.",
       "Polar for subscription billing and tax handling when a paid plan is active. Polar is the merchant of record; card details are handled by Polar and never reach our servers.",
       "Google Analytics 4 and PostHog for aggregate product analytics, only when configured and only after consent. Account identifiers are sent, never passwords, form submission contents or payment details.",
+      "Microsoft Clarity for aggregated heatmaps and usability signals, also only after consent.",
     ],
   },
   {
@@ -66,7 +68,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
   {
     heading: "Retention and deletion",
     paragraphs: [
-      "Submission data is kept until you delete it or close your account. Deleting a form removes its submissions. Closing your account removes your profile, workspace and stored leads; backups expire on their normal rotation schedule.",
+      "Submission data is retained while your workspace exists. To have submissions deleted or to close your account, contact us; we remove the records from the active database, and backups expire on their normal rotation schedule.",
       "We keep minimal audit logs (actions such as invitation or status changes) for security and troubleshooting purposes.",
     ],
   },
@@ -80,7 +82,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
   {
     heading: "Your rights",
     paragraphs: [
-      "You can export or delete your submissions from the dashboard at any time, and you can request a copy of, or correction to, your account data by email. If you are in a jurisdiction with formal data-protection rights (such as GDPR), we will respond to verified requests within a reasonable period.",
+      "You can export your submissions as CSV on paid plans. You can request a copy of, correction to, or deletion of your data by email at any time. If you are in a jurisdiction with formal data-protection rights (such as GDPR), we will respond to verified requests within a reasonable period.",
     ],
   },
   {
@@ -102,7 +104,11 @@ export default function Page() {
 
       <div className="flex flex-col gap-7">
         {sections.map((section) => (
-          <section key={section.heading} className="flex flex-col gap-2">
+          <section
+            key={section.heading}
+            id={section.heading === "Cookies and local storage" ? "cookies" : undefined}
+            className="flex flex-col gap-2"
+          >
             <h2 className="text-lg font-semibold tracking-tight text-foreground">
               {section.heading}
             </h2>

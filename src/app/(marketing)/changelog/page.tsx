@@ -47,7 +47,9 @@ export default function Page() {
                   {TAG_LABEL[entry.tag] ?? entry.tag}
                 </span>
               </div>
-              <h2 className="text-xl font-semibold tracking-tight text-foreground">{entry.title}</h2>
+              <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                {entry.title}
+              </h2>
               <p className="text-sm leading-6 text-foreground-secondary">{entry.summary}</p>
               <ul className="flex flex-col gap-1.5 pl-5 text-sm text-foreground-secondary [&>li]:list-disc">
                 {entry.items.map((item) => (

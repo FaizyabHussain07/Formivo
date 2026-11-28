@@ -45,8 +45,7 @@ export function PlanLimitNotice({
                       .map((form) => form.name)
                       .join(", ")}${pausedCount > 3 ? `, +${pausedCount - 3} more` : ""})`
                   : ""
-              }.`
-          }
+              }.`}
         </p>
       </div>
       <Link

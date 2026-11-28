@@ -65,12 +65,13 @@ ${alternativeLines}
 
 ## Pricing summary
 
-Monthly prices in USD, billed through Polar. Free requires no card.
+Prices in USD, billed through Polar, monthly or yearly. Yearly billing includes two months free.
+Free requires no card.
 
 - Free: $0, 1 active form, 100 submissions per month, 1 client view, no CSV export.
-- Lite: $9 per month, 5 active forms, 1,000 submissions per month, 3 client views, CSV export.
-- Pro: $19 per month, 25 active forms, 5,000 submissions per month, 10 client views, CSV export.
-- Agency: $49 per month, 100 active forms, 20,000 submissions per month, 50 client views, CSV export.
+- Lite: $9 per month ($90 per year, save $18), 5 active forms, 1,000 submissions per month, 3 client views, CSV export.
+- Pro: $19 per month ($190 per year, save $38), 25 active forms, 5,000 submissions per month, 10 client views, CSV export.
+- Agency: $49 per month ($490 per year, save $98), 100 active forms, 20,000 submissions per month, 50 client views, CSV export.
 
 A workspace has one owner account. Team seats are not available, and no plan sells one.
 
@@ -79,7 +80,7 @@ A workspace has one owner account. Team seats are not available, and no plan sel
 - No form builder: Formivo receives submissions from forms you already built.
 - No email notifications, native CRM sync, webhooks, automation or file uploads yet.
 - No custom domains or white-label branding.
-- Annual billing is not configured.
+- Annual billing is available at checkout and includes two months free.
 
 ## API summary
 

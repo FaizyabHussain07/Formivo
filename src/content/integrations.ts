@@ -36,7 +36,7 @@ export const integrations: Integration[] = [
     requirements: ["A form in your Formivo workspace", "Its endpoint URL", "A page you can edit"],
     steps: [
       "Copy the endpoint from the form's connect screen.",
-      "Set method=\"POST\" and action to that endpoint.",
+      'Set method="POST" and action to that endpoint.',
       "Give every input a name; unnamed inputs are not stored.",
       "Optionally add _redirect as a hidden input pointing at your thank-you page.",
       "Optionally add _gotcha as a hidden honeypot input.",

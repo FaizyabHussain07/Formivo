@@ -1,3 +1,4 @@
+import { leadOpsPosts } from "./posts/lead-ops";
 import { novemberPosts } from "./posts/november-2026";
 import type { BlogPost } from "./types";
 
@@ -8,6 +9,7 @@ import type { BlogPost } from "./types";
  */
 export const blogPosts: BlogPost[] = [
   ...novemberPosts,
+  ...leadOpsPosts,
   {
     slug: "what-is-a-form-backend",
     title: "What is a form backend?",

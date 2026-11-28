@@ -9,17 +9,17 @@
 :root {
   color-scheme: light;
 
-  --background: #fbfcfc;
+  --background: #f8fafc;
   --surface: #ffffff;
   --surface-muted: #f4f7f7;
-  --surface-inverse: #0b1f2a;
-  --foreground: #0b1f2a;
+  --surface-inverse: #0b1220;
+  --foreground: #0b1220;
   --foreground-secondary: #4f6169;
   --foreground-muted: #77878f;
   --border: #e4eaec;
   --border-strong: #d2dde0;
   --brand-mint: #2bd9c4;
-  --brand-ink: #0b1f2a;
+  --brand-ink: #0b1220;
   --accent: #0f766e;
   --accent-hover: #0c5f59;
   --accent-subtle: #e6f4f1;
@@ -292,6 +292,33 @@
   opacity: 0.55;
 }
 
+/* Fixed dark presentation bands: the stage, integration and client-access
+   sections stay navy in both themes, like a product photo rather than a surface. */
+.stage-dark {
+  background-color: #071b22;
+  color: #ecf5f2;
+}
+
+.eyebrow-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+
+.eyebrow-light::before {
+  content: "";
+  width: 1rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
 /* Scroll reveal. Elements are visible by default (SSR and no-JS); the client
    only marks them hidden after mount, so content is never dependent on motion. */
 [data-reveal] {
@@ -457,4 +484,58 @@
     animation: none !important;
     transform: none !important;
   }
+}
+
+/* Welcome tour: the outline moves to whichever real element the current step explains. */
+.formivo-tour-target {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+  scroll-margin-block: 96px;
+}
+
+/*
+ * Footer wordmark. The gradient is token-based so it stays legible in both palettes:
+ * strong ink on the light background, a quiet sheen on the dark one.
+ */
+.footer-wordmark .wordmark-main {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--foreground) 78%, transparent),
+    color-mix(in oklab, var(--foreground) 50%, transparent) 55%,
+    color-mix(in oklab, var(--foreground) 26%, transparent)
+  );
+}
+
+.footer-wordmark .wordmark-i {
+  color: color-mix(in oklab, var(--accent) 85%, transparent);
+}
+
+.footer-wordmark .wordmark-accent {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--accent) 92%, transparent),
+    color-mix(in oklab, var(--accent-hover) 62%, transparent)
+  );
+}
+
+[data-theme="dark"] .footer-wordmark .wordmark-main {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--foreground) 25%, transparent),
+    color-mix(in oklab, var(--foreground) 10%, transparent),
+    color-mix(in oklab, var(--foreground) 3%, transparent)
+  );
+}
+
+[data-theme="dark"] .footer-wordmark .wordmark-i {
+  color: color-mix(in oklab, var(--accent) 60%, transparent);
+}
+
+[data-theme="dark"] .footer-wordmark .wordmark-accent {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--brand-mint) 60%, transparent),
+    color-mix(in oklab, var(--accent) 30%, transparent)
+  );
 }

@@ -63,24 +63,38 @@ function isEntitled(subscription: SubscriptionState | null, now: Date): boolean 
   return end !== null && !Number.isNaN(end.getTime()) && end > now;
 }
 /**
- * Usage window: the provider's billing cycle for an entitled subscription
- * (subscribing on the 14th resets on the 14th), calendar month otherwise.
+ * Usage window: the provider's billing cycle for an entitled monthly subscription
+ * (subscribing on the 14th resets on the 14th), calendar month otherwise. A yearly
+ * cycle still grants its quota per month, so its twelve-month period is not used as
+ * one window — otherwise a yearly customer would get the plan's monthly limit once
+ * for the whole year.
  */
-function usageWindow(subscription: SubscriptionState | null, now = new Date()) {
-  if (subscription?.current_period_start && subscription?.current_period_end) {
-    const start = new Date(subscription.current_period_start);
-    const end = new Date(subscription.current_period_end);
+const MAX_MONTHLY_WINDOW_MS = 35 * 24 * 60 * 60 * 1000;
+
+/** Exported for unit tests; all runtime callers go through `getWorkspaceEntitlements`. */
+export function usageWindowFor(
+  period: Pick<SubscriptionState, "current_period_start" | "current_period_end"> | null,
+  now = new Date(),
+) {
+  if (period?.current_period_start && period?.current_period_end) {
+    const start = new Date(period.current_period_start);
+    const end = new Date(period.current_period_end);
     if (
       !Number.isNaN(start.getTime()) &&
       !Number.isNaN(end.getTime()) &&
       end > start &&
       start <= now &&
-      now < end
+      now < end &&
+      end.getTime() - start.getTime() <= MAX_MONTHLY_WINDOW_MS
     ) {
       return { start, end };
     }
   }
   return currentUsageWindow(now);
+}
+
+function usageWindow(subscription: SubscriptionState | null, now = new Date()) {
+  return usageWindowFor(subscription, now);
 }
 
 /**

@@ -62,7 +62,7 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="flex flex-col gap-3 border-t border-border p-3">
+        <div className="flex flex-col gap-3 border-t border-border p-3" data-tour="workspace">
           {footer}
           <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-2">
             <span className="text-xs text-foreground-muted">Appearance</span>

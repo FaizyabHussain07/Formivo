@@ -3,11 +3,11 @@ import { Suspense } from "react";
 
 import { SignupForm } from "@/components/auth/signup-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { isPaidPlan, planFor } from "@/lib/billing/plans";
+import { isBillingInterval, isPaidPlan, planFor } from "@/lib/billing/plans";
 
 export const metadata: Metadata = { title: "Create account", robots: { index: false } };
 
-type SearchParams = Promise<{ next?: string; plan?: string }>;
+type SearchParams = Promise<{ next?: string; plan?: string; interval?: string }>;
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -52,18 +52,16 @@ async function SignupContent({ searchParams }: { searchParams: SearchParams }) {
   // A plan chosen on the pricing page is carried through signup and verification so
   // the visitor does not have to pick it again. It grants nothing by itself.
   const plan = params.plan && isPaidPlan(params.plan) ? params.plan : null;
+  const interval = isBillingInterval(params.interval) ? params.interval : "month";
   const next =
     params.next && params.next.startsWith("/") && !params.next.startsWith("//")
       ? params.next
       : plan
-        ? `/billing?plan=${plan}`
+        ? `/billing?plan=${plan}&interval=${interval}`
         : "/dashboard";
   const invitation = next.startsWith("/invite/");
   return (
-    <SignupShell
-      invitation={invitation}
-      planName={plan ? planFor(plan).name : undefined}
-    >
+    <SignupShell invitation={invitation} planName={plan ? planFor(plan).name : undefined}>
       <SignupForm next={next} invitation={invitation} />
     </SignupShell>
   );

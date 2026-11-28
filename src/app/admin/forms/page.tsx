@@ -42,13 +42,27 @@ export default async function Page() {
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
               <tr>
-                <th scope="col" className="px-5 py-2.5">Form</th>
-                <th scope="col" className="px-5 py-2.5">Workspace</th>
-                <th scope="col" className="px-5 py-2.5">Owner id</th>
-                <th scope="col" className="px-5 py-2.5">Status</th>
-                <th scope="col" className="px-5 py-2.5 text-right">Submissions</th>
-                <th scope="col" className="px-5 py-2.5 text-right">Clients</th>
-                <th scope="col" className="px-5 py-2.5">Created</th>
+                <th scope="col" className="px-5 py-2.5">
+                  Form
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Workspace
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Owner id
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Status
+                </th>
+                <th scope="col" className="px-5 py-2.5 text-right">
+                  Submissions
+                </th>
+                <th scope="col" className="px-5 py-2.5 text-right">
+                  Clients
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  Created
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground-secondary">

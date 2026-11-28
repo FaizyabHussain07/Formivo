@@ -73,7 +73,7 @@ export default function Page() {
               return (
                 <li key={key}>
                   <span className="font-medium text-foreground">{plan.name}</span>: $
-                  {plan.priceMonthly}/month, {plan.forms} active form
+                  {plan.priceMonthly}/month or ${plan.priceYearly}/year, {plan.forms} active form
                   {plan.forms === 1 ? "" : "s"}, {plan.monthlyLeads.toLocaleString("en-US")}{" "}
                   submissions per month, {plan.viewers} client view{plan.viewers === 1 ? "" : "s"}.
                 </li>
@@ -81,7 +81,8 @@ export default function Page() {
             })}
           </ul>
           <p className="text-xs text-foreground-muted">
-            Paid plans are billed monthly by Polar. See{" "}
+            Paid plans are billed by Polar, monthly or yearly. Yearly billing includes two months
+            free. See{" "}
             <Link href="/pricing" className="underline">
               pricing
             </Link>{" "}

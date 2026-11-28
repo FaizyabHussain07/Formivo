@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormStatusBadge } from "@/components/submissions/status-badge";
 import { SubmissionTable } from "@/components/submissions/submission-table";
 import { PlanLimitNotice } from "@/components/billing/plan-limit-notice";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,8 +19,9 @@ import { getWorkspaceSubmissionStats } from "@/lib/submissions/queries";
 
 export const metadata: Metadata = { title: "Overview" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
   const developer = await requireDeveloper();
+  const query = await searchParams;
   const limit = await enforceActiveFormLimit(developer.workspace.id);
   const [forms, stats] = await Promise.all([
     listFormsWithCounts(developer.workspace.id),
@@ -27,6 +29,7 @@ export default async function Page() {
   ]);
   const entitlements = developer.entitlements;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
+  const showTour = query.tour === "1" || !developer.workspace.tourCompletedAt;
 
   return (
     <div className="flex flex-col gap-8">
@@ -97,7 +100,7 @@ export default async function Page() {
         </section>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="stats">
         <StatCard
           label="Active forms"
           value={entitlements.activeFormCount}
@@ -152,6 +155,7 @@ export default async function Page() {
 
         <section
           aria-labelledby="access-heading"
+          data-tour="clients"
           className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-[0_1px_2px_rgb(11_31_28/0.04)]"
         >
           <div className="flex items-center justify-between gap-3">
@@ -177,7 +181,7 @@ export default async function Page() {
         </section>
       </div>
 
-      <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="recent-heading" data-tour="leads" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2
             id="recent-heading"
@@ -207,7 +211,7 @@ export default async function Page() {
         )}
       </section>
 
-      <section aria-labelledby="forms-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="forms-heading" data-tour="forms" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2
             id="forms-heading"
@@ -221,9 +225,10 @@ export default async function Page() {
         </div>
         {forms.length > 0 ? (
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgb(11_31_28/0.04)]">
-            {forms.slice(0, 5).map((form) => (
+            {forms.slice(0, 5).map((form, index) => (
               <li
                 key={form.id}
+                data-tour={index === 0 ? "starter-form" : undefined}
                 className="flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-muted/40"
               >
                 <div className="flex min-w-0 flex-col gap-0.5">
@@ -233,7 +238,10 @@ export default async function Page() {
                   >
                     {form.name}
                   </Link>
-                  <span className="truncate font-mono text-[11px] text-foreground-muted">
+                  <span
+                    data-tour={index === 0 ? "endpoint" : undefined}
+                    className="truncate font-mono text-[11px] text-foreground-muted"
+                  >
                     {formSubmissionEndpoint(appUrl, form.id).replace(/^https?:\/\//, "")}
                   </span>
                 </div>
@@ -248,6 +256,8 @@ export default async function Page() {
           </ul>
         ) : null}
       </section>
+
+      {showTour ? <WelcomeTour start /> : null}
     </div>
   );
 }

@@ -61,16 +61,26 @@ export function softwareApplicationSchema() {
       "Per-form read-only client access",
       "CSV export on paid plans",
     ],
-    offers: PLAN_ORDER.map((key) => {
+    offers: PLAN_ORDER.flatMap((key) => {
       const plan = PLANS[key];
-      return {
+      const base = {
         "@type": "Offer",
-        name: `${plan.name} plan`,
-        price: plan.priceMonthly,
         priceCurrency: "USD",
         description: plan.description,
         url: canonicalUrl("/pricing"),
       };
+      if (plan.priceYearly === 0) {
+        return [{ ...base, name: `${plan.name} plan`, price: plan.priceMonthly }];
+      }
+      return [
+        { ...base, name: `${plan.name} plan, monthly`, price: plan.priceMonthly },
+        {
+          ...base,
+          name: `${plan.name} plan, yearly`,
+          price: plan.priceYearly,
+          description: `${plan.description} Billed yearly with two months free.`,
+        },
+      ];
     }),
   };
 }

@@ -126,13 +126,20 @@ export default function Page() {
         </DocProse>
       </DocSection>
 
-      <DocSection id="email" title="Notification emails do not arrive">
+      <DocSection id="duplicates" title="A submission is stored twice">
         <DocProse>
           <p>
-            The submission is stored independently of email, so a missing notification is not a lost
-            lead. Check the notification address on the form, then check spam, then confirm the
-            sending domain is verified with the email provider. Formivo never retries an address
-            that the provider rejected.
+            Duplicates come from retries: the browser resends after a slow response, or a custom
+            script retries a timeout. Send an{" "}
+            <code className="font-mono text-xs">Idempotency-Key</code> header (or an{" "}
+            <code className="font-mono text-xs">_idempotency_key</code> field) with the same value
+            for every retry of the same payload. The second request returns the submission that
+            already exists instead of creating another row.
+          </p>
+          <p>
+            A key only applies to the form it was sent to. Reusing one key for different payloads is
+            rejected rather than merged, so generate the key from the form submission, not from the
+            user session.
           </p>
         </DocProse>
       </DocSection>

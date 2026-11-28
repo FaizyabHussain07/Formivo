@@ -82,12 +82,18 @@ export default function AboutPage() {
             {[
               { label: "Product", value: "Form backend and lead workspace" },
               { label: "Built for", value: "Freelance developers and web agencies" },
-              { label: "Main workflow", value: "Website form → stored lead → client read-only view" },
+              {
+                label: "Main workflow",
+                value: "Website form → stored lead → client read-only view",
+              },
               {
                 label: "Plans",
-                value: PLAN_ORDER.map((key) => `${PLANS[key].name} $${PLANS[key].priceMonthly}`).join(" · "),
+                value: PLAN_ORDER.map(
+                  (key) =>
+                    `${PLANS[key].name} $${PLANS[key].priceMonthly}/mo or $${PLANS[key].priceYearly}/yr`,
+                ).join(" · "),
               },
-              { label: "Billing", value: "Monthly through Polar, card handled by Polar" },
+              { label: "Billing", value: "Monthly or yearly through Polar, card handled by Polar" },
               { label: "Hosting", value: "Next.js on Vercel with Supabase Postgres" },
               {
                 label: "Not offered",
@@ -106,9 +112,7 @@ export default function AboutPage() {
         </section>
 
         <section id="founder" className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            Who builds it
-          </h2>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Who builds it</h2>
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-full bg-brand-ink font-mono text-[12px] font-semibold text-brand-mint">
@@ -127,9 +131,9 @@ export default function AboutPage() {
               deliberately small.
             </p>
             <p className="text-sm leading-6 text-foreground-secondary">
-              I work primarily with Next.js, TypeScript, Postgres and Supabase, and I care more about
-              authorization that holds under a modified request than about a feature list. Everything
-              on the security page is something I can point at in the code.
+              I work primarily with Next.js, TypeScript, Postgres and Supabase, and I care more
+              about authorization that holds under a modified request than about a feature list.
+              Everything on the security page is something I can point at in the code.
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-sm">
               <a
@@ -177,7 +181,9 @@ export default function AboutPage() {
           <ul className="flex flex-col gap-1 text-[15px] leading-7 text-foreground-secondary">
             <li>• It will not be a form builder. Your design system stays yours.</li>
             <li>• It will not accept file uploads, because unscanned uploads are a liability.</li>
-            <li>• It will not promise rankings, certifications or benchmarks it cannot evidence.</li>
+            <li>
+              • It will not promise rankings, certifications or benchmarks it cannot evidence.
+            </li>
           </ul>
         </section>
 

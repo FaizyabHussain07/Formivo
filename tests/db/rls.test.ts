@@ -197,7 +197,8 @@ afterAll(async () => {
 describe("cross-user isolation (developer vs developer)", () => {
   it("developer A only sees their own forms", async () => {
     const visible = await visibleFormIds(users.devA.id);
-    expect(visible).toHaveLength(5); // A1–A5 all belong to developer A
+    // A1–A5 plus the starter form that account bootstrap creates with the workspace.
+    expect(visible).toHaveLength(6);
     expect(visible).toContain(forms.a1);
     expect(visible).not.toContain(forms.b1);
   });

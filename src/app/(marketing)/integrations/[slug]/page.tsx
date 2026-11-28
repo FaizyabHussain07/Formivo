@@ -156,7 +156,10 @@ export default async function Page({ params }: { params: Params }) {
             Full documentation
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
-          <Link href="/integrations" className="text-sm text-foreground-secondary hover:text-foreground">
+          <Link
+            href="/integrations"
+            className="text-sm text-foreground-secondary hover:text-foreground"
+          >
             All integrations
           </Link>
         </div>

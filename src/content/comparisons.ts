@@ -161,7 +161,7 @@ export const comparisons: Comparison[] = [
       },
       {
         dimension: "Pricing",
-        formivo: "Free, $9 Lite, $19 Pro, $49 Agency per month",
+        formivo: "Free, Lite $9/mo or $90/yr, Pro $19/mo or $190/yr, Agency $49/mo or $490/yr",
         competitor: "See formspree.io/plans; prices and limits change",
       },
     ],
@@ -236,7 +236,7 @@ export const comparisons: Comparison[] = [
       },
       {
         dimension: "Pricing",
-        formivo: "$0, $9, $19, $49 per month",
+        formivo: "$0, $9, $19, $49 per month, or $90, $190, $490 per year",
         competitor: "See usebasin.com/pricing for current tiers",
       },
     ],

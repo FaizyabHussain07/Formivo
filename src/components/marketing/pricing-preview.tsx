@@ -1,13 +1,13 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+import { PricingPlans } from "@/components/billing/pricing-plans";
+import { Reveal } from "@/components/marketing/reveal";
 import { SectionHeading } from "@/components/marketing/section-heading";
-import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { getPaymentAvailability } from "@/lib/billing/availability";
-import { PLANS, PLAN_ORDER } from "@/lib/billing/plans";
-import { cn } from "@/lib/utils/cn";
+import { getBillingConfig } from "@/lib/billing/polar";
 
 /**
  * Prices and limits come from the same plan configuration the application and
@@ -16,96 +16,62 @@ import { cn } from "@/lib/utils/cn";
  */
 export function PricingPreview() {
   const payments = getPaymentAvailability();
+  const billing = getBillingConfig();
 
   return (
     <section id="pricing" className="scroll-mt-20 border-b border-border bg-surface">
       <Container className="flex flex-col gap-10 py-20 sm:py-24">
-        <SectionHeading
-          eyebrow="Pricing"
-          title="Start simple. Grow with your projects."
-          description="Every plan includes the same public endpoints, validation and abuse protection. You pay for more forms, submissions and client viewers. Prices in USD, billed monthly."
-          actions={
-            <Link
-              href="/pricing#compare"
-              className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
-            >
-              Compare every limit
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          }
-        />
-
-        <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLAN_ORDER.map((key) => {
-            const plan = PLANS[key];
-            const featured = key === "pro";
-
-            return (
-              <li
-                key={plan.key}
-                className={cn(
-                  "relative flex h-full flex-col gap-5 rounded-2xl border bg-surface p-6",
-                  featured
-                    ? "border-accent/50 shadow-[0_24px_60px_-40px_rgb(15_118_110/0.5)]"
-                    : "border-border",
-                )}
+        <Reveal>
+          <SectionHeading
+            eyebrow="Pricing"
+            title="Start simple. Grow with your projects."
+            description="Every plan includes the same public endpoints, validation and abuse protection. You pay for more forms, submissions and client viewers. Pay monthly or yearly; yearly billing includes two months free."
+            actions={
+              <Link
+                href="/pricing#compare"
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
               >
-                {featured ? (
-                  <span className="absolute -top-3 left-6">
-                    <Badge tone="accent">Most popular</Badge>
-                  </span>
-                ) : null}
+                Compare every limit
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            }
+          />
+        </Reveal>
 
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-[15px] font-semibold text-foreground">{plan.name}</h3>
-                  <p className="text-[12.5px] leading-5 text-foreground-secondary">
-                    {plan.description}
-                  </p>
-                </div>
+        <Reveal delay={80}>
+          <PricingPlans
+            includeFree={false}
+            yearlyAvailable={billing.yearlyConfigured}
+            checkoutEnabled={payments.checkoutEnabled}
+            checkoutLabel={payments.checkoutEnabled ? undefined : "Coming soon"}
+          />
+        </Reveal>
 
-                <p className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-semibold tracking-[-0.03em] text-foreground">
-                    ${plan.priceMonthly}
-                  </span>
-                  <span className="text-[12px] text-foreground-muted">/ month</span>
-                </p>
-
-                <ul className="flex flex-1 flex-col gap-2.5">
-                  {plan.features.slice(0, 4).map((feature) => (
-                    <li key={feature} className="flex gap-2 text-[13px] text-foreground-secondary">
-                      <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="flex flex-col gap-2">
-                  {key === "free" || payments.checkoutEnabled ? (
-                    <ButtonLink
-                      href={key === "free" ? "/signup" : "/pricing"}
-                      variant={featured ? "primary" : "secondary"}
-                    >
-                      {key === "free" ? "Start free" : `View ${plan.name}`}
-                      <ArrowRight aria-hidden="true" />
-                    </ButtonLink>
-                  ) : (
-                    // Paid plans are not purchasable yet, so the button says so instead.
-                    <Button variant={featured ? "primary" : "secondary"} disabled>
-                      Coming soon
-                    </Button>
-                  )}
-                  <p className="text-center text-[10.5px] text-foreground-muted">
-                    {key === "free"
-                      ? "No card required."
-                      : payments.checkoutEnabled
-                        ? "Choose or change plans on the pricing page."
-                        : "Paid plans open soon. Free works today."}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <Reveal delay={80}>
+          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold tracking-tight text-foreground">
+                Start for free, no card required.
+              </p>
+              <p className="mt-1 text-[12.5px] leading-6 text-foreground-secondary">
+                The Free plan includes one form, 100 submissions a month and one client view. Move
+                to a paid plan when a project needs more.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+              <ButtonLink href="/signup" variant="secondary" size="sm">
+                Start for free
+              </ButtonLink>
+              <Link
+                href="/pricing#plans"
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
+              >
+                Compare the Free plan
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </Reveal>
 
         <p className="text-[11px] leading-5 text-foreground-muted">
           Monthly submission allowances reset on the subscription anniversary for paid plans, and on

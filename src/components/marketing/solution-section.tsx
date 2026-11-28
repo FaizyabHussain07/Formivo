@@ -90,11 +90,13 @@ export function SolutionSection() {
   return (
     <section id="product" className="scroll-mt-20 border-b border-border bg-surface">
       <Container className="flex flex-col gap-16 py-20 sm:py-24">
-        <SectionHeading
-          eyebrow="The solution"
-          title="One place for every website submission."
-          description="Formivo brings form submissions and client lead management into one simple workflow, helping developers spend less time building submission infrastructure and more time delivering great websites."
-        />
+        <Reveal>
+          <SectionHeading
+            eyebrow="The product"
+            title="Everything after the form."
+            description="Connect the forms you already built, manage every submission in one workspace, and share a read-only view with the client who owns it. Formivo handles validation, storage, search and lead status without a backend of your own."
+          />
+        </Reveal>
 
         <div className="flex flex-col gap-16 sm:gap-20">
           <Capability
@@ -149,15 +151,15 @@ export function SolutionSection() {
             index="03"
             label="Share"
             icon={Users}
-            title="Give clients their own access."
-            body="Invite a client to exactly one form. Their account opens a read-only portal for that form. No workspace, no billing, no settings, and no visibility into another client's submissions."
+            title="Share leads with the client who owns them."
+            body="Invite a client to one form and they see only their own leads: searchable, status-aware and read-only. Access is scoped per form, and revoking it closes the view on the next request."
             points={[
-              "One form per invitation, with an expiring single-use link.",
-              "Read-only by design: clients cannot edit submissions or settings.",
-              "Revoke access at any time; it applies on the very next request.",
+              "Read-only invitations scoped to a single form.",
+              "Clients search and filter their own submissions.",
+              "Revoke access at any time; changes apply on the next request.",
             ]}
-            href="/docs/client-portal"
-            linkLabel="Explore the client portal"
+            href="/client-portal"
+            linkLabel="Explore client access"
             visual={<ClientPortalMockup />}
           />
         </div>

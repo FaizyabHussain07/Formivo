@@ -126,10 +126,11 @@ export default function Page() {
             </a>{" "}
             for a complete example, including error handling.
           </p>
-          <DocSubHeading>Turn on notifications</DocSubHeading>
+          <DocSubHeading>Watch the inbox</DocSubHeading>
           <p>
-            Add a notification address on the form so new submissions also arrive by email. The
-            submission is stored either way.
+            Submissions are delivered to the dashboard, not to your email. Keep the{" "}
+            <strong className="text-foreground">Submissions</strong> page open while you test so a
+            new row is visible immediately.
           </p>
           <DocSubHeading>Share with a client</DocSubHeading>
           <p>
