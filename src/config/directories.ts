@@ -2,7 +2,14 @@ export type DirectoryListing = {
   name: string;
   href: string;
   /** Official badge asset, when the directory provides one. */
-  badge?: { src: string; width: number; height: number; alt: string };
+  badge?: {
+    src: string;
+    /** Alternate asset the directory ships for dark interfaces. */
+    srcDark?: string;
+    width: number;
+    height: number;
+    alt: string;
+  };
   /** Shown under the badge (or as the chip label) to say what it is. */
   note: string;
 };
@@ -25,6 +32,51 @@ export const directories: DirectoryListing[] = [
       alt: "Formivo on Product Hunt",
     },
     note: "Product page",
+  },
+  {
+    name: "StartupBase",
+    href: "https://startupbase.io/products/formivo?utm_source=startupbase&utm_medium=badge&utm_campaign=featured-badge-light",
+    badge: {
+      src: "https://statics.startupbase.io/site/badges/featured-on-sb.svg",
+      width: 300,
+      height: 80,
+      alt: "Featured on StartupBase",
+    },
+    note: "Featured on StartupBase",
+  },
+  {
+    name: "StartupBase (launched)",
+    href: "https://startupbase.io/products/formivo?utm_source=startupbase&utm_medium=badge&utm_campaign=launch-badge-light",
+    badge: {
+      src: "https://statics.startupbase.io/site/badges/launched-on-sb.svg",
+      width: 300,
+      height: 80,
+      alt: "Launched on StartupBase",
+    },
+    note: "Launched on StartupBase",
+  },
+  {
+    name: "MarketingDB",
+    href: "https://marketingdb.live",
+    badge: {
+      src: "https://marketingdb.live/badge.svg",
+      width: 190,
+      height: 44,
+      alt: "Launched on MarketingDB",
+    },
+    note: "Launched on MarketingDB",
+  },
+  {
+    name: "Nick Launches",
+    href: "https://nicklaunches.com/products/formivo/",
+    badge: {
+      src: "https://nicklaunches.com/badges/featured.png",
+      srcDark: "https://nicklaunches.com/badges/featured-dark.png",
+      width: 244,
+      height: 56,
+      alt: "Featured on Nick Launches",
+    },
+    note: "Featured on Nick Launches",
   },
   {
     name: "ProductsBoost",

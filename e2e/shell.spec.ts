@@ -35,16 +35,10 @@ test.describe("public shell", () => {
     await expect(page).toHaveURL(/#main-content$/);
   });
 
-  test("cookie banner asks once and remembers the choice", async ({ page }) => {
+  test("analytics loads without a consent prompt", async ({ page }) => {
     await page.goto("/");
-    const dialog = page.getByRole("dialog", { name: "Cookies and analytics" });
-    await expect(dialog).toBeVisible();
-
-    await page.getByRole("button", { name: "Accept analytics" }).click();
-    await expect(dialog).toBeHidden();
-
-    await page.reload();
-    await expect(page.getByRole("dialog", { name: "Cookies and analytics" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Cookies and analytics" })).toHaveCount(0);
+    await expect(page.locator('script[src*="googletagmanager.com/gtag/js"]')).toHaveCount(1);
   });
 
   test("security headers are set", async ({ request }) => {

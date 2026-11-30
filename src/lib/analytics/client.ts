@@ -21,8 +21,6 @@ type PosthogClient = {
   capture: (event: string, properties?: Record<string, unknown>) => void;
   identify: (distinctId: string, properties?: Record<string, unknown>) => void;
   reset: () => void;
-  opt_out_capturing?: () => void;
-  opt_in_capturing?: () => void;
 };
 
 declare global {
@@ -48,12 +46,7 @@ const POSTHOG_SCRIPT_ID = "formivo-posthog";
 const GA_SCRIPT_ID = "formivo-ga";
 const CLARITY_SCRIPT_ID = "formivo-clarity";
 
-// A new key so visitors who were tracked before the banner existed are asked once.
-const CONSENT_KEY = "formivo:cookie-consent";
-
 let started = false;
-/** Nothing is sent until the visitor accepts the cookie banner. */
-let consentGranted = false;
 let posthogReady = false;
 /** Calls made before posthog-js finished loading, replayed once it is up. */
 const posthogQueue: Array<() => void> = [];
@@ -66,55 +59,6 @@ function runOnPosthog(run: () => void): void {
 
 export function analyticsEnabled(): boolean {
   return Boolean(CONFIG.gaMeasurementId || CONFIG.clarityProjectId || CONFIG.posthogKey);
-}
-
-export function isConsentGranted(): boolean {
-  return consentGranted;
-}
-
-/** A visitor who declines tracking stops every outbound call without a reload. */
-export function setConsent(granted: boolean): void {
-  consentGranted = granted;
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(CONSENT_KEY, granted ? "granted" : "denied");
-  } catch {
-    // Storage can be unavailable; consent then lasts for the page session only.
-  }
-
-  updateGaConsent(granted);
-  setGaDisabled(!granted);
-  if (!granted) {
-    window.posthog?.opt_out_capturing?.();
-    // Clarity keeps loading in the background; this stops it from collecting more.
-    window.clarity?.("consent", false);
-    notifyConsentChange();
-    return;
-  }
-
-  const alreadyStarted = started;
-  initAnalytics();
-  window.posthog?.opt_in_capturing?.();
-  window.clarity?.("consent");
-  // The first page view happened before the visitor answered; report it now.
-  if (!alreadyStarted) trackPageView(window.location.pathname, window.location.search);
-  notifyConsentChange();
-}
-
-/** Lets engagement listeners re-measure once tracking becomes allowed. */
-function notifyConsentChange(): void {
-  window.dispatchEvent(new Event("formivo:consent-changed"));
-}
-
-/** Null means the visitor has not answered the banner yet. */
-export function readConsentChoice(): "granted" | "denied" | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const value = window.localStorage.getItem(CONSENT_KEY);
-    return value === "granted" || value === "denied" ? value : null;
-  } catch {
-    return null;
-  }
 }
 
 function loadScript(id: string, src: string, onLoad?: () => void): void {
@@ -170,17 +114,6 @@ function initGa4(measurementId: string): void {
   loadScript(GA_SCRIPT_ID, `https://www.googletagmanager.com/gtag/js?id=${measurementId}`);
 }
 
-/** Google Consent Mode v2: denied by default, upgraded only after the banner is accepted. */
-function updateGaConsent(granted: boolean): void {
-  if (typeof window === "undefined" || !CONFIG.gaMeasurementId) return;
-  window.gtag?.("consent", "update", {
-    ad_storage: "denied",
-    ad_user_data: "denied",
-    ad_personalization: "denied",
-    analytics_storage: granted ? "granted" : "denied",
-  });
-}
-
 function initClarity(projectId: string): void {
   // Clarity's snippet defines a queue stub first so calls made before its script
   // finishes downloading are replayed instead of being dropped.
@@ -224,19 +157,10 @@ function initPosthog(key: string, host: string, replayEnabled: boolean): void {
   });
 }
 
-/** GA4 keeps a per-property kill switch in a window flag; denial sets it. */
-function setGaDisabled(disabled: boolean): void {
-  if (typeof window === "undefined" || !CONFIG.gaMeasurementId) return;
-  const flag = `ga-disable-${CONFIG.gaMeasurementId.trim()}`;
-  (window as unknown as Record<string, unknown>)[flag] = disabled;
-}
-
-/** Loads the platforms once, after hydration and only after consent. Never blocks the page. */
+/** Loads the platforms once, after hydration. Never blocks the page. */
 export function initAnalytics(): void {
   if (typeof window === "undefined" || started || !analyticsEnabled()) return;
-  if (readConsentChoice() !== "granted") return;
 
-  consentGranted = true;
   started = true;
 
   if (CONFIG.gaMeasurementId) {
@@ -244,7 +168,6 @@ export function initAnalytics(): void {
     else if (process.env.NODE_ENV !== "production")
       console.warn("NEXT_PUBLIC_GA_MEASUREMENT_ID is not a GA4 measurement id (G-XXXXXXX).");
   }
-  updateGaConsent(true);
   if (CONFIG.clarityProjectId) initClarity(CONFIG.clarityProjectId);
   if (CONFIG.posthogKey)
     initPosthog(CONFIG.posthogKey, CONFIG.posthogHost ?? "", CONFIG.replayEnabled ?? false);
@@ -269,7 +192,7 @@ function alreadyTrackedThisSession(event: AnalyticsEvent): boolean {
  * loaded, on the server, or when a provider is unset: it never throws.
  */
 export function track(event: AnalyticsEvent, properties: AnalyticsProperties = {}): void {
-  if (typeof window === "undefined" || !consentGranted) return;
+  if (typeof window === "undefined") return;
   if (!isValidEventName(event)) return;
   if (isOncePerSession(event) && alreadyTrackedThisSession(event)) return;
 
@@ -297,7 +220,7 @@ export function track(event: AnalyticsEvent, properties: AnalyticsProperties = {
 
 /** A page view is a navigation, not a conversion, so it is never deduplicated. */
 export function trackPageView(path: string, search = ""): void {
-  if (typeof window === "undefined" || !consentGranted) return;
+  if (typeof window === "undefined") return;
   const payload = {
     page_path: `${path}${search}`,
     page_title: document.title,
@@ -331,7 +254,7 @@ export function trackPageView(path: string, search = ""): void {
  * custom events so reports do not depend on enhanced measurement being enabled.
  */
 export function trackScrollDepth(percent: number, path: string): void {
-  if (typeof window === "undefined" || !consentGranted) return;
+  if (typeof window === "undefined") return;
   const payload = {
     percent_scrolled: Math.max(0, Math.min(100, Math.round(percent))),
     page_path: path,
@@ -354,7 +277,7 @@ export function trackScrollDepth(percent: number, path: string): void {
 
 /** Every click that leaves the site, with its destination and visible label. */
 export function trackOutboundClick(linkUrl: string, linkText?: string): void {
-  if (typeof window === "undefined" || !consentGranted) return;
+  if (typeof window === "undefined") return;
   let parsed: URL;
   try {
     parsed = new URL(linkUrl);
@@ -385,7 +308,7 @@ export function trackOutboundClick(linkUrl: string, linkText?: string): void {
 
 /** Only an internal user id is sent; email and display name never leave the account. */
 export function identifyUser(userId: string, properties: AnalyticsProperties = {}): void {
-  if (typeof window === "undefined" || !consentGranted) return;
+  if (typeof window === "undefined") return;
   if (identifiedUsers.has(userId)) return;
   identifiedUsers.add(userId);
 

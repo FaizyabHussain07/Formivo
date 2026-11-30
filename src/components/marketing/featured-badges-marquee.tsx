@@ -1,4 +1,11 @@
-import { directories } from "@/config/directories";
+import { DirectoryBadgeImage } from "@/components/marketing/directory-badge-image";
+import { directories, type DirectoryListing } from "@/config/directories";
+
+/** The footer strip is only for real badge assets; link-only listings stay on /featured-on. */
+const badgeDirectories = directories.filter(
+  (item): item is DirectoryListing & { badge: NonNullable<DirectoryListing["badge"]> } =>
+    Boolean(item.badge),
+);
 
 /**
  * One-line, continuously scrolling strip of the real directory badges.
@@ -15,7 +22,7 @@ export function FeaturedBadgesMarquee() {
       aria-hidden={duplicated ? "true" : undefined}
       className="flex shrink-0 items-center gap-8 pr-8"
     >
-      {directories.map((item) => (
+      {badgeDirectories.map((item) => (
         <li key={`${key}-${item.name}`} className="shrink-0">
           <a
             href={item.href}
@@ -24,21 +31,10 @@ export function FeaturedBadgesMarquee() {
             aria-label={`${item.name} — ${item.note}`}
             className="group/badge inline-flex items-center opacity-80 transition-opacity hover:opacity-100"
           >
-            {item.badge ? (
-              // eslint-disable-next-line @next/next/no-img-element -- official third-party badge asset
-              <img
-                src={item.badge.src}
-                alt={item.badge.alt}
-                width={item.badge.width}
-                height={item.badge.height}
-                loading="lazy"
-                className="h-8 w-auto max-w-[180px] object-contain"
-              />
-            ) : (
-              <span className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-[11px] font-medium whitespace-nowrap text-foreground-secondary">
-                {item.name}
-              </span>
-            )}
+            <DirectoryBadgeImage
+              badge={item.badge}
+              className="h-8 w-auto max-w-[180px] object-contain"
+            />
           </a>
         </li>
       ))}

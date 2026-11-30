@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 
+import { DirectoryBadgeImage } from "@/components/marketing/directory-badge-image";
 import { directories, type DirectoryListing } from "@/config/directories";
 import { cn } from "@/lib/utils/cn";
 
@@ -20,13 +21,8 @@ function Badge({ item }: { item: DirectoryListing }) {
       aria-label={`${item.name} — ${item.note}`}
     >
       {item.badge ? (
-        // eslint-disable-next-line @next/next/no-img-element -- official third-party badge SVG
-        <img
-          src={item.badge.src}
-          alt={item.badge.alt}
-          width={item.badge.width}
-          height={item.badge.height}
-          loading="lazy"
+        <DirectoryBadgeImage
+          badge={item.badge}
           className="h-[54px] w-auto max-w-[250px] opacity-90 transition-opacity group-hover:opacity-100"
         />
       ) : (

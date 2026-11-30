@@ -33,8 +33,6 @@ export const publicEnvSchema = z.object({
   ),
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
-  // Optional product demo video. Absent means the designed placeholder is shown.
-  NEXT_PUBLIC_FORMIVO_DEMO_VIDEO_URL: optionalUrl,
   // Analytics are optional: a deployment without either id stays fully functional.
   NEXT_PUBLIC_GA_MEASUREMENT_ID: optionalString,
   NEXT_PUBLIC_POSTHOG_KEY: optionalString,

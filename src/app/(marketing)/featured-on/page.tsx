@@ -8,13 +8,21 @@ import { socialImage } from "@/lib/seo";
 
 const title = "Formivo on launch directories";
 const description =
-  "Every live directory listing for Formivo: Product Hunt, DevHunt, Uneed, PeerPush, Turbo0, Twelve Tools, Startup Fame, Fazier, SideProjectors, Awesome Indie, Peerlist, TinyLaunch and StackShare.";
+  "Every live directory listing for Formivo: Product Hunt, StartupBase, MarketingDB, Nick Launches, DevHunt, Uneed, PeerPush, Turbo0, Twelve Tools, Startup Fame, Fazier, SideProjectors, Awesome Indie, Peerlist, TinyLaunch and StackShare.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: "/featured-on" },
-  keywords: ["formivo product hunt", "formivo devhunt", "formivo uneed", "formivo peerlist"],
+  keywords: [
+    "formivo product hunt",
+    "formivo startupbase",
+    "formivo marketingdb",
+    "formivo nick launches",
+    "formivo devhunt",
+    "formivo uneed",
+    "formivo peerlist",
+  ],
   openGraph: {
     title,
     description,

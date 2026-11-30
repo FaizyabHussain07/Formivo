@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-import { isConsentGranted, trackOutboundClick, trackScrollDepth } from "@/lib/analytics/client";
+import { trackOutboundClick, trackScrollDepth } from "@/lib/analytics/client";
 
 const THRESHOLDS = [25, 50, 75, 100] as const;
 
@@ -28,7 +28,6 @@ export function SiteEngagement() {
 
     const measure = () => {
       frame = 0;
-      if (!isConsentGranted()) return;
       const doc = document.documentElement;
       const height = Math.max(doc.scrollHeight, document.body.scrollHeight);
       if (height <= window.innerHeight) {
@@ -49,12 +48,10 @@ export function SiteEngagement() {
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("formivo:consent-changed", measure);
     measure();
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("formivo:consent-changed", measure);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [pathname]);

@@ -52,8 +52,9 @@ attaches `traffic_source`, `traffic_medium`, `traffic_campaign` and `landing_pag
 and to PostHog person properties. At sign-up the first touch is copied into the account's
 user metadata so a registration can be attributed without a join.
 
-A visitor who declines consent (`setConsent(false)`) stops every outbound call immediately;
-the choice is stored in `localStorage` under `formivo:analytics-consent`.
+Analytics start automatically after hydration and there is no consent prompt. GA4 runs with
+Consent Mode v2 analytics storage granted; ad storage, ad user data and personalization stay
+denied because Formivo does not advertise.
 
 ## Search engine ownership
 

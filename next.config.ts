@@ -34,11 +34,11 @@ const contentSecurityPolicy = [
     ? `script-src 'self' 'unsafe-inline' ${analyticsScriptOrigins}`
     : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${analyticsScriptOrigins}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co",
+  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://api.producthunt.com https://www.uneed.best https://peerpush.com https://img.turbo0.com https://twelve.tools https://startupfa.me https://fazier.com https://www.sideprojectors.com https://awesomeindie.com https://productsboost.com https://www.betterlaunch.co https://marketingdb.live https://statics.startupbase.io https://nicklaunches.com https://i.ytimg.com",
   "font-src 'self' data:",
-  // No third-party frames: the demo video is served from this origin and Polar
-  // checkout is a full-page redirect.
-  "frame-src 'none'",
+  // The demo player uses YouTube's privacy-enhanced embed and only loads after a
+  // click; Polar checkout is a full-page redirect.
+  "frame-src https://www.youtube-nocookie.com",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${analyticsConnectOrigins}`,
   "manifest-src 'self'",
   "frame-ancestors 'none'",

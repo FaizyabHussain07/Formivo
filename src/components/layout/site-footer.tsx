@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { AI_PROMPT } from "@/lib/marketing/ai-prompt";
-import { CookieSettingsButton } from "@/components/analytics/cookie-consent";
 import { BrandMark } from "@/components/marketing/brand-mark";
 import { FeaturedBadgesMarquee } from "@/components/marketing/featured-badges-marquee";
 import { Container } from "@/components/ui/container";
@@ -195,11 +194,6 @@ export async function SiteFooter() {
                       </Link>
                     </li>
                   ))}
-                  {column.title === "Legal" ? (
-                    <li>
-                      <CookieSettingsButton />
-                    </li>
-                  ) : null}
                 </ul>
               </div>
             ))}

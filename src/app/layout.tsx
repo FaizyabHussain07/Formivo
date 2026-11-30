@@ -3,7 +3,6 @@ import { Geist_Mono, Inter } from "next/font/google";
 import Script from "next/script";
 
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
-import { CookieConsent } from "@/components/analytics/cookie-consent";
 import { GaScript } from "@/components/analytics/ga-script";
 import { SiteEngagement } from "@/components/analytics/site-engagement";
 import { ThemeScript } from "@/components/theme/theme-toggle";
@@ -105,7 +104,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <AnalyticsProvider />
         <SiteEngagement />
-        <CookieConsent />
       </body>
     </html>
   );

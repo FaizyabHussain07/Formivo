@@ -494,6 +494,20 @@
   scroll-margin-block: 96px;
 }
 
+/* Directory badges that ship separate light and dark assets. */
+.badge-theme-light,
+.badge-theme-dark {
+  display: none;
+}
+
+html:not([data-theme="dark"]) .badge-theme-light {
+  display: inline-block;
+}
+
+[data-theme="dark"] .badge-theme-dark {
+  display: inline-block;
+}
+
 /*
  * Footer wordmark. The gradient is token-based so it stays legible in both palettes:
  * strong ink on the light background, a quiet sheen on the dark one.

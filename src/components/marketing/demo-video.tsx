@@ -1,18 +1,19 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- YouTube serves the official video thumbnail */
 import { Play } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 
 import { JsonLd } from "@/components/marketing/structured-data";
-import { SITE_URL } from "@/lib/seo";
 
-const VIDEO_SRC = "/videos/formivo-product-demo.mp4";
-const POSTER_SRC = "/videos/formivo-product-demo-poster.jpg";
+const YOUTUBE_ID = "lRbQby2jWHM";
+const EMBED_SRC = `https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&rel=0`;
+const WATCH_URL = `https://www.youtube.com/watch?v=${YOUTUBE_ID}`;
+const THUMBNAIL_SRC = `https://i.ytimg.com/vi/${YOUTUBE_ID}/maxresdefault.jpg`;
 
 /**
- * The only video on the marketing site. It never autoplays: the poster is the LCP
- * element and the 58 MB file is only requested after an explicit click.
+ * The homepage walkthrough. The player is only fetched after an explicit click, so
+ * YouTube sets no cookies and the embed does not slow down the first paint.
  */
 export function DemoVideo() {
   const [playing, setPlaying] = useState(false);
@@ -32,37 +33,36 @@ export function DemoVideo() {
           </span>
         </div>
         <span className="hidden rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-0.5 font-mono text-[10px] text-white/55 sm:inline">
-          Walkthrough · sample data
+          Walkthrough · Formivo V2
         </span>
       </div>
 
       {playing ? (
-        <video
-          controls
-          autoPlay
-          playsInline
-          preload="metadata"
-          poster={POSTER_SRC}
-          className="aspect-video w-full bg-brand-ink"
-          aria-label="Formivo product walkthrough"
-        >
-          <source src={VIDEO_SRC} type="video/mp4" />
-          Your browser does not support embedded video. You can open the demo directly.
-        </video>
+        <div className="relative aspect-video w-full bg-brand-ink">
+          <iframe
+            src={EMBED_SRC}
+            title="Formivo V2 walkthrough"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="size-full"
+          />
+        </div>
       ) : (
         <button
           type="button"
           onClick={() => setPlaying(true)}
           className="group relative block aspect-video w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-brand-mint"
-          aria-label="Play the 1 minute 54 second Formivo walkthrough"
+          aria-label="Play the Formivo V2 walkthrough on YouTube"
         >
-          <Image
-            src={POSTER_SRC}
-            alt="Formivo walkthrough thumbnail: an HTML contact form pointed at a Formivo endpoint, with a live sample form beside it"
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 1080px"
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+          <img
+            src={THUMBNAIL_SRC}
+            alt="Formivo V2 walkthrough video thumbnail"
+            width={1280}
+            height={720}
+            loading="eager"
+            decoding="async"
+            className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
           />
           <span
             aria-hidden="true"
@@ -78,7 +78,7 @@ export function DemoVideo() {
             Product demo
           </span>
           <span className="absolute top-3 right-3 rounded-full border border-white/20 bg-brand-ink/55 px-2.5 py-1 font-mono text-[10px] text-white/80 backdrop-blur-sm sm:top-4 sm:right-4">
-            1:54
+            YouTube
           </span>
 
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -102,13 +102,14 @@ export function DemoVideo() {
         data={{
           "@context": "https://schema.org",
           "@type": "VideoObject",
-          name: "See how Formivo works",
+          name: "Formivo V2 walkthrough",
           description:
-            "A walkthrough of connecting a website form to Formivo, managing the submissions and sharing a read-only client view.",
-          thumbnailUrl: [`${SITE_URL}${POSTER_SRC}`],
-          uploadDate: "2026-11-27",
-          duration: "PT1M54S",
-          contentUrl: `${SITE_URL}${VIDEO_SRC}`,
+            "A walkthrough of Formivo V2: connecting a website form, managing the submissions and sharing a read-only client view.",
+          thumbnailUrl: [THUMBNAIL_SRC],
+          uploadDate: "2026-11-29",
+          duration: "PT1M57S",
+          embedUrl: `https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}`,
+          contentUrl: WATCH_URL,
         }}
       />
     </figure>

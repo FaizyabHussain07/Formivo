@@ -294,19 +294,19 @@ Client websites, apps and HTTP clients
 
 ## Tech stack
 
-| Layer             | Choice                                                                       |
-| ----------------- | ---------------------------------------------------------------------------- |
-| Framework         | Next.js 16.4 App Router with Cache Components and partial prerendering       |
-| UI                | React 19, Tailwind CSS 4, Lucide icons, semantic design tokens               |
-| Language          | TypeScript in strict mode                                                    |
-| Data and auth     | Supabase Postgres, Auth and Row Level Security with SSR session handling     |
-| Billing           | Polar SDK as merchant of record; prorated changes; webhook-only entitlements |
-| Email             | Resend for verification and client invitations                               |
-| Validation        | Zod at every environment and request boundary                                |
-| Analytics         | GA4 with Consent Mode v2, PostHog and Microsoft Clarity, consent-gated       |
-| Unit and DB tests | Vitest, Testing Library and PGlite applying the real migrations              |
-| End-to-end        | Playwright against a production build                                        |
-| CI                | GitHub Actions: lint, format, types, tests, build and e2e                    |
+| Layer             | Choice                                                                        |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Framework         | Next.js 16.4 App Router with Cache Components and partial prerendering        |
+| UI                | React 19, Tailwind CSS 4, Lucide icons, semantic design tokens                |
+| Language          | TypeScript in strict mode                                                     |
+| Data and auth     | Supabase Postgres, Auth and Row Level Security with SSR session handling      |
+| Billing           | Polar SDK as merchant of record; prorated changes; webhook-only entitlements  |
+| Email             | Resend for verification and client invitations                                |
+| Validation        | Zod at every environment and request boundary                                 |
+| Analytics         | GA4 with Consent Mode v2, PostHog and Microsoft Clarity, loaded automatically |
+| Unit and DB tests | Vitest, Testing Library and PGlite applying the real migrations               |
+| End-to-end        | Playwright against a production build                                         |
+| CI                | GitHub Actions: lint, format, types, tests, build and e2e                     |
 
 ## Getting started
 
@@ -399,7 +399,6 @@ Every value is validated with Zod at startup. Missing optional providers degrade
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID`                                                     | Override the built-in GA4 measurement id |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `NEXT_PUBLIC_POSTHOG_REPLAY` | PostHog ingestion and opt-in replay      |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_BING_SITE_VERIFICATION`        | Search engine ownership meta tags        |
-| `NEXT_PUBLIC_FORMIVO_DEMO_VIDEO_URL`                                                | Optional demo video on marketing pages   |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`                          | Internal admin console                   |
 
 See [`.env.example`](.env.example) for the full template. Never commit real values; `.env.local` is
@@ -427,10 +426,10 @@ npm run build && npx playwright install chromium && npm run test:e2e
 ```
 
 - **Unit and component tests** cover plan math, entitlement windows, analytics ranges, navigation,
-  UI primitives, the welcome tour, the connect kit and the cookie banner.
+  UI primitives, the welcome tour and the connect kit.
 - **Database tests** apply every migration to an embedded PGlite database and exercise the
   cross-user and cross-role authorization matrix, RLS policies, endpoint invariants and onboarding.
-- **End-to-end tests** run against a production build: theme switching, skip link, cookie consent,
+- **End-to-end tests** run against a production build: theme switching, skip link, analytics boot,
   private-route redirects, security headers, 404 handling and internal link resolution.
 - **CI** runs lint, format check, typecheck, tests, build and Playwright on every push and pull
   request; the Playwright report is uploaded when a run fails.
@@ -462,14 +461,13 @@ The current audit notes live in [`docs/security-audit.md`](docs/security-audit.m
 
 ## Analytics and privacy
 
-Formivo's own product analytics are consent-first:
+Formivo's own product analytics run automatically; there is no consent prompt:
 
-- A cookie banner asks once and remembers the choice; **Cookie settings** in the footer changes it.
-- GA4 loads from the document head with **Consent Mode v2** defaults of `denied`, with no analytics
-  cookies or identifiers until the visitor accepts.
-- PostHog and Microsoft Clarity load only after consent. Session replay is off unless the operator
+- GA4 loads from the document head with **Consent Mode v2**: analytics storage is granted, while ad
+  storage, ad user data and personalization stay denied because the site runs no advertising.
+- PostHog and Microsoft Clarity load after hydration. Session replay is off unless the operator
   explicitly enables it, and inputs are masked when it is on.
-- Declining stops every outbound call without a reload.
+- Visitors can block the scripts with their browser's tracking protection or an ad blocker.
 - First-touch and last-touch attribution is stored locally and attached to events; account
   identifiers are internal user ids only.
 - Passwords, tokens and form submission contents are never sent to analytics providers.
@@ -495,7 +493,7 @@ src/
   components/          UI primitives, layout, marketing, analytics, billing, onboarding
   content/             blog, guides, comparisons and alternative pages
   lib/
-    analytics/         consent, attribution, events, client tracking and server reporting
+    analytics/         attribution, events, client tracking and server reporting
     auth/              session, roles, verification and role-aware contexts
     billing/           plans, entitlements, availability, checkout and webhook state
     forms/             form service, origin policy and AI prompts
