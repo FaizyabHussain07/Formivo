@@ -9,7 +9,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "generate:og": "tsx scripts/generate-og-product.ts > public/og-product.jpg",
     "lint": "eslint --max-warnings=0",
     "lint:fix": "eslint --fix",
     "typecheck": "next typegen && tsc --noEmit",
