@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
 
       <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="recent-heading" className="text-base font-semibold text-foreground">
+          <h2 id="recent-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Recent submissions
           </h2>
           <Link

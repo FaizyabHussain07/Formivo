@@ -116,7 +116,7 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
       {/* Endpoint */}
       <section
         aria-labelledby="endpoint-heading"
-        className="overflow-hidden rounded-2xl border border-white/10 bg-[#0a1a17] text-slate-100"
+        className="overflow-hidden rounded-lg border border-white/10 bg-[#0a1a17] text-slate-100"
       >
         <div className="flex flex-col gap-3 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -160,7 +160,7 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
         <div className="flex flex-col gap-1">
           <h2
             id="ai-heading"
-            className="flex items-center gap-2 text-base font-semibold text-foreground"
+            className="flex items-center gap-2 text-[15px] leading-6 font-semibold text-foreground"
           >
             <Sparkles className="size-4 text-accent" aria-hidden="true" />
             Build it with your AI agent
@@ -249,7 +249,7 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
                         onClick={() => setTarget(item.id)}
                         aria-pressed={active}
                         className={cn(
-                          "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors",
+                          "flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors",
                           active
                             ? "border-accent/40 bg-accent-subtle/60"
                             : "border-border bg-surface hover:border-border-strong",
@@ -290,7 +290,7 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
                   />
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-border bg-surface">
+                <div className="overflow-hidden rounded-lg border border-border bg-surface">
                   <div className="flex flex-col gap-1 border-b border-border bg-surface-muted/60 px-4 py-2.5">
                     <p className="text-[12px] font-medium text-foreground">
                       {activeTarget.name} · {activeTool.name}
@@ -314,7 +314,7 @@ export function ConnectKit({ endpoint, formName }: { endpoint: string; formName?
       {/* Manual snippets */}
       <section aria-labelledby="snippets-heading" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="snippets-heading" className="text-base font-semibold text-foreground">
+          <h2 id="snippets-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Or paste it yourself
           </h2>
           <p className="text-sm text-foreground-secondary">
@@ -373,7 +373,7 @@ function SkillPanel({ prompt }: { prompt: string }) {
           to connect any Formivo form without pasting the payload rules every time.
         </p>
 
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#0a1a17] p-4 text-slate-100">
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-[#0a1a17] p-4 text-slate-100">
           <code className="min-w-0 font-mono text-[12.5px] leading-6 break-all text-emerald-50">
             <span className="text-emerald-400">$</span> {SKILL_INSTALL_COMMAND}
           </code>
@@ -425,7 +425,7 @@ function SkillPanel({ prompt }: { prompt: string }) {
             onCopy={() => track("prompt_copied", { mode: "skill", kind: "prompt" })}
           />
         </div>
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <pre className="max-h-[380px] max-w-full overflow-auto p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-foreground-secondary">
             {prompt}
           </pre>

@@ -3,8 +3,8 @@
 import { refresh, revalidatePath } from "next/cache";
 
 import { requireDeveloper } from "@/lib/auth/viewer";
+import { withTenant } from "@/lib/db/tenant";
 import { errorMessage } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
 
 export type WorkspaceState = {
   error?: string;
@@ -24,13 +24,12 @@ export async function updateWorkspaceAction(
   }
 
   try {
-    const admin = requireAdminClient();
-    const { error } = await admin
-      .from("workspaces")
-      .update({ name })
-      .eq("id", developer.workspace.id)
-      .eq("owner_user_id", developer.user.id);
-    if (error) return { error: error.message };
+    await withTenant(developer.user.id, async (client) => {
+      await client.query(
+        "update public.workspaces set name = $1, updated_at = now() where id = $2 and owner_user_id = $3",
+        [name, developer.workspace.id, developer.user.id],
+      );
+    });
 
     revalidatePath("/settings");
     revalidatePath("/dashboard");

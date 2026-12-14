@@ -1,7 +1,6 @@
 import { Inbox, Search } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
-
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ExportButton } from "@/components/submissions/export-button";
 import { Pagination, SubmissionTable } from "@/components/submissions/submission-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -51,7 +50,6 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Workspace"
         title="Submissions"
         description={`${result.total.toLocaleString("en-US")} leads across your workspace.`}
         actions={
@@ -60,19 +58,16 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               href={`/api/submissions/export${formId ? `?formId=${formId}` : ""}`}
               canExport={developer.entitlements.canExportSubmissions}
             />
-            <Link
-              href="/forms/new"
-              className="inline-flex h-10 items-center rounded-lg border border-border bg-surface px-4 text-sm font-medium text-foreground shadow-[0_1px_2px_rgb(11_31_28/0.04)] transition-colors hover:bg-surface-muted"
-            >
-              New form
-            </Link>
+            <ButtonLink href="/forms/new" variant="secondary">
+              Create form
+            </ButtonLink>
           </div>
         }
       />
 
       <form
         method="get"
-        className="grid gap-2 rounded-xl border border-border bg-surface p-3 shadow-[0_1px_2px_rgb(11_31_28/0.04)] sm:grid-cols-[1fr_auto_auto_auto]"
+        className="grid gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-[1fr_auto_auto_auto]"
       >
         <div className="relative">
           <label htmlFor="submission-search" className="sr-only">
@@ -116,12 +111,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             ))}
           </Select>
         </div>
-        <button
-          type="submit"
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground shadow-[0_1px_2px_rgb(15_118_110/0.25)] transition-colors hover:bg-accent-hover"
-        >
-          Filter
-        </button>
+        <Button type="submit">Filter</Button>
       </form>
 
       {result.items.length === 0 ? (

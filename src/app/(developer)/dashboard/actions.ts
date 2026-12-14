@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireDeveloper } from "@/lib/auth/viewer";
-import { requireAdminClient } from "@/lib/supabase/admin";
+import { withTenant } from "@/lib/db/tenant";
 
 /**
  * Tour state belongs to the workspace, so it survives a new browser or device.
@@ -12,13 +12,12 @@ import { requireAdminClient } from "@/lib/supabase/admin";
  */
 async function setTourCompleted(completed: boolean): Promise<void> {
   const developer = await requireDeveloper();
-  const admin = requireAdminClient();
-  const { error } = await admin
-    .from("workspaces")
-    .update({ tour_completed_at: completed ? new Date().toISOString() : null })
-    .eq("id", developer.workspace.id)
-    .eq("owner_user_id", developer.user.id);
-  if (error) throw new Error(error.message);
+  await withTenant(developer.user.id, async (client) => {
+    await client.query(
+      "update public.workspaces set tour_completed_at = $1, updated_at = now() where id = $2 and owner_user_id = $3",
+      [completed ? new Date().toISOString() : null, developer.workspace.id, developer.user.id],
+    );
+  });
 
   revalidatePath("/dashboard");
   revalidatePath("/settings");

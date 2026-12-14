@@ -53,8 +53,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
     analyticsDays: 30,
     teamSeats: 1,
     featured: false,
-    description:
-      "Start free with one form, 100 submissions a month and one client view. No card required.",
+    description: "Start free with one form.",
     features: [
       "1 active form",
       "100 submissions per month",

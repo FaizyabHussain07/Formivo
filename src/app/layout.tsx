@@ -5,7 +5,7 @@ import Script from "next/script";
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { GaScript } from "@/components/analytics/ga-script";
 import { SiteEngagement } from "@/components/analytics/site-engagement";
-import { ThemeScript } from "@/components/theme/theme-toggle";
+import { ThemeScript } from "@/components/theme/theme-script";
 import { siteConfig } from "@/config/site";
 import { SITE_SOCIAL_IMAGE, SITE_URL } from "@/lib/seo";
 
@@ -80,7 +80,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >

@@ -12,10 +12,15 @@ export function Logo({
   href = "/",
   className,
   onClick,
+  compact = false,
+  ariaLabel,
 }: {
   href?: string;
   className?: string;
   onClick?: () => void;
+  /** Show only the mark, without the wordmark. */
+  compact?: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <Link
@@ -32,7 +37,11 @@ export function Logo({
         priority
         className="size-7 shrink-0"
       />
-      <span>{siteConfig.name}</span>
+      {compact ? (
+        <span className="sr-only">{ariaLabel ?? siteConfig.name}</span>
+      ) : (
+        <span>{siteConfig.name}</span>
+      )}
     </Link>
   );
 }

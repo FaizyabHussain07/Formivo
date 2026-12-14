@@ -1,9 +1,11 @@
+import { Plus } from "lucide-react";
 import { Suspense } from "react";
 
 import { IdentifyUser } from "@/components/analytics/identify-user";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { AppShell } from "@/components/layout/app-shell";
 import { AutoRefresh } from "@/components/layout/auto-refresh";
-import { UserPanel } from "@/components/layout/user-panel";
+import { ButtonLink } from "@/components/ui/button";
 import { developerNav, developerNavGroups } from "@/config/navigation";
 import { getDeveloperContext } from "@/lib/auth/viewer";
 
@@ -16,11 +18,13 @@ async function DeveloperIdentity() {
   return (
     <>
       <IdentifyUser userId={developer.user.id} role="developer" />
-      <UserPanel
+      <AccountMenu
         name={developer.user.displayName}
         email={developer.user.email}
         context={developer.workspace.name}
-        badge={developer.plan.name}
+        profileHref="/settings#profile"
+        settingsHref="/settings"
+        billingHref="/billing"
       />
     </>
   );
@@ -32,10 +36,16 @@ export default function DeveloperLayout({ children }: LayoutProps<"/">) {
       nav={developerNav}
       groups={developerNavGroups}
       navLabel="Developer"
-      contextLabel="Developer"
+      contextLabel="Dev"
       homeHref="/dashboard"
+      primaryAction={
+        <ButtonLink href="/forms/new" size="sm" className="w-full justify-center">
+          <Plus aria-hidden="true" />
+          New form
+        </ButtonLink>
+      }
       footer={
-        <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-surface-muted" />}>
+        <Suspense fallback={<div className="h-12 animate-pulse rounded-lg bg-surface-muted" />}>
           <DeveloperIdentity />
         </Suspense>
       }

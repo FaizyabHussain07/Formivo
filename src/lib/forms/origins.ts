@@ -1,4 +1,4 @@
-import type { Json } from "@/lib/supabase/database.types";
+import type { Json } from "@/lib/types/json";
 
 /** Normalizes an origin to scheme://host[:port]; returns null when invalid. */
 export function normalizeOrigin(value: string): string | null {

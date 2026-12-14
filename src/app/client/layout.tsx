@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 
 import { IdentifyUser } from "@/components/analytics/identify-user";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { AppShell } from "@/components/layout/app-shell";
 import { AutoRefresh } from "@/components/layout/auto-refresh";
-import { UserPanel } from "@/components/layout/user-panel";
 import { clientNav, clientNavGroups } from "@/config/navigation";
 import { getClientContext } from "@/lib/auth/viewer";
 
@@ -16,7 +16,13 @@ async function ClientIdentity() {
   return (
     <>
       <IdentifyUser userId={client.user.id} role="client" />
-      <UserPanel name={client.user.displayName} email={client.user.email} context="Formivo" />
+      <AccountMenu
+        name={client.user.displayName}
+        email={client.user.email}
+        context="Client portal"
+        profileHref="/client/settings#profile"
+        settingsHref="/client/settings"
+      />
     </>
   );
 }
@@ -27,11 +33,11 @@ export default function ClientLayout({ children }: LayoutProps<"/client">) {
       nav={clientNav}
       groups={clientNavGroups}
       navLabel="Portal"
-      contextLabel="Portal"
+      contextLabel="Client"
       homeHref="/client"
       exactHrefs={["/client"]}
       footer={
-        <Suspense fallback={<div className="h-10 animate-pulse rounded-md bg-surface-muted" />}>
+        <Suspense fallback={<div className="h-12 animate-pulse rounded-lg bg-surface-muted" />}>
           <ClientIdentity />
         </Suspense>
       }

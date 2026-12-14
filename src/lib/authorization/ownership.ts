@@ -1,19 +1,13 @@
 import "server-only";
 
-import { requireAdminClient } from "@/lib/supabase/admin";
-
-import type { Database } from "@/lib/supabase/database.types";
-
-type WorkspaceRow = Database["public"]["Tables"]["workspaces"]["Row"];
-type SubscriptionRow = Database["public"]["Tables"]["subscriptions"]["Row"];
-type FormRow = Database["public"]["Tables"]["forms"]["Row"];
+import { withTenant } from "@/lib/db/tenant";
 
 /**
  * Server-side ownership and access checks (PRD §8, §19).
  *
- * These run against the service-role client, which bypasses RLS. So they must
- * ALWAYS authorize explicitly: derive ownership from the trusted relation chain
- * (workspace -> form -> submission) and never from client-supplied values.
+ * These run inside a tenant transaction, so RLS enforces the same rule a second
+ * time. Ownership is always derived from the trusted chain
+ * (user -> workspace -> form), never from a client-supplied value.
  */
 export class AuthorizationError extends Error {
   readonly code: "FORBIDDEN" | "NOT_FOUND";
@@ -25,121 +19,106 @@ export class AuthorizationError extends Error {
   }
 }
 
+export type OwnedWorkspace = {
+  id: string;
+  owner_user_id: string;
+  name: string;
+  slug: string | null;
+  tour_completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 /** The single workspace owned by a user (MVP: one workspace per developer). */
-export async function getOwnedWorkspace(userId: string): Promise<WorkspaceRow | null> {
+export async function getOwnedWorkspace(userId: string): Promise<OwnedWorkspace | null> {
   if (!userId) return null;
-
-  const supabase = requireAdminClient();
-  const { data, error } = await supabase
-    .from("workspaces")
-    .select("*")
-    .eq("owner_user_id", userId)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load workspace: ${error.message}`);
-  return data;
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<OwnedWorkspace>(
+      "select * from public.workspaces where owner_user_id = $1",
+      [userId],
+    );
+    return rows;
+  });
+  return rows[0] ?? null;
 }
 
-/**
- * Workspace + verified billing state for a user. Returns null when the user has
- * no workspace (for example a client-only account).
- */
 export async function getOwnedWorkspaceWithSubscription(
   userId: string,
-): Promise<{ workspace: WorkspaceRow; subscription: SubscriptionRow | null } | null> {
+): Promise<{ workspace: OwnedWorkspace; subscription: Record<string, unknown> | null } | null> {
   if (!userId) return null;
-
-  const supabase = requireAdminClient();
   const workspace = await getOwnedWorkspace(userId);
   if (!workspace) return null;
 
-  const { data, error } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .eq("workspace_id", workspace.id)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load subscription: ${error.message}`);
-  return { workspace, subscription: data };
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query(
+      "select * from public.subscriptions where workspace_id = $1",
+      [workspace.id],
+    );
+    return rows;
+  });
+  return { workspace, subscription: rows[0] ?? null };
 }
 
 /** Resolves the workspace that owns a form, or null when the form does not exist. */
-export async function getFormWorkspaceId(formId: string): Promise<string | null> {
-  if (!formId) return null;
-
-  const supabase = requireAdminClient();
-  const { data, error } = await supabase
-    .from("forms")
-    .select("workspace_id")
-    .eq("id", formId)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load form: ${error.message}`);
-  return data?.workspace_id ?? null;
+export async function getFormWorkspaceId(formId: string, userId: string): Promise<string | null> {
+  if (!formId || !userId) return null;
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{ workspace_id: string }>(
+      "select workspace_id from public.forms where id = $1",
+      [formId],
+    );
+    return rows;
+  });
+  return rows[0]?.workspace_id ?? null;
 }
 
 /**
  * Asserts the user owns the workspace behind the form, then returns the form.
- * Throws AuthorizationError instead of leaking whether the form exists to
- * users who do not own it.
+ * Throws AuthorizationError rather than revealing whether the form exists.
  */
-export async function requireOwnedForm(formId: string, userId: string): Promise<FormRow> {
-  const supabase = requireAdminClient();
-
-  const { data: form, error } = await supabase
-    .from("forms")
-    .select("*")
-    .eq("id", formId)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load form: ${error.message}`);
-  if (!form) throw new AuthorizationError("NOT_FOUND", "Form not found");
-
-  const workspace = await getOwnedWorkspace(userId);
-  if (!workspace || workspace.id !== form.workspace_id) {
-    throw new AuthorizationError("FORBIDDEN", "You do not have access to this form");
-  }
-
-  return form;
+export async function requireOwnedForm(
+  formId: string,
+  userId: string,
+): Promise<Record<string, unknown>> {
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query(
+      "select * from public.forms where id = $1 and workspace_id in (select id from public.workspaces where owner_user_id = $2)",
+      [formId, userId],
+    );
+    return rows;
+  });
+  if (!rows[0]) throw new AuthorizationError("NOT_FOUND", "Form not found");
+  return rows[0];
 }
 
 /** Whether the user holds an ACTIVE client permission for the form. */
-export async function hasActiveClientPermission(formId: string, userId: string): Promise<boolean> {
+export async function hasActiveClientPermission(
+  formId: string,
+  userId: string,
+): Promise<boolean> {
   if (!formId || !userId) return false;
-
-  const supabase = requireAdminClient();
-  const { data, error } = await supabase
-    .from("form_client_permissions")
-    .select("id")
-    .eq("form_id", formId)
-    .eq("client_user_id", userId)
-    .is("revoked_at", null)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load permission: ${error.message}`);
-  return data !== null;
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query(
+      "select 1 from public.form_client_permissions where form_id = $1 and client_user_id = $2 and revoked_at is null",
+      [formId, userId],
+    );
+    return rows;
+  });
+  return rows.length > 0;
 }
 
-/**
- * Form access for the portal: true when the user is the workspace owner or
- * holds an active client permission. Use for read paths; use
- * requireOwnedForm for developer-only mutations.
- */
+/** Form access for the portal: owner, or a live client permission. */
 export async function canViewForm(formId: string, userId: string): Promise<boolean> {
   if (!formId || !userId) return false;
-
-  const supabase = requireAdminClient();
-  const { data: form, error } = await supabase
-    .from("forms")
-    .select("workspace_id")
-    .eq("id", formId)
-    .maybeSingle();
-
-  if (error) throw new Error(`Failed to load form: ${error.message}`);
-  if (!form) return false;
-
-  const workspace = await getOwnedWorkspace(userId);
-  if (workspace && workspace.id === form.workspace_id) return true;
-
+  const owned = await withTenant(userId, async (client) => {
+    const { rows } = await client.query(
+      `select 1 from public.forms f
+         join public.workspaces w on w.id = f.workspace_id
+        where f.id = $1 and w.owner_user_id = $2`,
+      [formId, userId],
+    );
+    return rows;
+  });
+  if (owned.length > 0) return true;
   return hasActiveClientPermission(formId, userId);
 }

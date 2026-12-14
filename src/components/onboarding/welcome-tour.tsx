@@ -139,7 +139,7 @@ export function WelcomeTour({ start }: { start: boolean }) {
         aria-modal="false"
         aria-labelledby="welcome-tour-title"
         aria-describedby="welcome-tour-body"
-        className="pointer-events-auto flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-[0_24px_60px_-24px_rgb(11_18_32/0.45)] outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="pointer-events-auto flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-[0_24px_60px_-24px_rgb(11_18_32/0.45)] outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">

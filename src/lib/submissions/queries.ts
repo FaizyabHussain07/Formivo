@@ -1,8 +1,8 @@
 import "server-only";
 
+import { requireUserId } from "@/lib/auth/session";
+import { withTenant } from "@/lib/db/tenant";
 import { AppError } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import type { Json } from "@/lib/supabase/database.types";
 
 export const LEAD_STATUSES = [
   "new",
@@ -28,12 +28,14 @@ export function isLeadStatus(value: string): value is LeadStatus {
   return (LEAD_STATUSES as readonly string[]).includes(value);
 }
 
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
 export type SubmissionRow = {
   id: string;
   formId: string;
   formName: string;
-  data: Record<string, Json>;
-  metadata: Record<string, Json>;
+  data: Record<string, JsonValue>;
+  metadata: Record<string, JsonValue>;
   status: LeadStatus;
   sourceOrigin: string | null;
   createdAt: string;
@@ -43,17 +45,17 @@ export type SubmissionRow = {
 type RawSubmission = {
   id: string;
   form_id: string;
-  data: Json;
-  metadata: Json;
+  data: Record<string, JsonValue>;
+  metadata: Record<string, JsonValue>;
   status: string;
   source_origin: string | null;
   created_at: string;
   updated_at: string;
 };
 
-function asRecord(value: Json): Record<string, Json> {
+function asRecord(value: unknown): Record<string, JsonValue> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, Json>)
+    ? (value as Record<string, JsonValue>)
     : {};
 }
 
@@ -72,13 +74,15 @@ function mapRow(row: RawSubmission, formNames: Map<string, string>): SubmissionR
 }
 
 export async function getWorkspaceFormNames(workspaceId: string): Promise<Map<string, string>> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .select("id, name")
-    .eq("workspace_id", workspaceId);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  return new Map((data ?? []).map((form) => [form.id, form.name]));
+  const userId = await requireUserId();
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{ id: string; name: string }>(
+      "select id, name from public.forms where workspace_id = $1",
+      [workspaceId],
+    );
+    return rows;
+  });
+  return new Map(rows.map((form) => [form.id, form.name]));
 }
 
 export type ListSubmissionsParams = {
@@ -111,7 +115,7 @@ function sanitizeSearch(value: string): string {
 export async function listWorkspaceSubmissions(
   params: ListSubmissionsParams,
 ): Promise<ListSubmissionsResult> {
-  const admin = requireAdminClient();
+  const userId = await requireUserId();
   const page = Math.max(1, Math.min(params.page ?? 1, 10_000));
   const limit = Math.max(1, Math.min(params.limit ?? 20, 100));
 
@@ -126,67 +130,73 @@ export async function listWorkspaceSubmissions(
     formIds = [params.formId];
   }
 
-  let query = admin
-    .from("submissions")
-    .select("id, form_id, data, metadata, status, source_origin, created_at, updated_at", {
-      count: "exact",
-    })
-    .in("form_id", formIds);
-
-  if (params.status && params.status !== "all") query = query.eq("status", params.status);
-
   const search = params.search ? sanitizeSearch(params.search) : "";
-  if (search) {
-    const term = `%${search}%`;
-    query = query.or(
-      [
-        `data->>name.ilike.${term}`,
-        `data->>email.ilike.${term}`,
-        `data->>message.ilike.${term}`,
-        `data->>subject.ilike.${term}`,
-        `data->>phone.ilike.${term}`,
-      ].join(","),
+  const ascending = params.sort === "oldest";
+  const offset = (page - 1) * limit;
+
+  const { rows, total } = await withTenant(userId, async (client) => {
+    const filters: string[] = ["form_id = any($1::uuid[])"];
+    const values: unknown[] = [formIds];
+
+    if (params.status && params.status !== "all") {
+      values.push(params.status);
+      filters.push(`status = $${values.length}`);
+    }
+    if (search) {
+      values.push(`%${search}%`);
+      filters.push(`(search_text ilike $${values.length} or data::text ilike $${values.length})`);
+    }
+
+    const where = filters.join(" and ");
+    const countResult = await client.query<{ count: string }>(
+      `select count(*)::text as count from public.submissions where ${where}`,
+      values,
     );
-  }
 
-  query = query.order("created_at", { ascending: params.sort === "oldest" });
+    values.push(limit, offset);
+    const pageResult = await client.query<RawSubmission>(
+      `select id, form_id, data, metadata, status, source_origin, created_at, updated_at
+         from public.submissions
+        where ${where}
+        order by created_at ${ascending ? "asc" : "desc"}
+        limit $${values.length - 1} offset $${values.length}`,
+      values,
+    );
 
-  const from = (page - 1) * limit;
-  const { data, error, count } = await query.range(from, from + limit - 1);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
+    return { rows: pageResult.rows, total: Number(countResult.rows[0]?.count ?? 0) };
+  });
 
-  const total = count ?? 0;
   return {
-    items: (data ?? []).map((row) => mapRow(row as RawSubmission, formNames)),
+    items: rows.map((row) => mapRow(row, formNames)),
     total,
     page,
     limit,
-    hasNextPage: from + limit < total,
+    hasNextPage: offset + limit < total,
   };
 }
+
+const SUBMISSION_COLUMNS =
+  "id, form_id, data, metadata, status, source_origin, created_at, updated_at";
 
 export async function getSubmissionForWorkspace(
   submissionId: string,
   workspaceId: string,
 ): Promise<SubmissionRow> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("submissions")
-    .select("id, form_id, data, metadata, status, source_origin, created_at, updated_at")
-    .eq("id", submissionId)
-    .maybeSingle();
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  if (!data) throw new AppError("LEAD_NOT_FOUND");
+  const userId = await requireUserId();
+  const result = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<RawSubmission & { form_name: string; form_workspace: string }>(
+      `select s.id, s.form_id, s.data, s.metadata, s.status, s.source_origin,
+              s.created_at, s.updated_at, f.name as form_name, f.workspace_id as form_workspace
+         from public.submissions s
+         join public.forms f on f.id = s.form_id
+        where s.id = $1`,
+      [submissionId],
+    );
+    return rows[0] ?? null;
+  });
 
-  const { data: form, error: formError } = await admin
-    .from("forms")
-    .select("id, name, workspace_id")
-    .eq("id", data.form_id)
-    .maybeSingle();
-  if (formError) throw new AppError("INTERNAL_ERROR", formError.message);
-  if (!form || form.workspace_id !== workspaceId) throw new AppError("LEAD_NOT_FOUND");
-
-  return mapRow(data as RawSubmission, new Map([[form.id, form.name]]));
+  if (!result || result.form_workspace !== workspaceId) throw new AppError("LEAD_NOT_FOUND");
+  return mapRow(result, new Map([[result.form_id, result.form_name]]));
 }
 
 export async function updateSubmissionStatus(input: {
@@ -196,20 +206,22 @@ export async function updateSubmissionStatus(input: {
   status: LeadStatus;
 }): Promise<void> {
   const submission = await getSubmissionForWorkspace(input.submissionId, input.workspaceId);
-  const admin = requireAdminClient();
-  const { error } = await admin
-    .from("submissions")
-    .update({ status: input.status })
-    .eq("id", input.submissionId);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
 
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.userId,
-    workspace_id: input.workspaceId,
-    action: "submission.status_changed",
-    target_type: "submission",
-    target_id: input.submissionId,
-    metadata: { from: submission.status, to: input.status },
+  await withTenant(input.userId, async (client) => {
+    await client.query(
+      "update public.submissions set status = $1, updated_at = now() where id = $2",
+      [input.status, input.submissionId],
+    );
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id, metadata)
+       values ($1, $2, 'submission.status_changed', 'submission', $3, $4::jsonb)`,
+      [
+        input.userId,
+        input.workspaceId,
+        input.submissionId,
+        JSON.stringify({ from: submission.status, to: input.status }),
+      ],
+    );
   });
 }
 
@@ -218,65 +230,97 @@ export async function getSubmissionForForm(
   submissionId: string,
   formId: string,
 ): Promise<SubmissionRow> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("submissions")
-    .select("id, form_id, data, metadata, status, source_origin, created_at, updated_at")
-    .eq("id", submissionId)
-    .eq("form_id", formId)
-    .maybeSingle();
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  if (!data) throw new AppError("LEAD_NOT_FOUND");
+  const userId = await requireUserId();
+  const result = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<RawSubmission & { form_name: string }>(
+      `select s.id, s.form_id, s.data, s.metadata, s.status, s.source_origin,
+              s.created_at, s.updated_at, f.name as form_name
+         from public.submissions s
+         join public.forms f on f.id = s.form_id
+        where s.id = $1 and s.form_id = $2`,
+      [submissionId, formId],
+    );
+    return rows[0] ?? null;
+  });
 
-  const { data: form } = await admin
-    .from("forms")
-    .select("id, name")
-    .eq("id", formId)
-    .maybeSingle();
-  return mapRow(data as RawSubmission, new Map(form ? [[form.id, form.name]] : []));
+  if (!result) throw new AppError("LEAD_NOT_FOUND");
+  return mapRow(result, new Map([[result.form_id, result.form_name]]));
 }
 
-export async function getWorkspaceSubmissionStats(workspaceId: string): Promise<{
+export type SubmissionActivityPoint = { date: string; count: number };
+
+export async function getWorkspaceSubmissionStats(
+  workspaceId: string,
+  activityDays = 14,
+): Promise<{
   total: number;
   newCount: number;
   thisMonth: number;
   latest: SubmissionRow[];
+  activity: SubmissionActivityPoint[];
 }> {
-  const admin = requireAdminClient();
+  const userId = await requireUserId();
   const formNames = await getWorkspaceFormNames(workspaceId);
-  if (formNames.size === 0) return { total: 0, newCount: 0, thisMonth: 0, latest: [] };
+  const emptyActivity = buildActivity(new Map(), activityDays);
+  if (formNames.size === 0) {
+    return { total: 0, newCount: 0, thisMonth: 0, latest: [], activity: emptyActivity };
+  }
 
   const formIds = [...formNames.keys()];
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const activityStart = new Date(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()),
+  );
+  activityStart.setUTCDate(activityStart.getUTCDate() - (activityDays - 1));
 
-  const [totalResult, newResult, monthResult, latestResult] = await Promise.all([
-    admin.from("submissions").select("id", { count: "exact", head: true }).in("form_id", formIds),
-    admin
-      .from("submissions")
-      .select("id", { count: "exact", head: true })
-      .in("form_id", formIds)
-      .eq("status", "new"),
-    admin
-      .from("submissions")
-      .select("id", { count: "exact", head: true })
-      .in("form_id", formIds)
-      .gte("created_at", monthStart.toISOString()),
-    admin
-      .from("submissions")
-      .select("id, form_id, data, metadata, status, source_origin, created_at, updated_at")
-      .in("form_id", formIds)
-      .order("created_at", { ascending: false })
-      .limit(5),
-  ]);
-
-  for (const result of [totalResult, newResult, monthResult, latestResult]) {
-    if (result.error) throw new AppError("INTERNAL_ERROR", result.error.message);
-  }
+  const result = await withTenant(userId, async (client) => {
+    const totals = await client.query<{ total: string; fresh: string; month: string }>(
+      `select count(*)::text as total,
+              count(*) filter (where status = 'new')::text as fresh,
+              count(*) filter (where created_at >= $2)::text as month
+         from public.submissions
+        where form_id = any($1::uuid[])`,
+      [formIds, monthStart.toISOString()],
+    );
+    const latest = await client.query<RawSubmission>(
+      `select ${SUBMISSION_COLUMNS} from public.submissions
+        where form_id = any($1::uuid[])
+        order by created_at desc limit 5`,
+      [formIds],
+    );
+    const activity = await client.query<{ day: string; count: string }>(
+      `select to_char(date_trunc('day', created_at), 'YYYY-MM-DD') as day, count(*)::text as count
+         from public.submissions
+        where form_id = any($1::uuid[]) and created_at >= $2
+        group by 1`,
+      [formIds, activityStart.toISOString()],
+    );
+    return { totals: totals.rows[0], latest: latest.rows, activity: activity.rows };
+  });
 
   return {
-    total: totalResult.count ?? 0,
-    newCount: newResult.count ?? 0,
-    thisMonth: monthResult.count ?? 0,
-    latest: (latestResult.data ?? []).map((row) => mapRow(row as RawSubmission, formNames)),
+    total: Number(result.totals?.total ?? 0),
+    newCount: Number(result.totals?.fresh ?? 0),
+    thisMonth: Number(result.totals?.month ?? 0),
+    latest: result.latest.map((row) => mapRow(row, formNames)),
+    activity: buildActivity(
+      new Map(result.activity.map((row) => [row.day, Number(row.count)])),
+      activityDays,
+    ),
   };
+}
+
+/** Every day in the window is present, so the chart keeps an even baseline. */
+function buildActivity(counts: Map<string, number>, days: number): SubmissionActivityPoint[] {
+  const points: SubmissionActivityPoint[] = [];
+  const today = new Date();
+  const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+  for (let offset = 0; offset < days; offset += 1) {
+    const date = new Date(start);
+    date.setUTCDate(start.getUTCDate() + offset);
+    const key = date.toISOString().slice(0, 10);
+    points.push({ date: key, count: counts.get(key) ?? 0 });
+  }
+  return points;
 }

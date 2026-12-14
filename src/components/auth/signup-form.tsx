@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 
 import { signUpAction, type AuthState } from "@/app/(auth)/actions";
+import { GoogleButton } from "@/components/auth/google-button";
 import { readAttribution } from "@/lib/analytics/attribution";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,14 @@ export function SignupForm({
           {state.notice}
         </Alert>
       ) : null}
+
+      <GoogleButton next={next} label="Continue with Google" />
+
+      <div className="flex items-center gap-3" aria-hidden>
+        <span className="h-px flex-1 bg-border" />
+        <span className="text-xs text-foreground-muted">or sign up with email</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
 
       <Field
         label="Your name"

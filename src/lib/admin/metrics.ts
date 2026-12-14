@@ -1,6 +1,13 @@
 import "server-only";
 
-import { isSupabaseAdminConfigured, requireAdminClient } from "@/lib/supabase/admin";
+import { adminOne, adminQuery, isAdminDatabaseConfigured } from "@/lib/db/admin";
+
+/** Postgres returns timestamptz columns as Date objects, so normalise before use. */
+function toIso(value: unknown): string {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string") return value;
+  return new Date(0).toISOString();
+}
 
 export type AdminPlatformStats = {
   available: boolean;
@@ -16,6 +23,10 @@ export type AdminPlatformStats = {
   invitations: number;
   pendingInvitations: number;
   subscriptions: { plan: string; status: string; count: number }[];
+  paidSubscriptionCount: number;
+  paidWorkspaceCount: number;
+  notificationCounts?: { usersWithNotifications: number; unread: number; total: number };
+  emailJobCounts?: { queued: number; sent: number; failed: number };
 };
 
 const EMPTY_STATS: AdminPlatformStats = {
@@ -31,91 +42,78 @@ const EMPTY_STATS: AdminPlatformStats = {
   invitations: 0,
   pendingInvitations: 0,
   subscriptions: [],
+  paidSubscriptionCount: 0,
+  paidWorkspaceCount: 0,
 };
 
-async function count(table: string, apply?: (query: never) => unknown): Promise<number> {
-  const admin = requireAdminClient();
-  let query = admin.from(table).select("*", { count: "exact", head: true });
-  if (apply) query = apply(query as never) as typeof query;
-  const { count: value, error } = await query;
-  if (error) throw new Error(error.message);
-  return value ?? 0;
-}
-
 /**
- * Real counts from the application database. Anything that cannot be read is reported as
- * unavailable rather than as zero, so an empty dashboard never looks like an empty product.
+ * Real counts. Anything unreadable is reported as unavailable, never as zero, so an
+ * empty dashboard cannot look like an empty product.
  */
 export async function getPlatformStats(): Promise<AdminPlatformStats> {
-  if (!isSupabaseAdminConfigured()) {
+  if (!isAdminDatabaseConfigured()) {
     return { ...EMPTY_STATS, reason: "The database is not configured on this deployment." };
   }
 
-  const admin = requireAdminClient();
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
   try {
-    const [
-      profiles,
-      workspaces,
-      forms,
-      activeForms,
-      submissions,
-      submissionsLast7Days,
-      invitations,
-      pendingInvitations,
-      developerRoles,
-      clientRoles,
-      subscriptions,
-    ] = await Promise.all([
-      count("profiles"),
-      count("workspaces"),
-      count("forms"),
-      count("forms", (q) =>
-        (q as unknown as { eq: (a: string, b: string) => unknown }).eq("status", "active"),
-      ),
-      count("submissions"),
-      count("submissions", (q) =>
-        (q as unknown as { gte: (a: string, b: string) => unknown }).gte("created_at", weekAgo),
-      ),
-      count("client_invitations"),
-      count("client_invitations", (q) =>
-        (q as unknown as { eq: (a: string, b: string) => unknown }).eq("status", "pending"),
-      ),
-      count("account_roles", (q) =>
-        (q as unknown as { eq: (a: string, b: string) => unknown }).eq("role", "developer"),
-      ),
-      count("account_roles", (q) =>
-        (q as unknown as { eq: (a: string, b: string) => unknown }).eq("role", "client"),
-      ),
-      admin.from("subscriptions").select("plan_key, status"),
-    ]);
+    const row = await adminOne<{
+      profiles: string;
+      developers: string;
+      clients: string;
+      workspaces: string;
+      forms: string;
+      active_forms: string;
+      submissions: string;
+      recent_submissions: string;
+      invitations: string;
+      pending_invitations: string;
+    }>(`
+      select
+        (select count(*) from public.profiles)::text as profiles,
+        (select count(*) from public.account_roles where role = 'developer')::text as developers,
+        (select count(*) from public.account_roles where role = 'client')::text as clients,
+        (select count(*) from public.workspaces)::text as workspaces,
+        (select count(*) from public.forms)::text as forms,
+        (select count(*) from public.forms where status = 'active')::text as active_forms,
+        (select count(*) from public.submissions)::text as submissions,
+        (select count(*) from public.submissions where created_at > now() - interval '7 days')::text as recent_submissions,
+        (select count(*) from public.client_invitations)::text as invitations,
+        (select count(*) from public.client_invitations where status = 'pending')::text as pending_invitations
+    `);
 
-    if (subscriptions.error) throw new Error(subscriptions.error.message);
+    const subscriptions = await adminQuery<{ plan_key: string; status: string; count: string }>(`
+      select plan_key, status, count(*)::text as count
+        from public.subscriptions
+       group by plan_key, status
+       order by count(*) desc
+    `);
 
-    const grouped = new Map<string, { plan: string; status: string; count: number }>();
-    for (const row of subscriptions.data ?? []) {
-      const plan = String(row.plan_key ?? "free");
-      const status = String(row.status ?? "active");
-      const key = `${plan}:${status}`;
-      const current = grouped.get(key);
-      if (current) current.count += 1;
-      else grouped.set(key, { plan, status, count: 1 });
-    }
+    const paidSubscriptionCount = subscriptions.filter((row) => row.plan_key !== "free").length;
+    const paidWorkspaceCount = await adminQuery<{ count: string }>(`
+      select count(distinct workspace_id)::text as count
+        from public.subscriptions
+       where plan_key <> 'free' and status = 'active'
+    `).then((rows) => Number(rows[0]?.count ?? 0));
 
     return {
       available: true,
-      profiles,
-      developers: developerRoles,
-      clients: clientRoles,
-      workspaces,
-      forms,
-      activeForms,
-      submissions,
-      submissionsLast7Days,
-      invitations,
-      pendingInvitations,
-      subscriptions: Array.from(grouped.values()).sort((a, b) => b.count - a.count),
+      profiles: Number(row?.profiles ?? 0),
+      developers: Number(row?.developers ?? 0),
+      clients: Number(row?.clients ?? 0),
+      workspaces: Number(row?.workspaces ?? 0),
+      forms: Number(row?.forms ?? 0),
+      activeForms: Number(row?.active_forms ?? 0),
+      submissions: Number(row?.submissions ?? 0),
+      submissionsLast7Days: Number(row?.recent_submissions ?? 0),
+      invitations: Number(row?.invitations ?? 0),
+      pendingInvitations: Number(row?.pending_invitations ?? 0),
+      subscriptions: subscriptions.map((row) => ({
+        plan: row.plan_key,
+        status: row.status,
+        count: Number(row.count),
+      })),
+      paidSubscriptionCount,
+      paidWorkspaceCount,
     };
   } catch (error) {
     return {
@@ -135,50 +133,39 @@ export type AdminUserRow = {
 };
 
 export async function listRecentUsers(limit = 25): Promise<AdminUserRow[]> {
-  if (!isSupabaseAdminConfigured()) return [];
-  const admin = requireAdminClient();
+  if (!isAdminDatabaseConfigured()) return [];
+  try {
+    const rows = await adminQuery<{
+      id: string;
+      display_name: string;
+      created_at: string;
+      roles: string[] | null;
+      plan: string | null;
+      form_count: string | null;
+    }>(
+      `select p.user_id as id, p.display_name, p.created_at,
+              array(select r.role from public.account_roles r where r.user_id = p.user_id) as roles,
+              (select s.plan_key || ' (' || s.status || ')' from public.subscriptions s
+                where s.workspace_id = w.id) as plan,
+              (select count(*)::text from public.forms f where f.workspace_id = w.id) as form_count
+         from public.profiles p
+         left join public.workspaces w on w.owner_user_id = p.user_id
+        order by p.created_at desc
+        limit $1`,
+      [limit],
+    );
 
-  const { data: profiles, error } = await admin
-    .from("profiles")
-    .select("id, display_name, created_at")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) return [];
-
-  const ids = (profiles ?? []).map((profile) => profile.id);
-  if (ids.length === 0) return [];
-
-  const [{ data: roles }, { data: workspaces }, { data: forms }] = await Promise.all([
-    admin.from("account_roles").select("user_id, role").in("user_id", ids),
-    admin.from("workspaces").select("id, owner_user_id").in("owner_user_id", ids),
-    admin.from("forms").select("id, workspace_id, status"),
-  ]);
-
-  const workspaceByOwner = new Map((workspaces ?? []).map((w) => [w.owner_user_id, w.id]));
-  const formCounts = new Map<string, number>();
-  for (const form of forms ?? []) {
-    formCounts.set(form.workspace_id, (formCounts.get(form.workspace_id) ?? 0) + 1);
+    return rows.map((row) => ({
+      id: row.id,
+      displayName: row.display_name,
+      roles: row.roles ?? [],
+      createdAt: toIso(row.created_at),
+      plan: row.plan ?? "no workspace",
+      formCount: Number(row.form_count ?? 0),
+    }));
+  } catch {
+    return [];
   }
-
-  const { data: subscriptions } = await admin
-    .from("subscriptions")
-    .select("workspace_id, plan_key, status");
-
-  const planByWorkspace = new Map(
-    (subscriptions ?? []).map((row) => [row.workspace_id, `${row.plan_key} (${row.status})`]),
-  );
-
-  return (profiles ?? []).map((profile) => {
-    const workspaceId = workspaceByOwner.get(profile.id);
-    return {
-      id: profile.id,
-      displayName: profile.display_name,
-      roles: (roles ?? []).filter((row) => row.user_id === profile.id).map((row) => row.role),
-      createdAt: profile.created_at,
-      plan: workspaceId ? (planByWorkspace.get(workspaceId) ?? "free") : "no workspace",
-      formCount: workspaceId ? (formCounts.get(workspaceId) ?? 0) : 0,
-    };
-  });
 }
 
 export type AdminSubmissionRow = {
@@ -190,30 +177,32 @@ export type AdminSubmissionRow = {
 };
 
 export async function listRecentSubmissions(limit = 25): Promise<AdminSubmissionRow[]> {
-  if (!isSupabaseAdminConfigured()) return [];
-  const admin = requireAdminClient();
-
-  const { data, error } = await admin
-    .from("submissions")
-    .select("id, form_id, status, created_at, source_origin")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) return [];
-
-  const formIds = Array.from(new Set((data ?? []).map((row) => row.form_id)));
-  const { data: forms } = formIds.length
-    ? await admin.from("forms").select("id, name").in("id", formIds)
-    : { data: [] as { id: string; name: string }[] };
-
-  const nameById = new Map((forms ?? []).map((form) => [form.id, form.name]));
-
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    formName: nameById.get(row.form_id) ?? "Deleted form",
-    status: row.status,
-    createdAt: row.created_at,
-    sourceOrigin: row.source_origin,
-  }));
+  if (!isAdminDatabaseConfigured()) return [];
+  try {
+    const rows = await adminQuery<{
+      id: string;
+      form_name: string | null;
+      status: string;
+      created_at: string;
+      source_origin: string | null;
+    }>(
+      `select s.id, f.name as form_name, s.status, s.created_at, s.source_origin
+         from public.submissions s
+         left join public.forms f on f.id = s.form_id
+        order by s.created_at desc
+        limit $1`,
+      [limit],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      formName: row.form_name ?? "Deleted form",
+      status: row.status,
+      createdAt: toIso(row.created_at),
+      sourceOrigin: row.source_origin,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export type AdminAuditRow = {
@@ -226,24 +215,31 @@ export type AdminAuditRow = {
 };
 
 export async function listAuditLog(limit = 40): Promise<AdminAuditRow[]> {
-  if (!isSupabaseAdminConfigured()) return [];
-  const admin = requireAdminClient();
-
-  const { data, error } = await admin
-    .from("audit_logs")
-    .select("id, action, target_type, target_id, metadata, created_at")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) return [];
-
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    action: row.action,
-    targetType: row.target_type,
-    targetId: row.target_id,
-    createdAt: row.created_at,
-    metadata: (row.metadata ?? {}) as Record<string, unknown>,
-  }));
+  if (!isAdminDatabaseConfigured()) return [];
+  try {
+    const rows = await adminQuery<{
+      id: string;
+      action: string;
+      target_type: string | null;
+      target_id: string | null;
+      metadata: Record<string, unknown>;
+      created_at: string;
+    }>(
+      `select id, action, target_type, target_id, metadata, created_at
+         from public.audit_logs order by created_at desc limit $1`,
+      [limit],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      action: row.action,
+      targetType: row.target_type,
+      targetId: row.target_id,
+      createdAt: toIso(row.created_at),
+      metadata: row.metadata ?? {},
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export type AdminFormRow = {
@@ -257,54 +253,44 @@ export type AdminFormRow = {
   clientCount: number;
 };
 
-/**
- * Forms with their owner and counts. Names and statuses only; no submission content
- * is read for this view.
- */
+/** Forms with owner and counts. Names and statuses only: no submission content. */
 export async function listForms(limit = 100): Promise<AdminFormRow[]> {
-  if (!isSupabaseAdminConfigured()) return [];
-  const admin = requireAdminClient();
-
-  const { data: forms, error } = await admin
-    .from("forms")
-    .select("id, name, status, created_at, workspace_id")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) return [];
-
-  const workspaceIds = Array.from(new Set((forms ?? []).map((form) => form.workspace_id)));
-  const [{ data: workspaces }, { data: submissions }, { data: permissions }] = await Promise.all([
-    workspaceIds.length
-      ? admin.from("workspaces").select("id, name, owner_user_id").in("id", workspaceIds)
-      : Promise.resolve({ data: [] as { id: string; name: string; owner_user_id: string }[] }),
-    admin.from("submissions").select("form_id"),
-    admin.from("form_client_permissions").select("form_id, revoked_at"),
-  ]);
-
-  const workspaceById = new Map((workspaces ?? []).map((row) => [row.id, row]));
-  const submissionCounts = new Map<string, number>();
-  for (const row of submissions ?? []) {
-    submissionCounts.set(row.form_id, (submissionCounts.get(row.form_id) ?? 0) + 1);
+  if (!isAdminDatabaseConfigured()) return [];
+  try {
+    const rows = await adminQuery<{
+      id: string;
+      name: string;
+      status: string;
+      created_at: string;
+      workspace_name: string | null;
+      owner_user_id: string | null;
+      submission_count: string;
+      client_count: string;
+    }>(
+      `select f.id, f.name, f.status, f.created_at,
+              w.name as workspace_name, w.owner_user_id,
+              (select count(*)::text from public.submissions s where s.form_id = f.id) as submission_count,
+              (select count(distinct p.client_user_id)::text from public.form_client_permissions p
+                where p.form_id = f.id and p.revoked_at is null) as client_count
+         from public.forms f
+         left join public.workspaces w on w.id = f.workspace_id
+        order by f.created_at desc
+        limit $1`,
+      [limit],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      createdAt: toIso(row.created_at),
+      workspaceName: row.workspace_name ?? "Unknown workspace",
+      ownerUserId: row.owner_user_id ?? "unknown",
+      submissionCount: Number(row.submission_count),
+      clientCount: Number(row.client_count),
+    }));
+  } catch {
+    return [];
   }
-  const clientCounts = new Map<string, number>();
-  for (const row of permissions ?? []) {
-    if (row.revoked_at) continue;
-    clientCounts.set(row.form_id, (clientCounts.get(row.form_id) ?? 0) + 1);
-  }
-
-  return (forms ?? []).map((form) => {
-    const workspace = workspaceById.get(form.workspace_id);
-    return {
-      id: form.id,
-      name: form.name,
-      status: form.status,
-      createdAt: form.created_at,
-      workspaceName: workspace?.name ?? "Unknown workspace",
-      ownerUserId: workspace?.owner_user_id ?? "unknown",
-      submissionCount: submissionCounts.get(form.id) ?? 0,
-      clientCount: clientCounts.get(form.id) ?? 0,
-    };
-  });
 }
 
 export type AdminClientAccessRow = {
@@ -317,43 +303,39 @@ export type AdminClientAccessRow = {
   clientId: string;
 };
 
-/** Active and revoked client permissions. Interaction history is not invented. */
 export async function listClientAccess(limit = 100): Promise<AdminClientAccessRow[]> {
-  if (!isSupabaseAdminConfigured()) return [];
-  const admin = requireAdminClient();
-
-  const { data: permissions, error } = await admin
-    .from("form_client_permissions")
-    .select("id, form_id, client_user_id, granted_at, revoked_at")
-    .order("granted_at", { ascending: false })
-    .limit(limit);
-  if (error) return [];
-
-  const formIds = Array.from(new Set((permissions ?? []).map((row) => row.form_id)));
-  const { data: forms } = formIds.length
-    ? await admin.from("forms").select("id, name, workspace_id").in("id", formIds)
-    : { data: [] as { id: string; name: string; workspace_id: string }[] };
-
-  const workspaceIds = Array.from(new Set((forms ?? []).map((form) => form.workspace_id)));
-  const { data: workspaces } = workspaceIds.length
-    ? await admin.from("workspaces").select("id, name").in("id", workspaceIds)
-    : { data: [] as { id: string; name: string }[] };
-
-  const formById = new Map((forms ?? []).map((form) => [form.id, form]));
-  const workspaceName = new Map((workspaces ?? []).map((row) => [row.id, row.name]));
-
-  return (permissions ?? []).map((row) => {
-    const form = formById.get(row.form_id);
-    return {
+  if (!isAdminDatabaseConfigured()) return [];
+  try {
+    const rows = await adminQuery<{
+      id: string;
+      form_id: string;
+      form_name: string | null;
+      workspace_name: string | null;
+      granted_at: string;
+      revoked_at: string | null;
+      client_user_id: string;
+    }>(
+      `select p.id, p.form_id, f.name as form_name, w.name as workspace_name,
+              p.granted_at, p.revoked_at, p.client_user_id
+         from public.form_client_permissions p
+         left join public.forms f on f.id = p.form_id
+         left join public.workspaces w on w.id = f.workspace_id
+        order by p.granted_at desc
+        limit $1`,
+      [limit],
+    );
+    return rows.map((row) => ({
       permissionId: row.id,
       formId: row.form_id,
-      formName: form?.name ?? "Deleted form",
-      workspaceName: form ? (workspaceName.get(form.workspace_id) ?? "Unknown") : "Unknown",
-      grantedAt: row.granted_at,
+      formName: row.form_name ?? "Deleted form",
+      workspaceName: row.workspace_name ?? "Unknown",
+      grantedAt: toIso(row.granted_at),
       revoked: Boolean(row.revoked_at),
       clientId: row.client_user_id,
-    };
-  });
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** Records an administrative action. Never stores a password, token or payload. */
@@ -364,16 +346,18 @@ export async function recordAdminAction(input: {
   targetId?: string;
   metadata?: Record<string, unknown>;
 }): Promise<void> {
-  if (!isSupabaseAdminConfigured()) return;
+  if (!isAdminDatabaseConfigured()) return;
   try {
-    await requireAdminClient()
-      .from("audit_logs")
-      .insert({
-        action: input.action,
-        target_type: input.targetType ?? null,
-        target_id: input.targetId ?? null,
-        metadata: { ...input.metadata, admin: input.actor ?? "unknown" },
-      });
+    await adminQuery(
+      `insert into public.audit_logs (action, target_type, target_id, metadata)
+       values ($1, $2, $3, $4::jsonb)`,
+      [
+        input.action,
+        input.targetType ?? null,
+        input.targetId ?? null,
+        JSON.stringify({ ...input.metadata, admin: input.actor ?? "unknown" }),
+      ],
+    );
   } catch {
     // Auditing must never break the action it is recording.
   }

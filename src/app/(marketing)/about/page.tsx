@@ -94,7 +94,7 @@ export default function AboutPage() {
                 ).join(" · "),
               },
               { label: "Billing", value: "Monthly or yearly through Polar, card handled by Polar" },
-              { label: "Hosting", value: "Next.js on Vercel with Supabase Postgres" },
+              { label: "Hosting", value: "Next.js on Vercel with Neon Postgres" },
               {
                 label: "Not offered",
                 value: "Form builder, email notifications, CRM sync, file uploads, custom domains",
@@ -131,7 +131,7 @@ export default function AboutPage() {
               deliberately small.
             </p>
             <p className="text-sm leading-6 text-foreground-secondary">
-              I work primarily with Next.js, TypeScript, Postgres and Supabase, and I care more
+              I work primarily with Next.js, TypeScript, Postgres and Neon, and I care more
               about authorization that holds under a modified request than about a feature list.
               Everything on the security page is something I can point at in the code.
             </p>

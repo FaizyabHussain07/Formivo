@@ -40,7 +40,7 @@ export default async function Page({
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent-subtle/70 via-surface to-surface p-6 sm:p-8">
+      <header className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-2">
           {justCreated ? (
             <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-2.5 py-1 text-[11.5px] font-medium text-success">
@@ -48,15 +48,13 @@ export default async function Page({
               Form created
             </p>
           ) : (
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground-muted uppercase">
-              Connect a form
-            </p>
+            <p className="text-[12px] font-medium text-foreground-muted">Connect a form</p>
           )}
 
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-[30px]">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.4px] text-balance text-foreground">
             {form.name} is live. Give it somewhere to send leads.
           </h1>
-          <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">
+          <p className="max-w-2xl text-[13px] leading-6 text-foreground-muted">
             Copy the endpoint into your website, or paste one of the prompts below into your coding
             agent and let it wire the form for you. Nothing is sent anywhere until a visitor
             submits, and every submission lands in this workspace.
@@ -91,10 +89,10 @@ export default async function Page({
 
       <ConnectKit endpoint={endpoint} formName={form.name} />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-foreground">Already wired it up?</p>
-          <p className="text-[13px] text-foreground-secondary">
+          <p className="text-[13px] font-medium text-foreground">Already wired it up?</p>
+          <p className="text-[13px] text-foreground-muted">
             Send a test submission from the form dashboard to confirm the endpoint stores it.
           </p>
         </div>

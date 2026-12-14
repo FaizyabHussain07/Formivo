@@ -108,7 +108,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="subscription-heading" className="text-base font-semibold text-foreground">
+            <h2 id="subscription-heading" className="text-[15px] leading-6 font-semibold text-foreground">
               {entitlements.plan.name} plan
             </h2>
             <p className="mt-1 text-sm text-foreground-secondary">
@@ -192,7 +192,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold text-foreground">Submission usage</h2>
+          <h2 className="text-[15px] leading-6 font-semibold text-foreground">Submission usage</h2>
           <p className="mt-1 text-xs text-foreground-muted">
             Window: {formatDate(entitlements.usageWindowStart.toISOString())} to{" "}
             {formatDate(entitlements.usageWindowEnd.toISOString())}
@@ -212,7 +212,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
           ) : null}
         </section>
         <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold text-foreground">Resource usage</h2>
+          <h2 className="text-[15px] leading-6 font-semibold text-foreground">Resource usage</h2>
           <dl className="mt-4 flex flex-col gap-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-foreground-secondary">Active forms</dt>
@@ -235,7 +235,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
 
       <section aria-labelledby="plans-heading" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="plans-heading" className="text-base font-semibold text-foreground">
+          <h2 id="plans-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Plans
           </h2>
           <p className="text-xs text-foreground-muted">

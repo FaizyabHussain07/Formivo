@@ -60,7 +60,7 @@ export function AppPageSkeleton({
         )}
       >
         {Array.from({ length: stats }).map((_, index) => (
-          <div key={index} className="rounded-xl border border-border bg-surface p-5">
+          <div key={index} className="rounded-lg border border-border bg-surface p-5">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="mt-3 h-7 w-24" />
             <Skeleton className="mt-3 h-3 w-28" />
@@ -68,12 +68,12 @@ export function AppPageSkeleton({
         ))}
       </div>
       {chart ? (
-        <div className="rounded-xl border border-border bg-surface p-5">
+        <div className="rounded-lg border border-border bg-surface p-5">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="mt-5 h-48 w-full" />
         </div>
       ) : null}
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-8 w-40" />
@@ -107,7 +107,7 @@ export function CardGridSkeleton({
       <HeaderSkeleton />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: cards }).map((_, index) => (
-          <div key={index} className="rounded-xl border border-border bg-surface p-5">
+          <div key={index} className="rounded-lg border border-border bg-surface p-5">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="mt-3 h-3 w-full" />
             <Skeleton className="mt-2 h-3 w-4/5" />
@@ -126,7 +126,7 @@ export function FormPageSkeleton({ label = "Loading page" }: { label?: string })
       <LoadingAnnouncement label={label} />
       <HeaderSkeleton withActions={false} />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-xl border border-border bg-surface p-6">
+        <div className="rounded-lg border border-border bg-surface p-6">
           <Skeleton className="h-4 w-36" />
           <div className="mt-6 flex flex-col gap-5">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -140,7 +140,7 @@ export function FormPageSkeleton({ label = "Loading page" }: { label?: string })
         </div>
         <div className="flex flex-col gap-4">
           {Array.from({ length: 2 }).map((_, index) => (
-            <div key={index} className="rounded-xl border border-border bg-surface p-6">
+            <div key={index} className="rounded-lg border border-border bg-surface p-6">
               <Skeleton className="h-4 w-28" />
               <SkeletonText className="mt-4" lines={3} />
             </div>
@@ -166,7 +166,7 @@ export function ArticleSkeleton({ label = "Loading article" }: { label?: string 
         <SkeletonText lines={4} />
         <Skeleton className="h-5 w-48" />
         <SkeletonText lines={5} />
-        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-lg" />
         <SkeletonText lines={4} />
       </div>
     </div>
@@ -196,7 +196,7 @@ export function ContentListSkeleton({
         {Array.from({ length: cards }).map((_, index) => (
           <div
             key={index}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
           >
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-5 w-4/5" />
@@ -214,7 +214,7 @@ export function AuthSkeleton({ label = "Loading" }: { label?: string }) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-5 py-16" aria-busy="true">
       <LoadingAnnouncement label={label} />
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8">
         <Skeleton className="size-9 rounded-lg" />
         <Skeleton className="mt-5 h-6 w-48" />
         <Skeleton className="mt-2 h-3.5 w-full" />
@@ -249,12 +249,12 @@ export function MarketingSkeleton({ label = "Loading page" }: { label?: string }
               <Skeleton className="h-11 w-40 rounded-lg" />
             </div>
           </div>
-          <Skeleton className="h-72 w-full rounded-2xl" />
+          <Skeleton className="h-72 w-full rounded-lg" />
         </div>
       </div>
       <div className="mx-auto grid w-full max-w-6xl gap-4 px-5 py-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="rounded-xl border border-border bg-surface p-5">
+          <div key={index} className="rounded-lg border border-border bg-surface p-5">
             <Skeleton className="size-9 rounded-lg" />
             <Skeleton className="mt-4 h-4 w-36" />
             <SkeletonText className="mt-3" lines={2} />

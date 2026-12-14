@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "generate:og": "tsx scripts/generate-og-product.ts > public/og-product.jpg",
     "lint": "eslint --max-warnings=0",
     "lint:fix": "eslint --fix",
     "typecheck": "next typegen && tsc --noEmit",
@@ -20,18 +21,23 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
+    "@neon/realtime": "^0.2.3",
+    "@neon/realtime-react": "^0.2.0",
+    "@neondatabase/auth": "^0.7.0-beta",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/otlp-transformer": "^0.223.2",
     "@opentelemetry/resources": "^2.12.1",
     "@opentelemetry/sdk-metrics": "^2.12.1",
     "@opentelemetry/sdk-trace": "^2.12.1",
     "@polar-sh/sdk": "^1.1.0",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.118.0",
+    "@types/pg": "^8.23.1",
     "clsx": "^2.1.1",
     "ioredis": "^5.11.1",
     "lucide-react": "^1.62.0",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
@@ -40,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "tsx": "^4",
     "@electric-sql/pglite": "^0.5.12",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/turbopack": "^4",
@@ -59,6 +66,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "@types/canvas": "^2"
   }
 }

@@ -50,9 +50,11 @@ not as a traffic trick.
 ## 3. Social previews
 
 - Every indexable page points at an absolute HTTPS image.
-- The homepage and brand-level shares use `/og-image.jpg` (1200 x 630).
-- Content pages use the generated `/og` route with a page-specific title, subtitle and
-  content type (`product`, `blog`, `guide`, `comparison`, `docs`).
+- Every indexable page points at the generated `/og` route, which builds a 1200 x 630 card for the specific page title, subtitle and content type.
+- The homepage and brand-level shares use the `/og` route with `kind=product`; content pages use `/og` with their own title and kind (`product`, `blog`, `guide`, `comparison`, `docs`).
+- `og:type`, `og:title`, `og:description`, `og:url`, `og:site_name`, `og:image`,
+  dimensions, alt text and `twitter:card=summary_large_image` are set.
+- The generated cards are text-only compositions, so query input cannot inject markup.
 - `og:type`, `og:title`, `og:description`, `og:url`, `og:site_name`, `og:image`,
   dimensions, alt text and `twitter:card=summary_large_image` are set.
 - The generated cards are text-only compositions, so query input cannot inject markup.

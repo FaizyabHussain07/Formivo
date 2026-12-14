@@ -2,13 +2,13 @@ import "server-only";
 
 import { z } from "zod";
 
+import { requireUserId } from "@/lib/auth/session";
 import { assertCanCreateForm } from "@/lib/billing/entitlements";
 import { assertCanActivateForm } from "@/lib/billing/form-limit";
+import { withTenant } from "@/lib/db/tenant";
 import { AppError } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import type { Json } from "@/lib/supabase/database.types";
 
-import { normalizeOrigin, parseAllowedOrigins } from "./origins";
+import { normalizeOrigin } from "./origins";
 
 export { isOriginAllowed, normalizeOrigin, parseAllowedOrigins } from "./origins";
 
@@ -49,7 +49,7 @@ type FormRow = {
   description: string | null;
   status: string;
   notification_email: string | null;
-  settings: Json;
+  allowed_origins: string[];
   created_at: string;
   updated_at: string;
 };
@@ -62,14 +62,24 @@ function toFormRecord(row: FormRow): FormRecord {
     description: row.description,
     status: row.status,
     notificationEmail: row.notification_email,
-    allowedOrigins: parseAllowedOrigins(row.settings),
+    allowedOrigins: row.allowed_origins ?? [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
 const FORM_COLUMNS =
-  "id, workspace_id, name, description, status, notification_email, settings, created_at, updated_at";
+  "id, workspace_id, name, description, status, notification_email, allowed_origins, created_at, updated_at";
+
+function invalid(error: z.ZodError): AppError {
+  return new AppError(
+    "VALIDATION_ERROR",
+    "Please check the form details.",
+    Object.fromEntries(
+      error.issues.map((issue) => [String(issue.path[0] ?? "form"), issue.message]),
+    ),
+  );
+}
 
 export async function createForm(input: {
   workspaceId: string;
@@ -77,79 +87,66 @@ export async function createForm(input: {
   values: unknown;
 }): Promise<{ formId: string }> {
   const parsed = formInputSchema.safeParse(input.values);
-  if (!parsed.success) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Please check the form details.",
-      Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0] ?? "form"), issue.message]),
-      ),
-    );
-  }
+  if (!parsed.success) throw invalid(parsed.error);
 
   await assertCanCreateForm(input.workspaceId);
 
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .insert({
-      workspace_id: input.workspaceId,
-      name: parsed.data.name,
-      description: parsed.data.description,
-      notification_email: parsed.data.notificationEmail,
-    })
-    .select("id")
-    .single();
+  return withTenant(input.userId, async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      `insert into public.forms (workspace_id, name, description, notification_email)
+       values ($1, $2, $3, $4) returning id`,
+      [input.workspaceId, parsed.data.name, parsed.data.description, parsed.data.notificationEmail],
+    );
+    const formId = rows[0]?.id;
+    if (!formId) throw new AppError("INTERNAL_ERROR");
 
-  if (error || !data) throw new AppError("INTERNAL_ERROR", error?.message);
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id, metadata)
+       values ($1, $2, 'form.created', 'form', $3, $4::jsonb)`,
+      [input.userId, input.workspaceId, formId, JSON.stringify({ name: parsed.data.name })],
+    );
 
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.userId,
-    workspace_id: input.workspaceId,
-    action: "form.created",
-    target_type: "form",
-    target_id: data.id,
-    metadata: { name: parsed.data.name },
+    return { formId };
   });
-
-  return { formId: data.id };
 }
 
 export async function getOwnedForm(formId: string, workspaceId: string): Promise<FormRecord> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .select(FORM_COLUMNS)
-    .eq("id", formId)
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  if (!data) throw new AppError("FORM_NOT_FOUND");
-  return toFormRecord(data as FormRow);
+  const userId = await requireUserId();
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<FormRow>(
+      `select ${FORM_COLUMNS} from public.forms where id = $1 and workspace_id = $2`,
+      [formId, workspaceId],
+    );
+    return rows;
+  });
+  if (!rows[0]) throw new AppError("FORM_NOT_FOUND");
+  return toFormRecord(rows[0]);
 }
 
 export async function listForms(workspaceId: string): Promise<FormRecord[]> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .select(FORM_COLUMNS)
-    .eq("workspace_id", workspaceId)
-    .order("created_at", { ascending: false });
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  return (data ?? []).map((row) => toFormRecord(row as FormRow));
+  const userId = await requireUserId();
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<FormRow>(
+      `select ${FORM_COLUMNS} from public.forms where workspace_id = $1 order by created_at desc`,
+      [workspaceId],
+    );
+    return rows;
+  });
+  return rows.map(toFormRecord);
 }
 
 /** Workspace for a form the caller has already been authorized to read. */
 export async function getFormWorkspaceId(formId: string): Promise<string> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .select("workspace_id")
-    .eq("id", formId)
-    .maybeSingle();
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  if (!data) throw new AppError("FORM_NOT_FOUND");
-  return data.workspace_id;
+  const userId = await requireUserId();
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{ workspace_id: string }>(
+      "select workspace_id from public.forms where id = $1",
+      [formId],
+    );
+    return rows;
+  });
+  if (!rows[0]) throw new AppError("FORM_NOT_FOUND");
+  return rows[0].workspace_id;
 }
 
 export async function updateForm(input: {
@@ -165,36 +162,28 @@ export async function updateForm(input: {
     description: input.description ?? "",
     notificationEmail: input.notificationEmail ?? "",
   });
-  if (!parsed.success) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Please check the form details.",
-      Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0] ?? "form"), issue.message]),
-      ),
-    );
-  }
+  if (!parsed.success) throw invalid(parsed.error);
 
   await getOwnedForm(input.formId, input.workspaceId);
 
-  const admin = requireAdminClient();
-  const { error } = await admin
-    .from("forms")
-    .update({
-      name: parsed.data.name,
-      description: parsed.data.description,
-      notification_email: parsed.data.notificationEmail,
-    })
-    .eq("id", input.formId)
-    .eq("workspace_id", input.workspaceId);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.userId,
-    workspace_id: input.workspaceId,
-    action: "form.updated",
-    target_type: "form",
-    target_id: input.formId,
+  await withTenant(input.userId, async (client) => {
+    await client.query(
+      `update public.forms
+          set name = $1, description = $2, notification_email = $3, updated_at = now()
+        where id = $4 and workspace_id = $5`,
+      [
+        parsed.data.name,
+        parsed.data.description,
+        parsed.data.notificationEmail,
+        input.formId,
+        input.workspaceId,
+      ],
+    );
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id)
+       values ($1, $2, 'form.updated', 'form', $3)`,
+      [input.userId, input.workspaceId, input.formId],
+    );
   });
 }
 
@@ -205,7 +194,7 @@ export async function updateFormAllowedOrigins(input: {
   userId: string;
   origins: string[];
 }): Promise<string[]> {
-  const form = await getOwnedForm(input.formId, input.workspaceId);
+  await getOwnedForm(input.formId, input.workspaceId);
 
   const normalized: string[] = [];
   for (const value of input.origins) {
@@ -221,24 +210,21 @@ export async function updateFormAllowedOrigins(input: {
     throw new AppError("VALIDATION_ERROR", "Add at most 20 allowed origins.");
   }
 
-  const settings =
-    form.allowedOrigins.length > 0 || normalized.length > 0 ? { allowed_origins: normalized } : {};
-
-  const admin = requireAdminClient();
-  const { error } = await admin
-    .from("forms")
-    .update({ settings: settings as Json })
-    .eq("id", input.formId)
-    .eq("workspace_id", input.workspaceId);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.userId,
-    workspace_id: input.workspaceId,
-    action: "form.origins_updated",
-    target_type: "form",
-    target_id: input.formId,
-    metadata: { count: normalized.length },
+  await withTenant(input.userId, async (client) => {
+    await client.query(
+      "update public.forms set allowed_origins = $1, updated_at = now() where id = $2 and workspace_id = $3",
+      [normalized, input.formId, input.workspaceId],
+    );
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id, metadata)
+       values ($1, $2, 'form.origins_updated', 'form', $3, $4::jsonb)`,
+      [
+        input.userId,
+        input.workspaceId,
+        input.formId,
+        JSON.stringify({ count: normalized.length }),
+      ],
+    );
   });
 
   return normalized;
@@ -251,25 +237,25 @@ export async function setFormStatus(input: {
   status: "active" | "paused";
 }): Promise<void> {
   await getOwnedForm(input.formId, input.workspaceId);
-  // Reactivating counts against the plan's active-form allowance.
   if (input.status === "active") {
     await assertCanActivateForm(input.workspaceId, input.formId);
   }
 
-  const admin = requireAdminClient();
-  const { error } = await admin
-    .from("forms")
-    .update({ status: input.status })
-    .eq("id", input.formId)
-    .eq("workspace_id", input.workspaceId);
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.userId,
-    workspace_id: input.workspaceId,
-    action: input.status === "active" ? "form.resumed" : "form.paused",
-    target_type: "form",
-    target_id: input.formId,
+  await withTenant(input.userId, async (client) => {
+    await client.query(
+      "update public.forms set status = $1, updated_at = now() where id = $2 and workspace_id = $3",
+      [input.status, input.formId, input.workspaceId],
+    );
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id)
+       values ($1, $2, $3, 'form', $4)`,
+      [
+        input.userId,
+        input.workspaceId,
+        input.status === "active" ? "form.resumed" : "form.paused",
+        input.formId,
+      ],
+    );
   });
 }
 
@@ -279,28 +265,28 @@ export async function listFormsWithCounts(workspaceId: string): Promise<FormWith
   const forms = await listForms(workspaceId);
   if (forms.length === 0) return [];
 
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("submissions")
-    .select("form_id, status")
-    .in(
-      "form_id",
-      forms.map((form) => form.id),
+  const userId = await requireUserId();
+  const counts = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{ form_id: string; total: string; fresh: string }>(
+      `select form_id,
+              count(*)::text as total,
+              count(*) filter (where status = 'new')::text as fresh
+         from public.submissions
+        where form_id = any($1::uuid[])
+        group by form_id`,
+      [forms.map((form) => form.id)],
     );
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
+    return rows;
+  });
 
-  const counts = new Map<string, { total: number; new: number }>();
-  for (const row of data ?? []) {
-    const current = counts.get(row.form_id) ?? { total: 0, new: 0 };
-    current.total += 1;
-    if (row.status === "new") current.new += 1;
-    counts.set(row.form_id, current);
-  }
+  const byForm = new Map(
+    counts.map((row) => [row.form_id, { total: Number(row.total), fresh: Number(row.fresh) }]),
+  );
 
   return forms.map((form) => ({
     ...form,
-    submissionCount: counts.get(form.id)?.total ?? 0,
-    newCount: counts.get(form.id)?.new ?? 0,
+    submissionCount: byForm.get(form.id)?.total ?? 0,
+    newCount: byForm.get(form.id)?.fresh ?? 0,
   }));
 }
 

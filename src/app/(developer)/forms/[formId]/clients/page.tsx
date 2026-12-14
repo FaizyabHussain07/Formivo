@@ -46,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="invite-heading" className="flex flex-col gap-4">
-        <h2 id="invite-heading" className="text-base font-semibold text-foreground">
+        <h2 id="invite-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Share “{form.name}” with a client
         </h2>
         <div className="rounded-lg border border-border bg-surface p-5">
@@ -55,7 +55,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="access-heading" className="flex flex-col gap-3">
-        <h2 id="access-heading" className="text-base font-semibold text-foreground">
+        <h2 id="access-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Client with access
         </h2>
         {formAccess.length === 0 ? (
@@ -94,7 +94,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="invitations-heading" className="flex flex-col gap-3">
-        <h2 id="invitations-heading" className="text-base font-semibold text-foreground">
+        <h2 id="invitations-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Invitations
         </h2>
         {formInvitations.length === 0 ? (

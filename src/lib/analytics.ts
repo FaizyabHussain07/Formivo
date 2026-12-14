@@ -1,16 +1,17 @@
 import "server-only";
 
+import { requireUserId } from "@/lib/auth/session";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import type { PlanKey } from "@/lib/billing/plans";
+import { withTenant } from "@/lib/db/tenant";
 import { AppError } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
 
 import { LEAD_STATUSES, isLeadStatus, type LeadStatus } from "./submissions/queries";
 
 /**
- * Selectable history windows. A workspace only sees the options its plan includes:
- * free 30 days, Lite 90 days, Pro 1 year, Agency 2 years. Retention is never shortened;
- * this only limits how far back the analytics query reads.
+ * A workspace only sees the options its plan includes: free 30 days, Lite 90 days,
+ * Pro 1 year, Agency 2 years. Retention is never shortened; this only limits how far
+ * back the analytics query reads.
  */
 export const ANALYTICS_RANGES = [7, 30, 90, 180, 365, 730] as const;
 
@@ -27,7 +28,6 @@ export const ANALYTICS_RANGE_LABELS: Record<AnalyticsRange, string> = {
 
 export type AnalyticsResult = {
   rangeDays: AnalyticsRange;
-  /** Longest window the workspace plan allows. */
   maxRangeDays: number;
   planKey: PlanKey;
   planName: string;
@@ -44,14 +44,10 @@ export function parseAnalyticsRange(value: string | null | undefined): Analytics
   return (ANALYTICS_RANGES as readonly number[]).includes(days) ? (days as AnalyticsRange) : 30;
 }
 
-/**
- * A requested range is lowered to the plan's maximum, never raised. The caller cannot
- * read more history by editing the query string, because this runs on the server.
- */
 export function clampAnalyticsRange(range: AnalyticsRange, maxDays: number): AnalyticsRange {
   if (range <= maxDays) return range;
   const allowed = ANALYTICS_RANGES.filter((days) => days <= maxDays);
-  return allowed.at(-1) ?? ANALYTICS_RANGES[0];
+  return allowed.at(-1) ?? ANALYTICS_RANGES[0]!;
 }
 
 function startOfUtcDay(date: Date): Date {
@@ -62,7 +58,6 @@ function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Long windows are bucketed so the chart never renders hundreds of bars. */
 const MAX_CHART_BUCKETS = 110;
 
 function buildBuckets(start: Date, end: Date): { dates: string[]; bucketDays: number } {
@@ -82,18 +77,20 @@ export async function getAnalytics(input: {
   formId?: string;
   rangeDays?: AnalyticsRange;
 }): Promise<AnalyticsResult> {
-  const admin = requireAdminClient();
+  const userId = await requireUserId();
   const entitlements = await getWorkspaceEntitlements(input.workspaceId);
   const maxRangeDays = entitlements.plan.analyticsDays;
   const rangeDays = clampAnalyticsRange(input.rangeDays ?? 30, maxRangeDays);
 
-  const { data: forms, error: formsError } = await admin
-    .from("forms")
-    .select("id, name")
-    .eq("workspace_id", input.workspaceId);
-  if (formsError) throw new AppError("INTERNAL_ERROR", formsError.message);
+  const forms = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{ id: string; name: string }>(
+      "select id, name from public.forms where workspace_id = $1",
+      [input.workspaceId],
+    );
+    return rows;
+  });
 
-  const names = new Map((forms ?? []).map((form) => [form.id, form.name]));
+  const names = new Map(forms.map((form) => [form.id, form.name]));
   if (input.formId && !names.has(input.formId)) throw new AppError("FORM_NOT_FOUND");
 
   const formIds = input.formId ? [input.formId] : [...names.keys()];
@@ -110,35 +107,41 @@ export async function getAnalytics(input: {
     end: end.toISOString(),
   };
 
+  const emptyStatus = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<
+    LeadStatus,
+    number
+  >;
+
   if (formIds.length === 0) {
     return {
       ...base,
       total: 0,
-      byStatus: Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<
-        LeadStatus,
-        number
-      >,
+      byStatus: emptyStatus,
       daily: buckets.map((date) => ({ date, count: 0 })),
       byForm: [],
     };
   }
 
-  const { data, error } = await admin
-    .from("submissions")
-    .select("form_id, status, created_at")
-    .in("form_id", formIds)
-    .gte("created_at", start.toISOString());
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
+  const rows = await withTenant(userId, async (client) => {
+    const { rows } = await client.query<{
+      form_id: string;
+      status: string;
+      created_at: string;
+    }>(
+      `select form_id, status, created_at::text as created_at
+         from public.submissions
+        where form_id = any($1::uuid[]) and created_at >= $2`,
+      [formIds, start.toISOString()],
+    );
+    return rows;
+  });
 
-  const byStatus = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<
-    LeadStatus,
-    number
-  >;
+  const byStatus = { ...emptyStatus };
   const firstDay = start.getTime();
   const bucketCounts = new Array<number>(buckets.length).fill(0);
   const formCounts = new Map<string, number>();
 
-  for (const row of data ?? []) {
+  for (const row of rows) {
     if (isLeadStatus(row.status)) byStatus[row.status] += 1;
     const day = Date.parse(`${row.created_at.slice(0, 10)}T00:00:00.000Z`);
     const bucket = Math.floor((day - firstDay) / 86_400_000 / bucketDays);
@@ -148,7 +151,7 @@ export async function getAnalytics(input: {
 
   return {
     ...base,
-    total: data?.length ?? 0,
+    total: rows.length,
     byStatus,
     daily: buckets.map((date, index) => ({ date, count: bucketCounts[index] ?? 0 })),
     byForm: formIds

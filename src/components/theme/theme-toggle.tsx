@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils/cn";
 
 const STORAGE_KEY = "formivo-theme";
 const CHANGE_EVENT = "formivo:theme-change";
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 
 function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -18,10 +18,8 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CHANGE_EVENT, onChange);
 }
 
-function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  if (theme === "dark") root.dataset.theme = "dark";
-  else delete root.dataset.theme;
+export function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
   try {
     window.localStorage.setItem(STORAGE_KEY, theme);
   } catch {
@@ -30,8 +28,12 @@ function applyTheme(theme: Theme) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+export function useTheme(): Theme {
+  return useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
+}
+
 export function ThemeToggle({ className }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, currentTheme, () => "dark" as Theme);
+  const theme = useTheme();
   const dark = theme === "dark";
 
   return (
@@ -54,16 +56,3 @@ export function ThemeToggle({ className }: { className?: string }) {
   );
 }
 
-/**
- * Runs before first paint so a stored preference is applied without a flash.
- * Dark is the default for everyone else.
- */
-export function ThemeScript() {
-  return (
-    <script
-      dangerouslySetInnerHTML={{
-        __html: `(function(){try{var t=localStorage.getItem("formivo-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){}})();`,
-      }}
-    />
-  );
-}

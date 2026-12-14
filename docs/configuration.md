@@ -10,14 +10,21 @@ Never commit real values; `.env.local` is ignored by git and `.env.example` is t
 | ------------------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
 | `NEXT_PUBLIC_APP_URL`           | Public origin used in endpoints, emails and redirects.                   | Your deployment URL.               |
 | `NEXT_PUBLIC_ENVIRONMENT`       | `development`, `preview` or `production`. Controls payment availability. | You choose.                        |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase project URL.                                                    | Supabase → Project Settings → API. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public key; safe in the browser.                                         | Same page ("anon public").         |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Server-only. Bypasses RLS, so it must never reach the client.            | Same page ("service_role").        |
+| `DATABASE_URL_POOLED`           | Pooled Neon connection for the app.                                      | Neon → Connect (pooled).           |
+| `DATABASE_URL`                  | Direct Neon connection.                                                  | Neon → Connect (direct).           |
+| `NEON_REALTIME_URL`             | Realtime socket URL. Given to the browser as a page prop.                | `neon env pull`                    |
+| `NEON_REALTIME_SECRET`          | Seals live queries on the server. Never sent to the browser.             | `neon env pull`                    |
+| `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD` | Passwords of the app and worker roles. Never public.             | You set them.                      |
+| `NEON_AUTH_BASE_URL`            | Managed Auth endpoint of the branch.                                     | Neon → Auth.                       |
+| `NEON_AUTH_COOKIE_SECRET`       | Encrypts the session cookie. Server-only.                                | `openssl rand -hex 32`.            |
 
-In Supabase Auth → URL Configuration, allow-list:
+In Managed Auth → trusted domains, allow-list:
 
-- `<app>/auth/callback`
-- `http://localhost:3000/auth/callback` for local work
+- the final public origin
+- `http://localhost:3000` and `http://127.0.0.1:3000` for local work
+
+Apply the schema with `npm run db:migrate`. It reads `MIGRATION_DATABASE_URL`,
+`APP_DB_PASSWORD` and `WORKER_DB_PASSWORD`.
 
 ## Transactional email (Resend)
 

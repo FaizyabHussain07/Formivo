@@ -222,7 +222,7 @@ export default async function AlternativePage({ params }: { params: Params }) {
           </p>
           <Link
             href="/signup"
-            className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+            className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-strong"
           >
             Create a free account
           </Link>

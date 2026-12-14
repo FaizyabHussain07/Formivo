@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/errors";
-import type { Json } from "@/lib/supabase/database.types";
+import type { Json } from "@/lib/types/json";
 
 const MAX_FIELDS = 100;
 const MAX_FIELD_NAME = 100;

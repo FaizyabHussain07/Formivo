@@ -54,7 +54,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
 
       <section aria-labelledby="contract-heading" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2 id="contract-heading" className="text-base font-semibold text-foreground">
+          <h2 id="contract-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Response contract
           </h2>
           <p className="text-sm text-foreground-secondary">
@@ -69,15 +69,13 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="credentials-heading" className="flex flex-col gap-4">
-        <h2 id="credentials-heading" className="text-base font-semibold text-foreground">
+        <h2 id="credentials-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Endpoint details
         </h2>
-        <dl className="grid gap-x-6 gap-y-4 rounded-xl border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-x-6 gap-y-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-1">
-            <dt className="text-[11px] font-medium tracking-wide text-foreground-muted uppercase">
-              Authentication
-            </dt>
-            <dd className="text-sm text-foreground-secondary">
+            <dt className="text-[11px] font-medium text-foreground-muted">Authentication</dt>
+            <dd className="text-[13px] text-foreground-secondary">
               <Badge tone="success">None required</Badge>
             </dd>
             <p className="text-xs text-foreground-muted">
@@ -85,30 +83,24 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
             </p>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-[11px] font-medium tracking-wide text-foreground-muted uppercase">
-              Form ID
-            </dt>
+            <dt className="text-[11px] font-medium text-foreground-muted">Form ID</dt>
             <dd className="font-mono text-xs break-all text-foreground-secondary">{form.id}</dd>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-[11px] font-medium tracking-wide text-foreground-muted uppercase">
-              Accepted bodies
-            </dt>
-            <dd className="text-sm text-foreground-secondary">
+            <dt className="text-[11px] font-medium text-foreground-muted">Accepted bodies</dt>
+            <dd className="text-[13px] text-foreground-secondary">
               JSON · form-encoded · multipart (no files)
             </dd>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-[11px] font-medium tracking-wide text-foreground-muted uppercase">
-              Limits
-            </dt>
-            <dd className="text-sm text-foreground-secondary">256 KB · 100 fields · 5 levels</dd>
+            <dt className="text-[11px] font-medium text-foreground-muted">Limits</dt>
+            <dd className="text-[13px] text-foreground-secondary">256 KB · 100 fields · 5 levels</dd>
           </div>
         </dl>
       </section>
 
       <section aria-labelledby="origins-heading" className="flex flex-col gap-4">
-        <h2 id="origins-heading" className="text-base font-semibold text-foreground">
+        <h2 id="origins-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Allowed domains
         </h2>
         <p className="text-sm text-foreground-secondary">
@@ -133,7 +125,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="test-heading" className="flex flex-col gap-4">
-        <h2 id="test-heading" className="text-base font-semibold text-foreground">
+        <h2 id="test-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Send a test submission
         </h2>
         <p className="text-sm text-foreground-secondary">
@@ -146,7 +138,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="security-heading" className="flex flex-col gap-3">
-        <h2 id="security-heading" className="text-base font-semibold text-foreground">
+        <h2 id="security-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Abuse protection
         </h2>
         <ul className="list-disc space-y-2 pl-5 text-sm text-foreground-secondary">

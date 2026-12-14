@@ -50,7 +50,7 @@ export function PlanLimitNotice({
       </div>
       <Link
         href="/billing"
-        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-2 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-2 text-[13px] font-medium text-accent-foreground transition-colors hover:bg-accent-strong"
       >
         {upgradeLabel}
       </Link>

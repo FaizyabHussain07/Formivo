@@ -21,16 +21,18 @@ export default async function ClientFormLayout({
       <div className="flex flex-col gap-3">
         <Link
           href="/client"
-          className="inline-flex w-fit items-center gap-1 text-sm text-foreground-secondary hover:text-foreground"
+          className="inline-flex w-fit items-center gap-1 text-[13px] text-foreground-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Shared forms
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{form.name}</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.4px] text-foreground">
+            {form.name}
+          </h1>
           <FormStatusBadge status={form.status} />
         </div>
-        <p className="max-w-2xl text-sm text-foreground-secondary">
+        <p className="max-w-2xl text-[13px] leading-5 text-foreground-muted">
           {form.description ?? "No description provided."} You have read-only access.
         </p>
       </div>

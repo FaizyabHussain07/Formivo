@@ -28,8 +28,8 @@ export function SubmissionTable({
       <TableHead>
         <TableRow>
           <TableHeaderCell>Contact</TableHeaderCell>
-          {showForm ? <TableHeaderCell>Form</TableHeaderCell> : null}
-          <TableHeaderCell>Preview</TableHeaderCell>
+          {showForm ? <TableHeaderCell className="hidden sm:table-cell">Form</TableHeaderCell> : null}
+          <TableHeaderCell className="hidden md:table-cell">Preview</TableHeaderCell>
           <TableHeaderCell>Status</TableHeaderCell>
           <TableHeaderCell className="text-right">Received</TableHeaderCell>
         </TableRow>
@@ -41,22 +41,29 @@ export function SubmissionTable({
 
           return (
             <TableRow key={submission.id}>
-              <TableCell>
+              <TableCell className="max-w-[220px]">
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium text-foreground">
+                  <span className="truncate font-medium text-foreground">
                     {summary.name ?? summary.email ?? "Unnamed submission"}
                   </span>
                   {summary.name && summary.email ? (
-                    <span className="text-xs text-foreground-muted">{summary.email}</span>
+                    <span className="truncate text-[12px] text-foreground-muted">
+                      {summary.email}
+                    </span>
                   ) : null}
                 </div>
               </TableCell>
               {showForm ? (
-                <TableCell className="whitespace-nowrap">{submission.formName}</TableCell>
+                <TableCell className="hidden whitespace-nowrap sm:table-cell">
+                  {submission.formName}
+                </TableCell>
               ) : null}
-              <TableCell>
+              <TableCell className="hidden md:table-cell">
                 {href ? (
-                  <Link href={href} className="text-accent hover:underline">
+                  <Link
+                    href={href}
+                    className="text-foreground-secondary transition-colors hover:text-brand-mint"
+                  >
                     {truncate(preview(submission.data), 60)}
                   </Link>
                 ) : (
@@ -116,14 +123,14 @@ export function Pagination({
         {page > 1 ? (
           <PagerLink href={hrefFor(page - 1)}>Previous</PagerLink>
         ) : (
-          <span className="rounded-md border border-border px-3 py-1.5 text-foreground-muted opacity-50">
+          <span className="rounded border border-border px-3 py-1.5 text-foreground-muted opacity-50">
             Previous
           </span>
         )}
         {hasNextPage ? (
           <PagerLink href={hrefFor(page + 1)}>Next</PagerLink>
         ) : (
-          <span className="rounded-md border border-border px-3 py-1.5 text-foreground-muted opacity-50">
+          <span className="rounded border border-border px-3 py-1.5 text-foreground-muted opacity-50">
             Next
           </span>
         )}
@@ -136,7 +143,7 @@ function PagerLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground transition-colors hover:bg-surface-muted"
+      className="rounded border border-border-strong bg-surface px-3 py-1.5 text-foreground transition-colors hover:bg-surface-muted"
     >
       {children}
     </Link>

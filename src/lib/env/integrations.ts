@@ -1,10 +1,10 @@
 import type { ServerEnv } from "./schema";
 
-export type IntegrationName = "supabase" | "supabaseAdmin" | "resend" | "polar";
+export type IntegrationName = "database" | "auth" | "resend" | "polar";
 
 const requiredVariables: Record<IntegrationName, (keyof ServerEnv)[]> = {
-  supabase: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
-  supabaseAdmin: ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
+  database: ["DATABASE_URL_POOLED"],
+  auth: ["NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"],
   resend: ["RESEND_API_KEY", "RESEND_FROM_EMAIL"],
   polar: [
     "POLAR_ACCESS_TOKEN",
@@ -30,8 +30,8 @@ export function getAllIntegrationStatuses(
   env: ServerEnv,
 ): Record<IntegrationName, IntegrationStatus> {
   return {
-    supabase: getIntegrationStatus(env, "supabase"),
-    supabaseAdmin: getIntegrationStatus(env, "supabaseAdmin"),
+    database: getIntegrationStatus(env, "database"),
+    auth: getIntegrationStatus(env, "auth"),
     resend: getIntegrationStatus(env, "resend"),
     polar: getIntegrationStatus(env, "polar"),
   };

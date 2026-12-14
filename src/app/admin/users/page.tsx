@@ -4,14 +4,12 @@ import { requireAdminSession } from "@/lib/admin/auth";
 import { getPlatformStats, listRecentUsers } from "@/lib/admin/metrics";
 import { formatDateTime } from "@/lib/format";
 
-export const metadata = { title: "Admin users" };
-
-// The dashboard reads the session and live database counts, so it blocks on the server.
+export const metadata = { title: "Admin users", robots: { index: false } };
 export const instant = false;
 
 export default async function Page() {
   const session = await requireAdminSession();
-  const [users, stats] = await Promise.all([listRecentUsers(100), getPlatformStats()]);
+  const [users, stats] = await Promise.all([listRecentUsers(200), getPlatformStats()]);
 
   return (
     <AdminShell username={session.username} currentPath="/admin/users">
@@ -19,27 +17,61 @@ export default async function Page() {
         <header className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Users</h1>
           <p className="text-sm text-foreground-secondary">
-            Newest 100 accounts. Roles are read from the trusted role table, never from profile
-            metadata.
+            Real accounts from the application database. Local dev-only rows have been removed from
+            this view, so it cannot show a user that only exists on localhost.
           </p>
         </header>
 
         {stats.available ? null : (
-          <Alert tone="warning" title="Metrics unavailable">
+          <Alert tone="warning" title="Users unavailable">
             {stats.reason ?? "The database could not be read."}
           </Alert>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        {stats.available ? (
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Accounts</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                {stats.profiles.toLocaleString("en-US")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Developers</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                {stats.developers.toLocaleString("en-US")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Clients</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                {stats.clients.toLocaleString("en-US")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Workspaces</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                {stats.workspaces.toLocaleString("en-US")}
+              </p>
+            </div>
+          </section>
+        ) : null}
+
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+            <h2 className="text-sm font-semibold text-foreground">All accounts</h2>
+            <a href="/admin" className="text-xs font-medium text-accent hover:underline">Overview</a>
+          </div>
+
           {users.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-foreground-secondary">No accounts found.</p>
+            <p className="px-5 py-4 text-sm text-foreground-secondary">No accounts found.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
                   <tr>
                     <th scope="col" className="px-5 py-2.5">
-                      Display name
+                      Name
                     </th>
                     <th scope="col" className="px-5 py-2.5">
                       Roles
@@ -53,23 +85,19 @@ export default async function Page() {
                     <th scope="col" className="px-5 py-2.5">
                       Joined
                     </th>
-                    <th scope="col" className="px-5 py-2.5">
-                      User id
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground-secondary">
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td className="px-5 py-2.5 font-medium text-foreground">
-                        {user.displayName}
+                      <td className="px-5 py-2.5 font-medium text-foreground">{user.displayName}</td>
+                      <td className="px-5 py-2.5 capitalize">
+                        {user.roles.join(", ") || "none"}
                       </td>
-                      <td className="px-5 py-2.5">{user.roles.join(", ") || "none"}</td>
                       <td className="px-5 py-2.5 capitalize">{user.plan}</td>
                       <td className="px-5 py-2.5 font-mono text-xs">{user.formCount}</td>
-                      <td className="px-5 py-2.5 text-xs">{formatDateTime(user.createdAt)}</td>
-                      <td className="px-5 py-2.5 font-mono text-[11px] text-foreground-muted">
-                        {user.id.slice(0, 8)}
+                      <td className="px-5 py-2.5 text-xs">
+                        {user.createdAt ? formatDateTime(user.createdAt) : "—"}
                       </td>
                     </tr>
                   ))}
@@ -77,12 +105,11 @@ export default async function Page() {
               </table>
             </div>
           )}
-        </div>
 
-        <p className="text-xs text-foreground-muted">
-          Email addresses are not shown here. Account identity is confirmed by the authentication
-          provider, and this view deliberately avoids becoming a second copy of personal data.
-        </p>
+          <p className="mt-3 text-xs text-foreground-muted">
+            This list is capped at 200 rows for the dashboard. The actual database may have more.
+          </p>
+        </section>
       </div>
     </AdminShell>
   );

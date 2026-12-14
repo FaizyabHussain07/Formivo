@@ -119,13 +119,13 @@ export default function Page() {
           </h2>
           <p className="text-sm leading-6 text-foreground-secondary">
             The social card at{" "}
-            <a href="/og-image.jpg" className="text-accent hover:underline">
-              /og-image.jpg
-            </a>{" "}
-            is 1200×630. The logo is at{" "}
-            <a href="/formivo-logo.png" className="text-accent hover:underline">
+            <Link href="/og" className="text-accent hover:underline">
+              /og
+            </Link>{" "}
+            is generated at 1200×630 from the page title. The logo is at{" "}
+            <Link href="/formivo-logo.png" className="text-accent hover:underline">
               /formivo-logo.png
-            </a>
+            </Link>
             . For interviews, corrections or anything else:{" "}
             <a
               href={`mailto:${siteConfig.contactEmail}`}

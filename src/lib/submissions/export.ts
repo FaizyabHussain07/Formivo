@@ -1,10 +1,9 @@
 import "server-only";
 
+import { requireUserId } from "@/lib/auth/session";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { withTenant } from "@/lib/db/tenant";
 import { AppError } from "@/lib/errors";
-import { hasActiveClientPermission } from "@/lib/authorization/ownership";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import type { Json } from "@/lib/supabase/database.types";
 
 const EXPORT_ROW_LIMIT = 10_000;
 const MAX_DATA_COLUMNS = 40;
@@ -16,16 +15,16 @@ export type ExportScope =
 type ExportRow = {
   id: string;
   form_id: string;
-  data: Json;
-  metadata: Json;
+  data: Record<string, unknown>;
+  metadata: Record<string, unknown>;
   status: string;
   source_origin: string | null;
   created_at: string;
 };
 
-function asRecord(value: Json): Record<string, Json> {
+function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, Json>)
+    ? (value as Record<string, unknown>)
     : {};
 }
 
@@ -42,16 +41,15 @@ function columnKey(key: string): string {
 }
 
 /**
- * CSV export for paid workspaces. The entitlement check runs here, on the server,
- * for developers and clients alike: a free workspace is refused even when the
- * request is crafted by hand, and a client may only export forms shared with them.
+ * CSV export for paid workspaces. The entitlement check runs here, on the server.
+ * RLS decides which forms and submissions the caller may read.
  */
 export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
   filename: string;
   csv: string;
   rowCount: number;
 }> {
-  const admin = requireAdminClient();
+  const userId = scope.kind === "client" ? scope.clientUserId : await requireUserId();
   let formIds: string[];
   let planAllowsExport = true;
 
@@ -59,31 +57,55 @@ export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
     const entitlements = await getWorkspaceEntitlements(scope.workspaceId);
     planAllowsExport = entitlements.canExportSubmissions;
 
-    const { data: forms, error } = await admin
-      .from("forms")
-      .select("id")
-      .eq("workspace_id", scope.workspaceId);
-    if (error) throw new AppError("INTERNAL_ERROR", error.message);
+    const forms = await withTenant(userId, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        "select id from public.forms where workspace_id = $1",
+        [scope.workspaceId],
+      );
+      return rows;
+    });
 
-    const owned = (forms ?? []).map((form) => form.id);
+    const owned = forms.map((form) => form.id);
     if (scope.formId && !owned.includes(scope.formId)) throw new AppError("FORM_NOT_FOUND");
     formIds = scope.formId ? [scope.formId] : owned;
   } else {
-    const allowed = await hasActiveClientPermission(scope.formId, scope.clientUserId);
-    if (!allowed) throw new AppError("FORBIDDEN");
-
-    const { data: form, error } = await admin
-      .from("forms")
-      .select("id, workspace_id")
-      .eq("id", scope.formId)
-      .maybeSingle();
-    if (error) throw new AppError("INTERNAL_ERROR", error.message);
-    if (!form) throw new AppError("FORM_NOT_FOUND");
-
-    // Entitlement belongs to the workspace that owns the form, not to the viewer.
-    const entitlements = await getWorkspaceEntitlements(form.workspace_id);
-    planAllowsExport = entitlements.canExportSubmissions;
     formIds = [scope.formId];
+  }
+
+  const data = await withTenant(userId, async (client) => {
+    if (formIds.length === 0) return { rows: [] as ExportRow[], forms: [] as { id: string; name: string }[] };
+
+    const { rows } = await client.query<ExportRow>(
+      `select id, form_id, data, metadata, status, source_origin, created_at
+         from public.submissions
+        where form_id = any($1::uuid[])
+        order by created_at desc
+        limit ${EXPORT_ROW_LIMIT}`,
+      [formIds],
+    );
+    const forms = await client.query<{ id: string; name: string }>(
+      "select id, name from public.forms where id = any($1::uuid[])",
+      [formIds],
+    );
+    return { rows, forms: forms.rows };
+  });
+
+  if (data.forms.length === 0) {
+    return { filename: "formivo-submissions.csv", csv: "", rowCount: 0 };
+  }
+
+  if (scope.kind === "client") {
+    // Entitlement belongs to the workspace that owns the form, not to the viewer.
+    const owner = await withTenant(userId, async (client) => {
+      const { rows } = await client.query<{ workspace_id: string }>(
+        "select workspace_id from public.forms where id = $1",
+        [scope.formId],
+      );
+      return rows[0]?.workspace_id;
+    });
+    if (!owner) throw new AppError("FORM_NOT_FOUND");
+    const entitlements = await getWorkspaceEntitlements(owner);
+    planAllowsExport = entitlements.canExportSubmissions;
   }
 
   if (!planAllowsExport) {
@@ -93,24 +115,8 @@ export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
     );
   }
 
-  if (formIds.length === 0) {
-    return { filename: "formivo-submissions.csv", csv: "", rowCount: 0 };
-  }
-
-  const [{ data: rows, error: rowsError }, { data: forms, error: formsError }] = await Promise.all([
-    admin
-      .from("submissions")
-      .select("id, form_id, data, metadata, status, source_origin, created_at")
-      .in("form_id", formIds)
-      .order("created_at", { ascending: false })
-      .limit(EXPORT_ROW_LIMIT),
-    admin.from("forms").select("id, name").in("id", formIds),
-  ]);
-  if (rowsError) throw new AppError("INTERNAL_ERROR", rowsError.message);
-  if (formsError) throw new AppError("INTERNAL_ERROR", formsError.message);
-
-  const formNames = new Map((forms ?? []).map((form) => [form.id, form.name]));
-  const records = (rows ?? []) as ExportRow[];
+  const formNames = new Map(data.forms.map((form) => [form.id, form.name]));
+  const records = data.rows;
 
   // Union of field names, in first-seen order, so the CSV is stable per export.
   const dataColumns: string[] = [];
@@ -135,9 +141,9 @@ export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
 
   const lines = [header.map(csvCell).join(",")];
   for (const row of records) {
-    const data = asRecord(row.data);
+    const rowData = asRecord(row.data);
     const metadata = asRecord(row.metadata);
-    const byColumn = new Map(Object.entries(data).map(([key, value]) => [columnKey(key), value]));
+    const byColumn = new Map(Object.entries(rowData).map(([key, value]) => [columnKey(key), value]));
     lines.push(
       [
         row.id,
@@ -173,13 +179,16 @@ export async function recordExport(input: {
   rowCount: number;
   subject: "developer" | "client";
 }): Promise<void> {
-  const admin = requireAdminClient();
-  await admin.from("audit_logs").insert({
-    actor_user_id: input.actorUserId,
-    workspace_id: input.workspaceId,
-    action: "submissions.exported",
-    target_type: "form",
-    target_id: input.formId,
-    metadata: { rows: input.rowCount, subject: input.subject },
-  });
+  await withTenant(input.actorUserId, async (client) => {
+    await client.query(
+      `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id, metadata)
+       values ($1, $2, 'submissions.exported', 'form', $3, $4::jsonb)`,
+      [
+        input.actorUserId,
+        input.workspaceId,
+        input.formId,
+        JSON.stringify({ rows: input.rowCount, subject: input.subject }),
+      ],
+    );
+  }).catch(() => undefined);
 }

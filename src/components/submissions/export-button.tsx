@@ -42,7 +42,7 @@ export function ExportButton({
       href={href}
       download
       onClick={() => track("export_submissions")}
-      className={`${base} border-border bg-surface text-foreground shadow-[0_1px_2px_rgb(11_31_28/0.04)] hover:bg-surface-muted ${className}`}
+      className={`${base} border-border bg-surface text-foreground hover:bg-surface-muted ${className}`}
     >
       <Download className="size-4" aria-hidden="true" />
       Export CSV

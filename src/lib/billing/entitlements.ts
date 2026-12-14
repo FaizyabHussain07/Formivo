@@ -1,7 +1,7 @@
 import "server-only";
 
 import { AppError } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
+import { withoutContext } from "@/lib/db/tenant";
 
 import { currentUsageWindow, planFor, type PlanDefinition, type PlanKey } from "./plans";
 
@@ -29,51 +29,36 @@ export type WorkspaceEntitlements = {
   canExportSubmissions: boolean;
 };
 
-/** The statuses that keep a paid plan in force. Everything else falls back to free. */
 const ENTITLED_STATUSES = new Set(["active", "on_trial", "past_due"]);
 
 type SubscriptionState = {
-  plan_key: string;
-  status: string;
-  cancel_at_period_end: boolean;
-  current_period_start: string | null;
-  current_period_end: string | null;
-  canceled_at: string | null;
-  ended_at: string | null;
-  billing_interval: string | null;
-  provider_subscription_id: string | null;
-  provider_customer_id: string | null;
-  provider_product_id: string | null;
-  price_id: string | null;
+  plan_key?: string;
+  status?: string;
+  cancel_at_period_end?: boolean;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  canceled_at?: string | null;
+  ended_at?: string | null;
+  billing_interval?: string | null;
+  provider_subscription_id?: string | null;
+  provider_customer_id?: string | null;
+  provider_product_id?: string | null;
+  price_id?: string | null;
 };
 
-/**
- * A cancelled subscription keeps its entitlements until the paid period it already
- * paid for actually ends. Cancelling must not immediately downgrade a customer who
- * cancelled mid-cycle (Polar reports `canceled` with `cancel_at_period_end`).
- * A subscription Polar has ended or revoked never grants access, even if the stored
- * period end is still in the future.
- */
 function isEntitled(subscription: SubscriptionState | null, now: Date): boolean {
   if (!subscription) return false;
   if (subscription.ended_at) return false;
-  if (ENTITLED_STATUSES.has(subscription.status)) return true;
+  if (ENTITLED_STATUSES.has(subscription.status ?? "")) return true;
   if (subscription.status !== "cancelled") return false;
   const end = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
   return end !== null && !Number.isNaN(end.getTime()) && end > now;
 }
-/**
- * Usage window: the provider's billing cycle for an entitled monthly subscription
- * (subscribing on the 14th resets on the 14th), calendar month otherwise. A yearly
- * cycle still grants its quota per month, so its twelve-month period is not used as
- * one window — otherwise a yearly customer would get the plan's monthly limit once
- * for the whole year.
- */
+
 const MAX_MONTHLY_WINDOW_MS = 35 * 24 * 60 * 60 * 1000;
 
-/** Exported for unit tests; all runtime callers go through `getWorkspaceEntitlements`. */
 export function usageWindowFor(
-  period: Pick<SubscriptionState, "current_period_start" | "current_period_end"> | null,
+  period: { current_period_start?: string | null; current_period_end?: string | null } | null,
   now = new Date(),
 ) {
   if (period?.current_period_start && period?.current_period_end) {
@@ -93,81 +78,63 @@ export function usageWindowFor(
   return currentUsageWindow(now);
 }
 
-function usageWindow(subscription: SubscriptionState | null, now = new Date()) {
-  return usageWindowFor(subscription, now);
-}
-
 /**
- * Single source of truth for plan limits. Every server-side gate calls this, so
- * plan logic is never duplicated across routes.
+ * Single source of truth for plan limits. Every server-side gate calls this.
+ * Reads through `workspace_entitlements`, which returns counts and plan fields
+ * only, never tenant content.
  */
 export async function getWorkspaceEntitlements(
   workspaceId: string,
 ): Promise<WorkspaceEntitlements> {
-  const admin = requireAdminClient();
   const now = new Date();
 
-  // `select("*")` rather than an explicit column list: the billing columns are added by
-  // migrations, and a deployment can legitimately run against a database where one has
-  // not been applied yet. Naming them here would throw for every workspace and take the
-  // whole dashboard down. Missing fields simply read back as `null`.
-  const subscriptionResult = await admin
-    .from("subscriptions")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-  if (subscriptionResult.error) throw new Error(subscriptionResult.error.message);
+  const data = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ entitlements: Record<string, unknown> }>(
+      "select public.workspace_entitlements($1) as entitlements",
+      [workspaceId],
+    );
+    return rows[0]?.entitlements ?? null;
+  });
 
-  const subscription = (subscriptionResult.data ?? null) as SubscriptionState | null;
+  if (!data) throw new AppError("WORKSPACE_NOT_FOUND");
+
+  const subscription: SubscriptionState = {
+    plan_key: String(data.plan_key ?? "free"),
+    status: String(data.status ?? "active"),
+    cancel_at_period_end: Boolean(data.cancel_at_period_end),
+    current_period_start: (data.current_period_start as string | null) ?? null,
+    current_period_end: (data.current_period_end as string | null) ?? null,
+    canceled_at: (data.canceled_at as string | null) ?? null,
+    ended_at: (data.ended_at as string | null) ?? null,
+    billing_interval: (data.billing_interval as string | null) ?? null,
+    provider_subscription_id: (data.provider_subscription_id as string | null) ?? null,
+    provider_customer_id: (data.provider_customer_id as string | null) ?? null,
+    provider_product_id: (data.provider_product_id as string | null) ?? null,
+    price_id: (data.price_id as string | null) ?? null,
+  };
+
   const entitled = isEntitled(subscription, now);
-  const planKey: PlanKey = entitled && subscription ? planFor(subscription.plan_key).key : "free";
+  const planKey: PlanKey = entitled ? planFor(subscription.plan_key).key : "free";
   const plan = planFor(planKey);
-  const window = usageWindow(entitled ? subscription : null, now);
+  const window = usageWindowFor(entitled ? subscription : null, now);
 
-  const [formsResult, usageResult] = await Promise.all([
-    admin.from("forms").select("id, status").eq("workspace_id", workspaceId),
-    admin
-      .from("usage_periods")
-      .select("submission_count")
-      .eq("workspace_id", workspaceId)
-      .eq("period_start", window.start.toISOString())
-      .eq("period_end", window.end.toISOString())
-      .maybeSingle(),
-  ]);
-
-  if (formsResult.error) throw new Error(formsResult.error.message);
-  if (usageResult.error) throw new Error(usageResult.error.message);
-
-  const forms = formsResult.data ?? [];
-  const formIds = forms.map((form) => form.id);
-  const activeFormCount = forms.filter((form) => form.status === "active").length;
-
-  let viewerCount = 0;
-  if (formIds.length > 0) {
-    const { data, error } = await admin
-      .from("form_client_permissions")
-      .select("client_user_id")
-      .in("form_id", formIds)
-      .is("revoked_at", null);
-    if (error) throw new Error(error.message);
-    viewerCount = new Set((data ?? []).map((row) => row.client_user_id)).size;
-  }
-
-  const monthlyUsage = usageResult.data?.submission_count ?? 0;
+  const activeFormCount = Number(data.active_forms ?? 0);
+  const viewerCount = Number(data.viewers ?? 0);
+  const monthlyUsage = Number(data.monthly_usage ?? 0);
 
   return {
     planKey,
     plan,
-    subscriptionStatus: subscription?.status ?? "active",
-    cancelAtPeriodEnd: subscription?.cancel_at_period_end ?? false,
-    currentPeriodStart: subscription?.current_period_start ?? null,
-    currentPeriodEnd: subscription?.current_period_end ?? null,
-    canceledAt: subscription?.canceled_at ?? null,
-    billingInterval: subscription?.billing_interval ?? null,
-    providerSubscriptionId: subscription?.provider_subscription_id ?? null,
-    providerCustomerId: subscription?.provider_customer_id ?? null,
-    providerProductId: subscription?.provider_product_id ?? null,
-    priceId: subscription?.price_id ?? null,
+    subscriptionStatus: subscription.status ?? "active",
+    cancelAtPeriodEnd: subscription.cancel_at_period_end ?? false,
+    currentPeriodStart: subscription.current_period_start ?? null,
+    currentPeriodEnd: subscription.current_period_end ?? null,
+    canceledAt: subscription.canceled_at ?? null,
+    billingInterval: subscription.billing_interval ?? null,
+    providerSubscriptionId: subscription.provider_subscription_id ?? null,
+    providerCustomerId: subscription.provider_customer_id ?? null,
+    providerProductId: subscription.provider_product_id ?? null,
+    priceId: subscription.price_id ?? null,
     activeFormCount,
     viewerCount,
     monthlyUsage,

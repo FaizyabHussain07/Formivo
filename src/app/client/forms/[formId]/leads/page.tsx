@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { ExportButton } from "@/components/submissions/export-button";
 import { Pagination, SubmissionTable } from "@/components/submissions/submission-table";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
 import { requireClientForm } from "@/lib/auth/viewer";
@@ -54,7 +55,10 @@ export default async function Page({
 
   return (
     <div className="flex flex-col gap-5">
-      <form method="get" className="flex flex-col gap-2 sm:flex-row">
+      <form
+        method="get"
+        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:flex-row"
+      >
         <div className="flex-1">
           <label htmlFor="client-search" className="sr-only">
             Search submissions
@@ -79,12 +83,7 @@ export default async function Page({
             ))}
           </Select>
         </div>
-        <button
-          type="submit"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
-        >
-          Filter
-        </button>
+        <Button type="submit">Filter</Button>
       </form>
 
       <div className="flex flex-wrap items-center justify-end gap-2">

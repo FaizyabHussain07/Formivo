@@ -23,9 +23,9 @@ describe("parsePublicEnv", () => {
   });
 
   it("treats blank values as unset", () => {
-    const env = parsePublicEnv({ NEXT_PUBLIC_APP_URL: "", NEXT_PUBLIC_SUPABASE_URL: "  " });
+    const env = parsePublicEnv({ NEXT_PUBLIC_APP_URL: "", NEXT_PUBLIC_POSTHOG_KEY: "  " });
     expect(env.NEXT_PUBLIC_APP_URL).toBe("http://localhost:3000");
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
+    expect(env.NEXT_PUBLIC_POSTHOG_KEY).toBeUndefined();
   });
 
   it("strips trailing slashes from the app URL", () => {
@@ -41,8 +41,8 @@ describe("parsePublicEnv", () => {
   });
 
   it("rejects malformed URLs", () => {
-    expect(() => parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "not-a-url" })).toThrow(
-      /NEXT_PUBLIC_SUPABASE_URL/,
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_POSTHOG_HOST: "not-a-url" })).toThrow(
+      /NEXT_PUBLIC_POSTHOG_HOST/,
     );
   });
 });
@@ -51,7 +51,7 @@ describe("parseServerEnv", () => {
   it("accepts an empty environment", () => {
     const env = parseServerEnv({});
     expect(env.RESEND_FROM_EMAIL).toBe("team@formivo.faizyab.me");
-    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(env.DATABASE_URL).toBeUndefined();
   });
 
   it.each(["CRON_SECRET", "INVITATION_TOKEN_PEPPER"])("rejects a short %s", (key) => {
@@ -73,19 +73,16 @@ describe("parseServerEnv", () => {
 describe("integration status", () => {
   it("reports unconfigured providers with the missing variable names", () => {
     const statuses = getAllIntegrationStatuses(parseServerEnv({}));
-    expect(statuses.supabase).toEqual({
+    expect(statuses.database).toEqual({
       configured: false,
-      missing: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
+      missing: ["DATABASE_URL_POOLED"],
     });
     expect(statuses.polar.configured).toBe(false);
   });
 
   it("reports configured providers when all variables are present", () => {
-    const env = parseServerEnv({
-      NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
-    });
-    expect(getAllIntegrationStatuses(env).supabase).toEqual({ configured: true, missing: [] });
+    const env = parseServerEnv({ DATABASE_URL_POOLED: "postgresql://user:pass@host/db" });
+    expect(getAllIntegrationStatuses(env).database).toEqual({ configured: true, missing: [] });
   });
 
   it("throws a typed error when an unconfigured provider is used", () => {

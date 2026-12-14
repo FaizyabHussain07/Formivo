@@ -5,7 +5,7 @@ import { createPolar, webhooks } from "@polar-sh/sdk/2026-10";
 import { getIntegrationStatus } from "@/lib/env/integrations";
 import { getServerEnv } from "@/lib/env/server";
 import { AppError } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
+import { adminOne, adminQuery } from "@/lib/db/admin";
 
 import {
   isBillingInterval,
@@ -20,7 +20,7 @@ import {
  *
  * Trust model:
  *   - The browser never decides a plan. The server creates a checkout session for one
- *     product and the authenticated Supabase user, then redirects to Polar.
+ *     product and the authenticated Formivo user, then redirects to Polar.
  *   - Entitlements only change when a signed Polar webhook arrives and is applied here.
  *   - Sandbox and production are separate API hosts selected by POLAR_SERVER, so a
  *     sandbox token can never create a live charge.
@@ -224,7 +224,7 @@ export async function updateSubscriptionPlan(input: {
 
 /**
  * Authenticated customer portal session for the signed-in user. Polar resolves the
- * customer from the external id (the Supabase user id) set at checkout, so one user
+ * customer from the external id (the Formivo user id) set at checkout, so one user
  * can never open another customer's portal.
  */
 export async function getCustomerPortalUrl(input: {
@@ -300,55 +300,44 @@ async function resolveWorkspace(input: {
   metadataWorkspaceId: string | null;
   subscriptionId: string | null;
 }): Promise<{ workspaceId: string; userId: string | null } | null> {
-  const admin = requireAdminClient();
-
   if (input.externalCustomerId && UUID_PATTERN.test(input.externalCustomerId)) {
-    const query = admin
-      .from("workspaces")
-      .select("id, owner_user_id")
-      .eq("owner_user_id", input.externalCustomerId);
-    if (input.metadataWorkspaceId && UUID_PATTERN.test(input.metadataWorkspaceId)) {
-      query.eq("id", input.metadataWorkspaceId);
-    }
-    const { data } = await query.maybeSingle();
     // The Polar customer's external id must own the workspace that receives access.
-    if (data && data.owner_user_id === input.externalCustomerId) {
-      return { workspaceId: data.id, userId: data.owner_user_id };
+    const row = await adminOne<{ id: string; owner_user_id: string }>(
+      `select id, owner_user_id from public.workspaces
+        where owner_user_id = $1 and ($2::uuid is null or id = $2::uuid)`,
+      [input.externalCustomerId, input.metadataWorkspaceId],
+    );
+    if (row && row.owner_user_id === input.externalCustomerId) {
+      return { workspaceId: row.id, userId: row.owner_user_id };
     }
     return null;
   }
 
   if (input.metadataWorkspaceId && UUID_PATTERN.test(input.metadataWorkspaceId)) {
-    const { data } = await admin
-      .from("workspaces")
-      .select("id, owner_user_id")
-      .eq("id", input.metadataWorkspaceId)
-      .maybeSingle();
-    if (data) return { workspaceId: data.id, userId: data.owner_user_id };
+    const row = await adminOne<{ id: string; owner_user_id: string }>(
+      "select id, owner_user_id from public.workspaces where id = $1",
+      [input.metadataWorkspaceId],
+    );
+    if (row) return { workspaceId: row.id, userId: row.owner_user_id };
   }
 
   if (input.subscriptionId) {
-    const { data } = await admin
-      .from("subscriptions")
-      .select("workspace_id, user_id")
-      .eq("provider_subscription_id", input.subscriptionId)
-      .maybeSingle();
-    if (data?.workspace_id) {
-      return { workspaceId: data.workspace_id, userId: data.user_id ?? null };
-    }
+    const row = await adminOne<{ workspace_id: string; user_id: string | null }>(
+      "select workspace_id, user_id from public.subscriptions where provider_subscription_id = $1",
+      [input.subscriptionId],
+    );
+    if (row?.workspace_id) return { workspaceId: row.workspace_id, userId: row.user_id ?? null };
   }
 
   return null;
 }
 
 async function currentPlanForWorkspace(workspaceId: string): Promise<PlanKey> {
-  const admin = requireAdminClient();
-  const { data } = await admin
-    .from("subscriptions")
-    .select("plan_key")
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
-  return isPlanKey(data?.plan_key ?? "") ? ((data?.plan_key ?? "free") as PlanKey) : "free";
+  const row = await adminOne<{ plan_key: string }>(
+    "select plan_key from public.subscriptions where workspace_id = $1",
+    [workspaceId],
+  );
+  return isPlanKey(row?.plan_key ?? "") ? (row?.plan_key as PlanKey) : "free";
 }
 
 /**
@@ -399,36 +388,30 @@ export async function processPolarWebhook(input: {
     input.headers["webhook-id"] ||
     `${eventType}:${data.id ?? "unknown"}:${String(event.timestamp ?? "")}`;
 
-  const admin = requireAdminClient();
+  const inserted = await adminOne<{ id: string }>(
+    `insert into public.webhook_events (provider, provider_event_id, event_type)
+     values ('polar', $1, $2)
+     on conflict (provider, provider_event_id) do nothing
+     returning id`,
+    [eventId, eventType],
+  );
 
-  const { error: eventError } = await admin.from("webhook_events").insert({
-    provider: "polar",
-    provider_event_id: eventId,
-    event_type: eventType,
-    payload_hash: null,
-    processed_at: null,
-  });
-
-  if (eventError) {
-    if (eventError.code !== "23505") {
-      throw new AppError("INTERNAL_ERROR", eventError.message);
-    }
+  if (!inserted) {
     // Already recorded: finish it only if a previous attempt did not complete.
-    const { data: existing } = await admin
-      .from("webhook_events")
-      .select("processed_at")
-      .eq("provider", "polar")
-      .eq("provider_event_id", eventId)
-      .maybeSingle();
+    const existing = await adminOne<{ processed_at: string | null }>(
+      `select processed_at from public.webhook_events
+        where provider = 'polar' and provider_event_id = $1`,
+      [eventId],
+    );
     if (existing?.processed_at) return { handled: true, duplicate: true };
   }
 
   const markProcessed = async () => {
-    await admin
-      .from("webhook_events")
-      .update({ processed_at: new Date().toISOString() })
-      .eq("provider", "polar")
-      .eq("provider_event_id", eventId);
+    await adminQuery(
+      `update public.webhook_events set processed_at = now()
+        where provider = 'polar' and provider_event_id = $1`,
+      [eventId],
+    );
   };
 
   // Orders are recorded for audit only. Access follows the subscription.
@@ -439,13 +422,11 @@ export async function processPolarWebhook(input: {
       subscriptionId: null,
     });
     if (workspace) {
-      await admin.from("audit_logs").insert({
-        workspace_id: workspace.workspaceId,
-        action: "billing.order_paid",
-        target_type: "order",
-        target_id: data.id ?? null,
-        metadata: { event: eventType },
-      });
+      await adminQuery(
+        `insert into public.audit_logs (workspace_id, action, target_type, target_id, metadata)
+         values ($1, 'billing.order_paid', 'order', $2, $3::jsonb)`,
+        [workspace.workspaceId, data.id ?? null, JSON.stringify({ event: eventType })],
+      );
     }
     await markProcessed();
     return { handled: true, duplicate: false };
@@ -466,13 +447,24 @@ export async function processPolarWebhook(input: {
   }
 
   // A subscription id must never move between workspaces.
-  const { data: owner } = await admin
-    .from("subscriptions")
-    .select(
-      "workspace_id, plan_key, billing_interval, provider_customer_id, current_period_start, current_period_end, cancel_at_period_end, canceled_at, ended_at, provider_updated_at",
-    )
-    .eq("provider_subscription_id", subscriptionId)
-    .maybeSingle();
+  const owner = await adminOne<{
+    workspace_id: string;
+    plan_key: string;
+    billing_interval: string | null;
+    provider_customer_id: string | null;
+    current_period_start: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean;
+    canceled_at: string | null;
+    ended_at: string | null;
+    provider_updated_at: string | null;
+  }>(
+    `select workspace_id, plan_key, billing_interval, provider_customer_id,
+            current_period_start, current_period_end, cancel_at_period_end,
+            canceled_at, ended_at, provider_updated_at
+       from public.subscriptions where provider_subscription_id = $1`,
+    [subscriptionId],
+  );
   if (owner?.workspace_id && owner.workspace_id !== workspace.workspaceId) {
     await markProcessed();
     return { handled: false, duplicate: false, reason: "subscription_conflict" };
@@ -517,7 +509,6 @@ export async function processPolarWebhook(input: {
     provider_product_id: productId,
     price_id: data.prices?.[0]?.id ?? null,
     billing_interval: interval,
-    scheduled_change_action: data.cancel_at_period_end ? "cancel" : null,
     cancel_at_period_end: revoked
       ? false
       : (data.cancel_at_period_end ?? owner?.cancel_at_period_end ?? false),
@@ -533,18 +524,56 @@ export async function processPolarWebhook(input: {
     provider_updated_at: eventModifiedAt ?? owner?.provider_updated_at ?? null,
   };
 
-  const { error: upsertError } = await admin
-    .from("subscriptions")
-    .upsert(row, { onConflict: "workspace_id" });
-  if (upsertError) throw new AppError("INTERNAL_ERROR", upsertError.message);
+  await adminQuery(
+    `insert into public.subscriptions (
+       workspace_id, user_id, plan_key, status, provider, provider_customer_id,
+       provider_subscription_id, provider_product_id, price_id, billing_interval,
+       cancel_at_period_end, canceled_at, ended_at, current_period_start,
+       current_period_end, provider_updated_at)
+     values ($1, $2, $3, $4, 'polar', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+     on conflict (workspace_id) do update set
+       plan_key = excluded.plan_key,
+       status = excluded.status,
+       provider_customer_id = coalesce(excluded.provider_customer_id, public.subscriptions.provider_customer_id),
+       provider_subscription_id = excluded.provider_subscription_id,
+       provider_product_id = coalesce(excluded.provider_product_id, public.subscriptions.provider_product_id),
+       price_id = coalesce(excluded.price_id, public.subscriptions.price_id),
+       billing_interval = coalesce(excluded.billing_interval, public.subscriptions.billing_interval),
+       cancel_at_period_end = excluded.cancel_at_period_end,
+       canceled_at = coalesce(excluded.canceled_at, public.subscriptions.canceled_at),
+       ended_at = excluded.ended_at,
+       current_period_start = coalesce(excluded.current_period_start, public.subscriptions.current_period_start),
+       current_period_end = coalesce(excluded.current_period_end, public.subscriptions.current_period_end),
+       provider_updated_at = coalesce(excluded.provider_updated_at, public.subscriptions.provider_updated_at),
+       updated_at = now()`,
+    [
+      row.workspace_id,
+      row.user_id,
+      row.plan_key,
+      row.status,
+      row.provider_customer_id,
+      row.provider_subscription_id,
+      row.provider_product_id,
+      row.price_id,
+      row.billing_interval,
+      row.cancel_at_period_end,
+      row.canceled_at,
+      row.ended_at,
+      row.current_period_start,
+      row.current_period_end,
+      row.provider_updated_at,
+    ],
+  );
 
-  await admin.from("audit_logs").insert({
-    workspace_id: workspace.workspaceId,
-    action: "billing.webhook_applied",
-    target_type: "subscription",
-    target_id: subscriptionId,
-    metadata: { event: eventType, plan: planKey, status },
-  });
+  await adminQuery(
+    `insert into public.audit_logs (workspace_id, action, target_type, target_id, metadata)
+     values ($1, 'billing.webhook_applied', 'subscription', $2, $3::jsonb)`,
+    [
+      workspace.workspaceId,
+      subscriptionId,
+      JSON.stringify({ event: eventType, plan: planKey, status }),
+    ],
+  );
 
   await markProcessed();
   return { handled: true, duplicate: false };

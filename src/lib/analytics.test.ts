@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 // `analytics.ts` is server-only; the range helpers are pure.
 vi.mock("server-only", () => ({}));
+// The module reaches the database and the auth SDK only through these imports.
+vi.mock("@/lib/auth/session", () => ({ requireUserId: vi.fn() }));
+vi.mock("@/lib/db/tenant", () => ({ withTenant: vi.fn() }));
 
 import { ANALYTICS_RANGES, clampAnalyticsRange, parseAnalyticsRange } from "./analytics";
 import { PLANS } from "./billing/plans";

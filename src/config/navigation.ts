@@ -28,6 +28,7 @@ export const developerNav: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: "overview" },
   { href: "/forms", label: "Forms", icon: "forms" },
   { href: "/submissions", label: "Submissions", icon: "submissions" },
+  { href: "/notifications", label: "Notifications", icon: "notifications" },
   { href: "/analytics", label: "Analytics", icon: "analytics" },
   { href: "/clients", label: "Client access", icon: "clients" },
   { href: "/billing", label: "Billing", icon: "billing" },
@@ -35,12 +36,13 @@ export const developerNav: NavItem[] = [
 ];
 
 export const developerNavGroups: NavGroup[] = [
-  { label: "Build", items: developerNav.slice(0, 4) },
-  { label: "Manage", items: developerNav.slice(4) },
+  { label: "", items: developerNav.slice(0, 5) },
+  { label: "Manage", items: developerNav.slice(5) },
 ];
 
 export const clientNav: NavItem[] = [
   { href: "/client", label: "Shared forms", icon: "forms" },
+  { href: "/client/notifications", label: "Notifications", icon: "notifications" },
   { href: "/client/settings", label: "Settings", icon: "settings" },
 ];
 

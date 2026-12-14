@@ -188,7 +188,7 @@ export default async function GuidePage({ params }: { params: Params }) {
           </p>
           <Link
             href="/docs/api#endpoint"
-            className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+            className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-strong"
           >
             Read the docs
           </Link>

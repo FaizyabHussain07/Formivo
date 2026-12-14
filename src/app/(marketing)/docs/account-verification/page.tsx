@@ -33,7 +33,7 @@ export default function Page() {
           <ol className="flex flex-col gap-2 pl-5 [&>li]:list-decimal">
             <li>Enter a name, email address and a password of at least 8 characters.</li>
             <li>
-              Formivo creates the account with Supabase Auth, then issues its own six-digit code.
+              Formivo creates the account with Neon Managed Auth, then issues its own six-digit code.
             </li>
             <li>
               The code is emailed through Resend and only its hash is stored, in admin-only account

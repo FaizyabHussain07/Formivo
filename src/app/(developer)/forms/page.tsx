@@ -37,13 +37,12 @@ export default async function Page({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Workspace"
         title="Forms"
         description={`${developer.entitlements.activeFormCount} of ${developer.plan.forms} active forms on the ${developer.plan.name} plan. Every form has one public endpoint.`}
         actions={
           <ButtonLink href="/forms/new">
             <Plus aria-hidden="true" />
-            New form
+            Create form
           </ButtonLink>
         }
       />

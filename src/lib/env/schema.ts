@@ -31,8 +31,6 @@ export const publicEnvSchema = z.object({
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.enum(["development", "preview", "production"]).default("development"),
   ),
-  NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
   // Analytics are optional: a deployment without either id stays fully functional.
   NEXT_PUBLIC_GA_MEASUREMENT_ID: optionalString,
   NEXT_PUBLIC_POSTHOG_KEY: optionalString,
@@ -45,15 +43,30 @@ const optionalSecret = z.preprocess(
 );
 
 export const serverEnvSchema = publicEnvSchema.extend({
-  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  // Neon PostgreSQL. Pooled for runtime, direct for migrations only.
+  DATABASE_URL: optionalString,
+  DATABASE_URL_POOLED: optionalString,
+
+  // Neon Managed Auth.
+  NEON_AUTH_BASE_URL: optionalUrl,
+  NEON_AUTH_COOKIE_SECRET: optionalSecret,
+  // Server-only, project-scoped key. Used only by the account deletion action.
+  NEON_API_KEY: optionalString,
+  NEON_PROJECT_ID: optionalString,
+  NEON_BRANCH_ID: optionalString,
+
+  // Neon Realtime. The URL reaches the browser as a page prop, never through a
+  // NEXT_PUBLIC_ variable. The secret stays on the server and seals queries.
+  NEON_REALTIME_URL: optionalString,
+  NEON_REALTIME_SECRET: optionalSecret,
+
   RESEND_API_KEY: optionalString,
   RESEND_FROM_EMAIL: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.email().default("team@formivo.faizyab.me"),
   ),
-  // Polar billing. Sandbox and live credentials are never mixed: the SDK environment
-  // is derived from POLAR_SERVER, and the access token and webhook secret are
-  // server-only. Product ids identify each monthly plan.
+
+  // Polar billing. Sandbox and live credentials are never mixed.
   POLAR_SERVER: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.enum(["sandbox", "production"]).optional(),
@@ -63,8 +76,6 @@ export const serverEnvSchema = publicEnvSchema.extend({
   POLAR_PRODUCT_LITE: optionalString,
   POLAR_PRODUCT_PRO: optionalString,
   POLAR_PRODUCT_AGENCY: optionalString,
-  // Yearly products. Optional: until they exist, the yearly toggle stays disabled and
-  // monthly checkout keeps working exactly as before.
   POLAR_PRODUCT_LITE_YEARLY: optionalString,
   POLAR_PRODUCT_PRO_YEARLY: optionalString,
   POLAR_PRODUCT_AGENCY_YEARLY: optionalString,

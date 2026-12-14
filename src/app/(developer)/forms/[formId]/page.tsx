@@ -37,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
   const endpoint = formSubmissionEndpoint(getPublicEnv().NEXT_PUBLIC_APP_URL, form.id);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {form.status !== "active" ? (
         <Alert tone="warning" title="This form is paused">
           It keeps its leads and history, but the submission endpoint rejects new requests until you
@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </div>
 
       <section aria-labelledby="endpoint-heading" className="flex flex-col gap-3">
-        <h2 id="endpoint-heading" className="text-base font-semibold text-foreground">
+        <h2 id="endpoint-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Submission endpoint
         </h2>
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -73,12 +73,12 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
 
       <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="recent-heading" className="text-base font-semibold text-foreground">
+          <h2 id="recent-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Recent leads
           </h2>
           <Link
             href={`/forms/${form.id}/leads`}
-            className="text-sm font-medium text-accent hover:underline"
+            className="text-[12px] font-medium text-brand-mint hover:underline"
           >
             View all
           </Link>
@@ -98,7 +98,7 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="settings-heading" className="flex flex-col gap-4">
-        <h2 id="settings-heading" className="text-base font-semibold text-foreground">
+        <h2 id="settings-heading" className="text-[15px] leading-6 font-semibold text-foreground">
           Form details
         </h2>
         <div className="rounded-lg border border-border bg-surface p-5">

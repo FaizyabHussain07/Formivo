@@ -66,8 +66,8 @@ async function VerifyContent({ searchParams }: { searchParams: SearchParams }) {
     params.next && params.next.startsWith("/") && !params.next.startsWith("//")
       ? params.next
       : "/dashboard";
-  // A code can be verified without a session: Supabase refuses password sign-in until
-  // the address is confirmed, so the address itself identifies the account here.
+  // A code can be verified without a session: sign-in stays blocked until the address
+  // is confirmed, so the address itself identifies the account here.
   const notice = params.sent ? NOTICES[params.sent] : undefined;
 
   return (

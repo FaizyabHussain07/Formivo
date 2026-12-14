@@ -44,7 +44,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
       "We rely on a small number of providers to run the service. They only process data on our instructions.",
     ],
     bullets: [
-      "Supabase for database and authentication (accounts, workspaces, submissions).",
+      "Neon for database and authentication (accounts, workspaces, submissions).",
       "Resend for transactional email such as client invitations and password resets.",
       "Cloudflare for hosting and delivery of this website.",
       "Polar for subscription billing and tax handling when a paid plan is active. Polar is the merchant of record; card details are handled by Polar and never reach our servers.",
@@ -56,7 +56,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: "Accounts, verification and sign-in",
     paragraphs: [
       "Creating an account requires an email address and a password. A new account must confirm a six-digit code sent to that address before the dashboard is reachable, so an account cannot be created for an address the person cannot access.",
-      "Passwords are handled by Supabase Auth, which stores a hash rather than the password itself. Formivo does not offer social sign-in, so no third party authenticates you on our behalf.",
+      "Passwords are handled by Neon Managed Auth, which stores a hash rather than the password itself. Formivo does not offer social sign-in, so no third party authenticates you on our behalf.",
     ],
   },
   {

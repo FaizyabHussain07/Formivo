@@ -1,3 +1,5 @@
+import Script from "next/script";
+
 import { GA_MEASUREMENT_ID, isGaMeasurementId } from "@/lib/analytics/config";
 
 /**
@@ -12,15 +14,16 @@ export function GaScript() {
 
   return (
     <>
-      <script
+      <Script
         id="formivo-ga-bootstrap"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{
           __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=window.gtag||gtag;gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"granted"});gtag("js",new Date());gtag("config","${GA_MEASUREMENT_ID}",{send_page_view:false${debugMode}});window.__formivoGaConfigured=true;`,
         }}
       />
-      <script
+      <Script
         id="formivo-ga"
-        async
+        strategy="afterInteractive"
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
       />
     </>

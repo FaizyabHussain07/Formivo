@@ -34,7 +34,7 @@ export const changelog: ChangelogEntry[] = [
     items: [
       "The verification screen accepts the six-digit code, handles invalid and expired codes, and resends with a cooldown.",
       "Unverified sessions are redirected to verification by every protected layout.",
-      "Google sign-in is implemented through Supabase OAuth when the provider is configured.",
+      "Email and password is the only sign-in method. Google sign-in is planned for a later release.",
     ],
   },
   {

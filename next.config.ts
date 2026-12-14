@@ -9,7 +9,7 @@ const isProduction = process.env.NODE_ENV === "production";
  * `'unsafe-inline'` is required for those two directives until a nonce pipeline is
  * added. Everything that can be locked down is: no eval in production, no framing,
  * no plugins, no arbitrary third-party origins. Only the analytics providers this app
- * actually loads are allowed, plus Supabase Auth for REST and the realtime websocket.
+ * actually loads are allowed.
  */
 const analyticsScriptOrigins = [
   "https://datafa.st",
@@ -39,7 +39,9 @@ const contentSecurityPolicy = [
   // The demo player uses YouTube's privacy-enhanced embed and only loads after a
   // click; Polar checkout is a full-page redirect.
   "frame-src https://www.youtube-nocookie.com",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${analyticsConnectOrigins}`,
+  // Auth traffic goes through our own /api/auth handler, so the browser never
+  // calls the Managed Auth host directly.
+  `connect-src 'self' ${analyticsConnectOrigins}`,
   "manifest-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

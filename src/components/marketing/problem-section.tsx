@@ -1,4 +1,5 @@
-import { Check, Minus } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
+import Link from "next/link";
 
 import { Reveal } from "@/components/marketing/reveal";
 import { SectionHeading } from "@/components/marketing/section-heading";
@@ -30,7 +31,7 @@ const rows = [
     without: "A different form service and a different login each time.",
     with: "One workspace across every client website you manage.",
   },
-];
+] as const;
 
 export function ProblemSection() {
   return (
@@ -45,56 +46,91 @@ export function ProblemSection() {
         </Reveal>
 
         <Reveal>
-          <div className="overflow-hidden border border-border">
-            <div className="hidden border-b border-border bg-surface-muted/50 lg:grid lg:grid-cols-[0.7fr_1fr_1fr]">
-              <p className="px-6 py-3 font-mono text-[9.5px] tracking-[0.14em] text-foreground-muted uppercase">
-                Stage
-              </p>
-              <p className="border-l border-border px-6 py-3 font-mono text-[9.5px] tracking-[0.14em] text-foreground-muted uppercase">
-                Without a form backend
-              </p>
-              <p className="border-l border-border px-6 py-3 font-mono text-[9.5px] tracking-[0.14em] text-accent uppercase">
-                With Formivo
-              </p>
-            </div>
-
-            <ul className="divide-y divide-border">
-              {rows.map((row) => (
-                <li
-                  key={row.topic}
-                  className="grid gap-3 bg-surface p-5 sm:p-6 lg:grid-cols-[0.7fr_1fr_1fr] lg:gap-0 lg:p-0"
-                >
-                  <div className="lg:px-6 lg:py-5">
-                    <p className="text-[13.5px] font-medium text-foreground">{row.topic}</p>
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface-muted/40">
+              <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <div className="flex items-center gap-2.5">
+                  <IconCircle tone="muted">
+                    <X className="size-3.5" aria-hidden="true" />
+                  </IconCircle>
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-foreground">Without Formivo</p>
+                    <p className="font-mono text-[9px] tracking-[0.12em] text-foreground-muted uppercase">
+                      Manual and scattered
+                    </p>
                   </div>
+                </div>
+                <span className="hidden font-mono text-[9px] text-foreground-muted sm:block">
+                  5 stages
+                </span>
+              </header>
 
-                  <div className="flex gap-2.5 lg:border-l lg:border-border lg:px-6 lg:py-5">
-                    <Minus
+              <ul className="flex flex-1 flex-col divide-y divide-border">
+                {rows.map((row) => (
+                  <li key={row.topic} className="flex gap-3 px-5 py-3.5">
+                    <X
                       className="mt-0.5 size-3.5 shrink-0 text-foreground-muted"
                       aria-hidden="true"
                     />
-                    <div>
-                      <span className="mb-0.5 block font-mono text-[9px] tracking-[0.12em] text-foreground-muted uppercase lg:hidden">
-                        Without
-                      </span>
-                      <p className="text-[12.5px] leading-6 text-foreground-secondary">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[9px] tracking-[0.1em] text-foreground-muted uppercase">
+                        {row.topic}
+                      </p>
+                      <p className="mt-1 text-[12.5px] leading-5 text-foreground-secondary">
                         {row.without}
                       </p>
                     </div>
-                  </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
 
-                  <div className="flex gap-2.5 lg:border-l lg:border-border lg:px-6 lg:py-5">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                    <div>
-                      <span className="mb-0.5 block font-mono text-[9px] tracking-[0.12em] text-accent uppercase lg:hidden">
-                        With Formivo
-                      </span>
-                      <p className="text-[12.5px] leading-6 text-foreground">{row.with}</p>
-                    </div>
+            <article className="relative flex flex-col overflow-hidden rounded-2xl border border-accent/30 bg-surface">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_50%_0%,rgb(45_212_191/0.12),transparent_70%)]"
+              />
+              <header className="relative flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <div className="flex items-center gap-2.5">
+                  <IconCircle tone="accent">
+                    <Check className="size-3.5" aria-hidden="true" />
+                  </IconCircle>
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-foreground">With Formivo</p>
+                    <p className="font-mono text-[9px] tracking-[0.12em] text-accent uppercase">
+                      One workspace
+                    </p>
                   </div>
-                </li>
-              ))}
-            </ul>
+                </div>
+                <span className="hidden rounded-full border border-accent/25 bg-accent-subtle px-2 py-0.5 text-[9px] font-medium text-accent sm:block">
+                  3 steps
+                </span>
+              </header>
+
+              <ul className="relative flex flex-1 flex-col divide-y divide-border">
+                {rows.map((row) => (
+                  <li key={row.topic} className="flex gap-3 px-5 py-3.5">
+                    <Check className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[9px] tracking-[0.1em] text-foreground-muted uppercase">
+                        {row.topic}
+                      </p>
+                      <p className="mt-1 text-[12.5px] leading-5 text-foreground">{row.with}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="relative border-t border-border px-5 py-3.5">
+                <Link
+                  href="/how-it-works"
+                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent transition-colors hover:text-accent-hover"
+                >
+                  See how the three steps work
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
           </div>
         </Reveal>
 
@@ -104,5 +140,19 @@ export function ProblemSection() {
         </p>
       </Container>
     </section>
+  );
+}
+
+function IconCircle({ tone, children }: { tone: "accent" | "muted"; children: React.ReactNode }) {
+  return (
+    <span
+      className={
+        tone === "accent"
+          ? "flex size-8 items-center justify-center rounded-lg border border-accent/30 bg-accent-subtle text-accent"
+          : "flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-foreground-muted"
+      }
+    >
+      {children}
+    </span>
   );
 }

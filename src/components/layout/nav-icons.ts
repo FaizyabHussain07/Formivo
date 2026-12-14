@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   CreditCard,
   FileText,
   Inbox,
@@ -14,6 +15,7 @@ export const navIcons = {
   overview: LayoutDashboard,
   forms: FileText,
   submissions: Inbox,
+  notifications: Bell,
   analytics: BarChart3,
   clients: Users,
   billing: CreditCard,

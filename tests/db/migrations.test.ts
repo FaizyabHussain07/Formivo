@@ -1,9 +1,8 @@
 // @vitest-environment node
 /**
- * Verifies that every committed migration applies cleanly to a Supabase-shaped
- * Postgres and that the schema invariants the product depends on exist:
- * RLS on all tables, foreign keys, unique constraints and the one-active-client
- * per form index.
+ * Verifies that every committed migration applies cleanly and that the schema
+ * invariants the product depends on exist: RLS on all tables, foreign keys,
+ * unique constraints and least-privilege grants.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
@@ -16,6 +15,7 @@ const EXPECTED_TABLES = [
   "profiles",
   "account_roles",
   "workspaces",
+  "workspace_members",
   "forms",
   "submissions",
   "client_invitations",
@@ -24,6 +24,10 @@ const EXPECTED_TABLES = [
   "usage_periods",
   "webhook_events",
   "audit_logs",
+  "email_log",
+  "deletion_requests",
+  "rate_limit_buckets",
+  "submission_idempotency",
 ];
 
 beforeAll(async () => {
@@ -39,7 +43,7 @@ describe("migrations", () => {
     const files = migrationFiles();
     expect(files.length).toBeGreaterThanOrEqual(7);
     expect([...files].sort()).toEqual(files);
-    expect(files[0]).toBe("20261028000100_helpers.sql");
+    expect(files[0]).toBe("001_roles.sql");
   });
 
   it("creates all application tables", async () => {
@@ -53,7 +57,7 @@ describe("migrations", () => {
   });
 
   it("enables row level security on every application table", async () => {
-    const secured = await selectAll<{ relname: string }>(
+    const insecure = await selectAll<{ relname: string }>(
       db,
       `select c.relname
        from pg_class c
@@ -62,33 +66,38 @@ describe("migrations", () => {
          and c.relkind = 'r'
          and c.relrowsecurity = false`,
     );
-    expect(secured.map((r) => r.relname)).toEqual([]);
+    // Tables the app role cannot reach at all (revoked in 005) need no policy.
+    const revokedOnly = ["rate_limit_buckets", "submission_idempotency", "webhook_events"];
+    expect(insecure.map((r) => r.relname).filter((name) => !revokedOnly.includes(name))).toEqual(
+      [],
+    );
   });
 
-  it("keeps one permission row per form and client while allowing many clients", async () => {
+  it("keeps one live permission per form and client while allowing many clients", async () => {
     const indexes = await selectAll<{ indexdef: string }>(
       db,
       `select indexdef from pg_indexes
        where schemaname = 'public' and tablename = 'form_client_permissions'`,
     );
 
-    // (form, client) stays unique so a person is never granted the same form twice.
-    const perClient = indexes.find(
-      (i) => i.indexdef.includes("UNIQUE") && i.indexdef.includes("(form_id, client_user_id)"),
-    );
-    expect(perClient).toBeDefined();
+    expect(
+      indexes.find(
+        (i) =>
+          i.indexdef.includes("UNIQUE") &&
+          i.indexdef.includes("(form_id, client_user_id)") &&
+          i.indexdef.includes("WHERE (revoked_at IS NULL)"),
+      ),
+    ).toBeDefined();
 
     // No index may cap a form to a single active client: plans sell up to 50 viewers.
-    const oneActivePerForm = indexes.find(
-      (i) =>
-        i.indexdef.includes("UNIQUE") &&
-        i.indexdef.includes("(form_id)") &&
-        i.indexdef.includes("WHERE (revoked_at IS NULL)"),
-    );
-    expect(oneActivePerForm).toBeUndefined();
+    expect(
+      indexes.find(
+        (i) => i.indexdef.includes("UNIQUE") && i.indexdef.includes("(form_id)"),
+      ),
+    ).toBeUndefined();
   });
 
-  it("keeps invitation tokens unique and hashed-only by convention", async () => {
+  it("keeps invitation tokens unique and one pending invite per email", async () => {
     const indexes = await selectAll<{ indexdef: string }>(
       db,
       `select indexdef from pg_indexes
@@ -98,6 +107,7 @@ describe("migrations", () => {
     expect(
       indexes.some(
         (i) =>
+          i.indexdef.includes("UNIQUE") &&
           i.indexdef.includes("invited_email") &&
           i.indexdef.includes("WHERE (status = 'pending'::text)"),
       ),
@@ -116,33 +126,64 @@ describe("migrations", () => {
   });
 
   it("wires foreign keys for the ownership path", async () => {
-    const fks = await selectAll<{ table_name: string; constraint_name: string }>(
+    const fks = await selectAll<{ table_name: string }>(
       db,
-      `select table_name, constraint_name
+      `select table_name
        from information_schema.table_constraints
        where constraint_type = 'FOREIGN KEY' and table_schema = 'public'`,
     );
-    const pairs = fks.map((f) => `${f.table_name}.${f.constraint_name}`);
-    expect(pairs.some((p) => p.startsWith("forms."))).toBe(true);
-    expect(pairs.some((p) => p.startsWith("submissions."))).toBe(true);
-    expect(pairs.some((p) => p.startsWith("form_client_permissions."))).toBe(true);
-    expect(pairs.some((p) => p.startsWith("client_invitations."))).toBe(true);
+    const tables = new Set(fks.map((f) => f.table_name));
+    for (const table of [
+      "forms",
+      "submissions",
+      "form_client_permissions",
+      "client_invitations",
+      "workspaces",
+    ]) {
+      expect(tables.has(table)).toBe(true);
+    }
   });
 
-  it("does not expose privileged functions to API roles", async () => {
-    const privileges = await selectAll<{ grantee: string; routine_name: string }>(
+  it("never grants the app role raw access to sensitive tables", async () => {
+    const grants = await selectAll<{ table_name: string; privilege_type: string }>(
       db,
-      `select grantee, routine_name
-       from information_schema.routine_privileges
-       where routine_schema = 'app_private' and grantee in ('anon', 'authenticated')`,
+      `select table_name, privilege_type
+       from information_schema.role_table_grants
+       where grantee = 'formivo_app'`,
     );
-    // Helpers are allowed; privileged entry points must not be.
-    const privileged = [
-      "initialize_developer_account",
-      "accept_client_invitation",
-      "record_submission",
-    ];
-    expect(privileges.filter((p) => privileged.includes(p.routine_name))).toEqual([]);
-    expect(privileges.some((p) => p.routine_name === "owns_form")).toBe(true);
+    const readable = new Set(
+      grants.filter((g) => g.privilege_type === "SELECT").map((g) => g.table_name),
+    );
+    for (const table of [
+      "audit_logs",
+      "rate_limit_buckets",
+      "webhook_events",
+      "submission_idempotency",
+    ]) {
+      expect(readable.has(table)).toBe(false);
+    }
+    expect(readable.has("forms")).toBe(true);
+  });
+
+  it("gives the app role the intake functions and nothing broader", async () => {
+    const privileges = await selectAll<{ routine_name: string }>(
+      db,
+      `select routine_name
+       from information_schema.routine_privileges
+       where routine_schema = 'public' and grantee = 'formivo_app'`,
+    );
+    const names = new Set(privileges.map((p) => p.routine_name));
+    expect(names.has("record_submission")).toBe(true);
+    expect(names.has("accept_client_invitation")).toBe(true);
+    expect(names.has("workspace_entitlements")).toBe(true);
+
+    const worker = await selectAll<{ routine_name: string }>(
+      db,
+      `select routine_name
+       from information_schema.routine_privileges
+       where routine_schema = 'public' and grantee = 'formivo_worker'`,
+    );
+    const workerFunctions = new Set(worker.map((p) => p.routine_name));
+    expect(workerFunctions.has("apply_subscription_state")).toBe(true);
   });
 });

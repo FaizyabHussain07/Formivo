@@ -30,18 +30,22 @@ export function AnalyticsView({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
+        <div
+          className="inline-flex w-fit gap-0.5 rounded border border-border bg-background p-0.5"
+          role="group"
+          aria-label="Date range"
+        >
           {ANALYTICS_RANGES.filter((days) => days <= analytics.maxRangeDays).map((days) => (
             <Link
               key={days}
               href={rangeHref(days)}
               className={
                 analytics.rangeDays === days
-                  ? "rounded-md border border-accent bg-accent-subtle px-3 py-1.5 text-sm font-medium text-accent-hover"
-                  : "rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+                  ? "rounded-sm bg-surface-muted px-3 py-1 text-[12px] font-medium text-foreground"
+                  : "rounded-sm px-3 py-1 text-[12px] text-foreground-muted transition-colors hover:text-foreground"
               }
             >
-              Last {ANALYTICS_RANGE_LABELS[days]}
+              {ANALYTICS_RANGE_LABELS[days]}
             </Link>
           ))}
         </div>
@@ -85,10 +89,10 @@ export function AnalyticsView({
         className="rounded-lg border border-border bg-surface p-5"
       >
         <div className="flex flex-col gap-1">
-          <h2 id="volume-heading" className="text-base font-semibold text-foreground">
+          <h2 id="volume-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Submission volume
           </h2>
-          <p className="text-sm text-foreground-secondary">
+          <p className="text-[13px] text-foreground-muted">
             {formatDate(analytics.start)} – {formatDate(analytics.end)}
           </p>
         </div>
@@ -98,7 +102,7 @@ export function AnalyticsView({
           </p>
         ) : (
           <div
-            className="mt-5 flex h-40 items-end gap-1 overflow-hidden"
+            className="mt-5 flex h-40 items-stretch gap-1 overflow-hidden"
             role="img"
             aria-label={`Daily submissions chart, highest day ${maxDaily}`}
           >
@@ -109,7 +113,7 @@ export function AnalyticsView({
                 title={`${day.date}: ${day.count}`}
               >
                 <div
-                  className="w-full rounded-t-sm bg-accent/70 transition-colors group-hover:bg-accent"
+                  className="w-full rounded-t-[3px] bg-accent transition-colors group-hover:bg-brand-mint"
                   style={{
                     height: `${Math.max(day.count === 0 ? 1 : 4, (day.count / maxDaily) * 100)}%`,
                   }}
@@ -129,7 +133,7 @@ export function AnalyticsView({
           aria-labelledby="status-heading"
           className="rounded-lg border border-border bg-surface p-5"
         >
-          <h2 id="status-heading" className="text-base font-semibold text-foreground">
+          <h2 id="status-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Lead status
           </h2>
           {analytics.total === 0 ? (
@@ -164,7 +168,7 @@ export function AnalyticsView({
           aria-labelledby="forms-heading"
           className="rounded-lg border border-border bg-surface p-5"
         >
-          <h2 id="forms-heading" className="text-base font-semibold text-foreground">
+          <h2 id="forms-heading" className="text-[15px] leading-6 font-semibold text-foreground">
             Forms
           </h2>
           {analytics.byForm.length === 0 ? (

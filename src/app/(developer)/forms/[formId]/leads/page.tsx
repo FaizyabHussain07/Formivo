@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SubmissionTable, Pagination } from "@/components/submissions/submission-table";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
 import { requireDeveloper } from "@/lib/auth/viewer";
@@ -81,17 +82,12 @@ export default async function Page({
         {search || status !== "all" ? (
           <Link
             href={`/forms/${formId}/leads`}
-            className="inline-flex h-10 items-center justify-center rounded-md border border-border px-3 text-sm text-foreground-secondary hover:bg-surface-muted"
+            className="inline-flex h-9 items-center justify-center rounded border border-border-strong bg-surface px-3 text-[13px] text-foreground-secondary transition-colors hover:bg-surface-muted"
           >
             Reset
           </Link>
         ) : null}
-        <button
-          type="submit"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
-        >
-          Filter
-        </button>
+        <Button type="submit">Filter</Button>
       </form>
 
       {result.items.length === 0 ? (

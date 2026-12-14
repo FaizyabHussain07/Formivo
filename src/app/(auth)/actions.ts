@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 
 import { queueAnalyticsEvent } from "@/lib/analytics/intent";
 import { resolvePostAuthPath } from "@/lib/auth/landing";
-import { findUserByEmail, isAccountVerified, issueVerificationCode } from "@/lib/auth/verification";
+import { auth } from "@/lib/auth/server";
+import { getSessionUserId } from "@/lib/auth/session";
+import { issueVerificationCode } from "@/lib/auth/verification";
 import { ensureAccountForSession } from "@/lib/auth/viewer";
+import { isAccountVerified } from "@/lib/auth/verification";
 import { getPublicEnv } from "@/lib/env/public";
 import { errorMessage } from "@/lib/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthState = {
   error?: string;
@@ -23,43 +25,6 @@ function readString(formData: FormData, key: string): string {
 
 function safeNext(value: string): string {
   return value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
-}
-
-/**
- * Attribution arrives from the browser as a JSON string. Only a small, known shape is
- * kept, every value is length-capped and trimmed, and anything else is dropped: account
- * metadata must never become an arbitrary storage slot.
- */
-function readAttribution(formData: FormData): Record<string, string> | undefined {
-  const raw = readString(formData, "attribution");
-  if (!raw || raw.length > 1200) return undefined;
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-  if (typeof parsed !== "object" || parsed === null) return undefined;
-
-  const allowed = [
-    "source",
-    "medium",
-    "campaign",
-    "term",
-    "content",
-    "referrer",
-    "landingPage",
-  ] as const;
-
-  const attribution: Record<string, string> = {};
-  for (const key of allowed) {
-    const value = (parsed as Record<string, unknown>)[key];
-    if (typeof value === "string" && value.trim()) {
-      attribution[key] = value.trim().slice(0, 200);
-    }
-  }
-  return Object.keys(attribution).length > 0 ? attribution : undefined;
 }
 
 function validateEmail(email: string): string | null {
@@ -80,13 +45,13 @@ function validatePassword(password: string): string | null {
 function friendlyAuthError(message: string): string {
   const normalized = message.toLowerCase();
   if (normalized.includes("rate limit") || normalized.includes("too many")) {
-    return "Too many emails were requested in a short time. Wait about a minute, then request another one.";
+    return "Too many requests were made in a short time. Wait about a minute, then try again.";
   }
-  if (normalized.includes("registered")) {
+  if (normalized.includes("already exists") || normalized.includes("user already")) {
     return "An account with this email already exists. Sign in instead.";
   }
-  if (normalized.includes("password should be")) {
-    return "Use at least 8 characters for your password.";
+  if (normalized.includes("invalid email or password") || normalized.includes("invalid_password")) {
+    return "That email and password combination is not correct.";
   }
   return message;
 }
@@ -96,7 +61,6 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   const email = readString(formData, "email").toLowerCase();
   const password = readString(formData, "password");
   const next = safeNext(readString(formData, "next") || "/dashboard");
-  const attribution = readAttribution(formData);
 
   const emailError = validateEmail(email);
   const passwordError = validatePassword(password);
@@ -107,37 +71,23 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     };
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { error: "Authentication is not configured on this deployment." };
-
-  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { display_name: displayName, ...(attribution ? { attribution } : {}) },
-      emailRedirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent(next)}`,
-    },
-  });
-
+  const { data, error } = await auth.signUp.email({ email, password, name: displayName });
   if (error) {
-    return {
-      error: friendlyAuthError(error.message),
-      values: { email, displayName },
-    };
+    return { error: friendlyAuthError(error.message ?? "The account could not be created."), values: { email, displayName } };
   }
 
-  if (!data.user) {
-    return {
-      error: "The account could not be created. Try again.",
-      values: { email, displayName },
-    };
+  const user = data?.user;
+  if (!user) {
+    return { error: "The account could not be created. Try again.", values: { email, displayName } };
   }
 
-  // Every new account verifies its address before the workspace opens. The code is
-  // issued and delivered by Formivo (Resend), so verification works even when the
-  // Supabase project has its own mailer disabled.
-  const issued = await issueVerificationCode(data.user);
+  try {
+    await ensureAccountForSession({ id: user.id, email, name: displayName }, next);
+  } catch (setupError) {
+    return { error: errorMessage(setupError), values: { email, displayName } };
+  }
+
+  const issued = await issueVerificationCode({ id: user.id, email });
   await queueAnalyticsEvent("sign_up");
   redirect(
     `/verify?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&sent=${
@@ -155,47 +105,28 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
   if (emailError) return { error: emailError, values: { email } };
   if (!password) return { error: "Enter your password.", values: { email } };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { error: "Authentication is not configured on this deployment." };
-
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-  /**
-   * An account created before verification was enforced has a correct password but no
-   * confirmed address. The password just proved who owns the account, so a fresh code is
-   * sent and the user finishes verification instead of being told to "confirm your email"
-   * with no way to do it.
-   */
-  const unverified =
-    (error && /email not confirmed|not verified/i.test(error.message)) ||
-    (data.user && !isAccountVerified(data.user));
-  if (unverified) {
-    // Supabase returns no user object for an unconfirmed account, so the address is
-    // resolved through the admin API before a code can be issued.
-    const account = data.user ?? (await findUserByEmail(email));
-    const issued = account ? await issueVerificationCode(account) : null;
-    if (!issued?.sent && !account) {
-      return { error: "That email and password combination is not correct.", values: { email } };
-    }
-    redirect(
-      `/verify?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&sent=${
-        issued && !issued.sent ? issued.reason : "login"
-      }`,
-    );
+  const { data, error } = await auth.signIn.email({ email, password });
+  if (error || !data?.user) {
+    return { error: friendlyAuthError(error?.message ?? "invalid email or password"), values: { email } };
   }
 
-  if (error || !data.user) {
-    return { error: "That email and password combination is not correct.", values: { email } };
-  }
-
+  const user = data.user;
   try {
-    await ensureAccountForSession(data.user, next);
+    await ensureAccountForSession({ id: user.id, email, name: user.name ?? "" }, next);
   } catch (setupError) {
     return { error: errorMessage(setupError), values: { email } };
   }
 
-  // Resolving the role first means a client account never flashes the developer shell.
-  const destination = await resolvePostAuthPath(data.user.id, next);
+  if (!(await isAccountVerified(user.id))) {
+    const issued = await issueVerificationCode({ id: user.id, email });
+    redirect(
+      `/verify?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}&sent=${
+        issued.sent ? "login" : issued.reason
+      }`,
+    );
+  }
+
+  const destination = await resolvePostAuthPath(user.id, next);
   await queueAnalyticsEvent("login");
   redirect(destination);
 }
@@ -208,15 +139,18 @@ export async function requestPasswordResetAction(
   const emailError = validateEmail(email);
   if (emailError) return { error: emailError, values: { email } };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { error: "Authentication is not configured on this deployment." };
-
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${appUrl}/auth/callback?next=/reset-password`,
-  });
+  try {
+    // Supported path: the request creates a one-time link that opens our own
+    // /reset-password page. The page uses the session the link establishes.
+    await auth.requestPasswordReset({
+      email,
+      redirectTo: `${appUrl}/reset-password`,
+    });
+  } catch {
+    // Same response either way, so the form cannot be used to enumerate accounts.
+  }
 
-  // Always the same response, so the form cannot be used to enumerate accounts.
   return {
     notice: "If an account exists for that email, a password reset link is on its way.",
     values: { email },
@@ -234,27 +168,25 @@ export async function updatePasswordAction(
   if (passwordError) return { error: passwordError };
   if (password !== confirm) return { error: "The two passwords do not match." };
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { error: "Authentication is not configured on this deployment." };
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
+  const userId = await getSessionUserId();
+  if (!userId) {
     return {
       error:
         "This page needs a valid reset link. Open the link from your email again, or request a new one.",
     };
   }
 
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
+  const { error } = await auth.resetPassword({ newPassword: password });
+  if (error) return { error: friendlyAuthError(error.message ?? "The password could not be changed.") };
 
   redirect("/dashboard");
 }
 
 export async function signOutAction(): Promise<void> {
-  const supabase = await createSupabaseServerClient();
-  await supabase?.auth.signOut();
+  try {
+    await auth.signOut();
+  } catch {
+    // A failed sign-out still redirects: the session cookie is cleared on the client.
+  }
   redirect("/login");
 }

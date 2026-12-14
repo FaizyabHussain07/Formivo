@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 
 import { PricingPlans } from "@/components/billing/pricing-plans";
@@ -38,28 +38,22 @@ export function PricingPreview() {
           />
         </Reveal>
 
-        <Reveal delay={80}>
-          <PricingPlans
-            includeFree={false}
-            yearlyAvailable={billing.yearlyConfigured}
-            checkoutEnabled={payments.checkoutEnabled}
-            checkoutLabel={payments.checkoutEnabled ? undefined : "Coming soon"}
-          />
-        </Reveal>
-
-        <Reveal delay={80}>
-          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+        <Reveal delay={60}>
+          <div className="flex flex-col gap-4 rounded-2xl border border-accent/25 bg-accent-subtle/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold tracking-tight text-foreground">
+              <p className="flex items-center gap-2 text-[14px] font-semibold tracking-tight text-foreground">
+                <span className="flex size-5 items-center justify-center rounded-full border border-accent/30 bg-surface text-accent">
+                  <Check className="size-3" aria-hidden="true" />
+                </span>
                 Start for free, no card required.
               </p>
-              <p className="mt-1 text-[12.5px] leading-6 text-foreground-secondary">
+              <p className="mt-1.5 text-[12.5px] leading-6 text-foreground-secondary">
                 The Free plan includes one form, 100 submissions a month and one client view. Move
                 to a paid plan when a project needs more.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-              <ButtonLink href="/signup" variant="secondary" size="sm">
+              <ButtonLink href="/signup" size="sm">
                 Start for free
               </ButtonLink>
               <Link
@@ -71,6 +65,15 @@ export function PricingPreview() {
               </Link>
             </div>
           </div>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <PricingPlans
+            includeFree={false}
+            yearlyAvailable={billing.yearlyConfigured}
+            checkoutEnabled={payments.checkoutEnabled}
+            checkoutLabel={payments.checkoutEnabled ? undefined : "Coming soon"}
+          />
         </Reveal>
 
         <p className="text-[11px] leading-5 text-foreground-muted">

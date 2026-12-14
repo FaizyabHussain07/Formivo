@@ -76,7 +76,7 @@ const sections = [
   {
     title: "Secrets stay server-side",
     body: [
-      "The Supabase service role, the email provider key and the billing API key are read through server-only modules. Error messages name a missing variable, never its value. Webhook signatures are verified with a timing-safe comparison and replayed events are rejected by provider event id.",
+      "The database owner role, the email provider key and the billing API key are read through server-only modules. Error messages name a missing variable, never its value. Webhook signatures are verified with a timing-safe comparison and replayed events are rejected by provider event id.",
     ],
   },
   {

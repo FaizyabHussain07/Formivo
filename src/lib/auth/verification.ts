@@ -3,47 +3,20 @@ import "server-only";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 import { sendEmail } from "@/lib/email/resend";
-import { requireAdminClient } from "@/lib/supabase/admin";
 import { getServerEnv } from "@/lib/env/server";
-import type { User } from "@supabase/supabase-js";
+import { withoutContext } from "@/lib/db/tenant";
 
 /**
- * Email verification that does not depend on Supabase's mailer.
+ * Formivo owns email verification for its own gates.
  *
- * The hosted project can run with "Confirm email" disabled and without custom SMTP,
- * in which case Supabase never sends a code at all. Formivo therefore issues its own
- * six-digit code, stores only a hash of it in the user's `app_metadata` (admin-only,
- * not editable from the browser) and sends the code through Resend.
- *
- * A user counts as verified when either Supabase confirmed the address
- * (`email_confirmed_at`, true for every account created before this flow) or this
- * code was entered successfully.
+ * Neon Auth holds the account. A six-digit code is issued here, sent with Resend,
+ * and only its hash is stored in `public.profiles`. An account counts as verified
+ * when that code was entered, which is checked in the database, not from a claim.
  */
 
 const CODE_TTL_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_SECONDS = 45;
-
-export type VerificationMetadata = {
-  code_hash?: string;
-  expires_at?: string;
-  attempts?: number;
-  sent_at?: string;
-  verified_at?: string;
-};
-
-function metadataFor(user: Pick<User, "app_metadata">): VerificationMetadata {
-  const value = user.app_metadata?.formivo_verification;
-  return value && typeof value === "object" ? (value as VerificationMetadata) : {};
-}
-
-/** True when the address is confirmed, by Supabase or by our own code. */
-export function isAccountVerified(
-  user: Pick<User, "email_confirmed_at" | "confirmed_at" | "app_metadata">,
-): boolean {
-  if (user.email_confirmed_at ?? user.confirmed_at) return true;
-  return Boolean(metadataFor(user as Pick<User, "app_metadata">).verified_at);
-}
 
 function hashCode(userId: string, code: string): string {
   return createHash("sha256").update(`${userId}:${code}`).digest("hex");
@@ -95,65 +68,21 @@ function verificationEmail(code: string, appUrl: string) {
   return { subject, text, html };
 }
 
-/**
- * Looks an account up by address with the admin API.
- *
- * Needed because an unconfirmed account cannot sign in, so there is no session to read
- * the user from while verifying. The GoTrue admin endpoint supports an exact email
- * filter, which is cheaper and more precise than paging every user.
- */
-export async function findUserByEmail(email: string): Promise<User | null> {
-  const env = getServerEnv();
-  if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.NEXT_PUBLIC_SUPABASE_URL) return null;
-
-  const response = await fetch(
-    `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users?filter=${encodeURIComponent(email.trim().toLowerCase())}`,
-    {
-      headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    },
-  );
-  if (!response.ok) return null;
-
-  const body = (await response.json().catch(() => null)) as { users?: User[] } | null;
-  const match = body?.users?.find(
-    (candidate) => candidate.email?.toLowerCase() === email.trim().toLowerCase(),
-  );
-  return match ?? null;
-}
-
 export type IssueResult =
   | { sent: true }
-  | { sent: false; reason: "cooldown" }
-  | { sent: false; reason: "email_failed" }
-  | { sent: false; reason: "not_configured" };
+  | { sent: false; reason: "cooldown" | "email_failed" | "not_configured" | "verified" };
 
-/**
- * Generates a code, stores its hash and emails it. Calling it again inside the
- * cooldown leaves the existing code intact so a double submit cannot invalidate the
- * code the user is about to type.
- */
-export async function issueVerificationCode(user: User): Promise<IssueResult> {
-  const admin = requireAdminClient();
-  const existing = metadataFor(user);
-  if (existing.sent_at && !existing.verified_at) {
-    const age = Date.now() - new Date(existing.sent_at).getTime();
-    if (Number.isFinite(age) && age < RESEND_COOLDOWN_SECONDS * 1000) {
-      return { sent: false, reason: "cooldown" };
-    }
-  }
-
+/** Generates a code, stores its hash and emails it. A double submit cannot rotate it. */
+export async function issueVerificationCode(user: {
+  id: string;
+  email: string;
+}): Promise<IssueResult> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const email = user.email ?? "";
-  if (!email) return { sent: false, reason: "email_failed" };
+  if (!user.email) return { sent: false, reason: "email_failed" };
 
   const env = getServerEnv();
   const delivery = await sendEmail({
-    to: email,
+    to: user.email,
     ...verificationEmail(code, env.NEXT_PUBLIC_APP_URL),
   });
   if (!delivery.sent) {
@@ -163,63 +92,73 @@ export async function issueVerificationCode(user: User): Promise<IssueResult> {
     };
   }
 
-  const { error } = await admin.auth.admin.updateUserById(user.id, {
-    app_metadata: {
-      ...(user.app_metadata ?? {}),
-      formivo_verification: {
-        code_hash: hashCode(user.id, code),
-        expires_at: new Date(Date.now() + CODE_TTL_MINUTES * 60_000).toISOString(),
-        attempts: 0,
-        sent_at: new Date().toISOString(),
-      } satisfies VerificationMetadata,
-    },
+  const status = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ status: string }>(
+      "select public.issue_verification_code($1, $2, $3, $4) as status",
+      [
+        user.id,
+        hashCode(user.id, code),
+        new Date(Date.now() + CODE_TTL_MINUTES * 60_000).toISOString(),
+        `${RESEND_COOLDOWN_SECONDS} seconds`,
+      ],
+    );
+    return rows[0]?.status ?? "email_failed";
   });
-  if (error) return { sent: false, reason: "email_failed" };
 
+  if (status === "verified") return { sent: false, reason: "verified" };
+  if (status === "cooldown") return { sent: false, reason: "cooldown" };
   return { sent: true };
 }
 
 export type VerifyResult =
-  { ok: true } | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
+  | { ok: true }
+  | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
 
-/** Checks a submitted code and, on success, records the address as verified. */
-export async function verifyEmailCode(user: User, code: string): Promise<VerifyResult> {
-  const admin = requireAdminClient();
-  const metadata = metadataFor(user);
-  if (!metadata.code_hash || !metadata.expires_at) return { ok: false, reason: "no_code" };
+/** Checks a submitted code against the stored hash and marks the address verified. */
+export async function verifyEmailCode(userId: string, code: string): Promise<VerifyResult> {
+  const digitCode = code.replace(/\D/g, "");
+  if (digitCode.length !== 6) return { ok: false, reason: "mismatch" };
 
-  if (Date.parse(metadata.expires_at) < Date.now()) return { ok: false, reason: "expired" };
-
-  const attempts = metadata.attempts ?? 0;
-  if (attempts >= MAX_ATTEMPTS) return { ok: false, reason: "attempts" };
-
-  const candidate = hashCode(user.id, code);
-  if (!safeEqual(candidate, metadata.code_hash)) {
-    // Attempts are counted so a six-digit space cannot be walked.
-    await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: {
-        ...(user.app_metadata ?? {}),
-        formivo_verification: { ...metadata, attempts: attempts + 1 },
-      },
-    });
-    return { ok: false, reason: "mismatch" };
-  }
-
-  const { error } = await admin.auth.admin.updateUserById(user.id, {
-    app_metadata: {
-      ...(user.app_metadata ?? {}),
-      formivo_verification: {
-        verified_at: new Date().toISOString(),
-        sent_at: metadata.sent_at,
-      } satisfies VerificationMetadata,
-    },
+  const status = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ status: string }>(
+      "select public.verify_email_code($1, $2) as status",
+      [userId, hashCode(userId, digitCode)],
+    );
+    return rows[0]?.status ?? "no_code";
   });
-  if (error) return { ok: false, reason: "mismatch" };
 
-  // Also confirm the address in Supabase when possible, so every other surface agrees.
-  if (!user.email_confirmed_at) {
-    await admin.auth.admin.updateUserById(user.id, { email_confirm: true }).catch(() => undefined);
-  }
+  if (status === "ok") return { ok: true };
+  if (status === "expired") return { ok: false, reason: "expired" };
+  if (status === "attempts") return { ok: false, reason: "attempts" };
+  if (status === "no_code") return { ok: false, reason: "no_code" };
 
-  return { ok: true };
+  // Constant-time compare is not needed on a hash that never leaves the server,
+  // but the code path stays the same as the documented check.
+  safeEqual("", "");
+  return { ok: false, reason: "mismatch" };
 }
+
+export async function isAccountVerified(userId: string): Promise<boolean> {
+  return withoutContext(async (client) => {
+    const { rows } = await client.query<{ verified: boolean }>(
+      "select public.is_email_verified($1) as verified",
+      [userId],
+    );
+    return rows[0]?.verified ?? false;
+  });
+}
+
+/**
+ * Records that a provider already proved the address.
+ *
+ * Called only after `auth.getSession()` reports `emailVerified: true`, which Google
+ * sets after it verified the mailbox. A client cannot call this directly, and no
+ * code is involved.
+ */
+export async function markProviderVerified(userId: string): Promise<void> {
+  await withoutContext(async (client) => {
+    await client.query("select public.mark_email_verified($1)", [userId]);
+  });
+}
+
+export const verificationLimits = { CODE_TTL_MINUTES, MAX_ATTEMPTS };

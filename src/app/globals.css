@@ -22,6 +22,7 @@
   --brand-ink: #0b1220;
   --accent: #0f766e;
   --accent-hover: #0c5f59;
+  --accent-strong: #0c5f59;
   --accent-subtle: #e6f4f1;
   --accent-foreground: #ffffff;
   --success: #15803d;
@@ -39,21 +40,23 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #071412;
-  --surface: #0c1d1a;
-  --surface-muted: #112722;
-  --surface-inverse: #04100e;
-  --foreground: #ecf5f2;
-  --foreground-secondary: #a8bdb7;
-  --foreground-muted: #82968f;
-  --border: #1c332e;
-  --border-strong: #274740;
-  --accent: #2dd4bf;
+  /* Deep slate-navy palette from the Formivo design system. */
+  --background: #0b1220;
+  --surface: #111827;
+  --surface-muted: #182235;
+  --surface-inverse: #060b14;
+  --foreground: #f8fafc;
+  --foreground-secondary: #cbd5e1;
+  --foreground-muted: #94a3b8;
+  --border: #1f2937;
+  --border-strong: #334155;
+  --accent: #0f766e;
   --accent-hover: #5eead4;
-  --brand-mint: #2bd9c4;
+  --accent-strong: #115e59;
+  --brand-mint: #2dd4bf;
   --accent-subtle: rgb(45 212 191 / 0.12);
-  --accent-foreground: #04120f;
-  --success: #4ade80;
+  --accent-foreground: #f8fafc;
+  --success: #2dd4bf;
   --warning: #fbbf24;
   --error: #f87171;
   --focus-ring: #2dd4bf;
@@ -71,6 +74,7 @@
   --color-border-strong: var(--border-strong);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-subtle: var(--accent-subtle);
   --color-accent-foreground: var(--accent-foreground);
   --color-brand-mint: var(--brand-mint);
@@ -206,6 +210,18 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Sidebar navigation scrolls when it is long, but the rail itself stays hidden so the
+   panel keeps one clean edge. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Documentation sidebar: a thin scrollbar so long navigation does not draw the

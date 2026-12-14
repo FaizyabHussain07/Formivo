@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 
 import { queueAnalyticsEvent } from "@/lib/analytics/intent";
 import { resolvePostAuthPath } from "@/lib/auth/landing";
-import { findUserByEmail, issueVerificationCode, verifyEmailCode } from "@/lib/auth/verification";
-import { ensureAccountForSession, getSessionUser } from "@/lib/auth/viewer";
+import { getSessionIdentity } from "@/lib/auth/session";
+import { issueVerificationCode, verifyEmailCode } from "@/lib/auth/verification";
+import { ensureAccountForSession } from "@/lib/auth/viewer";
 import { errorMessage } from "@/lib/errors";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type VerifyState = {
   error?: string;
@@ -42,96 +41,58 @@ function verifyError(reason: "no_code" | "expired" | "attempts" | "mismatch"): s
 }
 
 /**
- * Starts a session for an address that just verified its code but could not sign in
- * (Supabase refuses password sign-in until the address is confirmed). A single-use
- * magic link is generated server-side and redeemed immediately, so the browser still
- * receives normal session cookies.
+ * The account already has a session: Neon Auth signs the user in at sign-up, and our
+ * own gate holds them on this page until the code is entered. No second login step.
  */
-async function startSessionAfterVerification(email: string): Promise<boolean> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return false;
-
-  const admin = requireAdminClient();
-  const { data: link, error: linkError } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-  });
-  if (linkError || !link.properties?.hashed_token) return false;
-
-  const { error } = await supabase.auth.verifyOtp({
-    type: "magiclink",
-    token_hash: link.properties.hashed_token,
-  });
-  return !error;
-}
-
 export async function verifyEmailOtpAction(
   _prev: VerifyState,
   formData: FormData,
 ): Promise<VerifyState> {
-  const token = readString(formData, "token").replace(/\s+/g, "");
-  const email = readString(formData, "email").toLowerCase();
+  const code = readString(formData, "token").replace(/\s+/g, "");
   const next = safeNext(readString(formData, "next") || "/dashboard");
 
-  if (!/^\d{6}$/.test(token)) return { error: "Enter the six-digit code from the email." };
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the six-digit code from the email." };
 
-  let user = await getSessionUser();
-  if (!user && !email) {
-    return { error: "Enter the email address the code was sent to." };
-  }
-  user ??= await findUserByEmail(email);
-  if (!user) {
-    return { error: "No account matches that email address. Sign up first, then verify." };
+  const identity = await getSessionIdentity();
+  if (!identity) {
+    return {
+      error: "Your session ended. Sign in again, then enter the code.",
+    };
   }
 
   let result: Awaited<ReturnType<typeof verifyEmailCode>>;
   try {
-    result = await verifyEmailCode(user, token);
+    result = await verifyEmailCode(identity.id, code);
   } catch (verificationError) {
     return { error: errorMessage(verificationError) };
   }
   if (!result.ok) return { error: verifyError(result.reason) };
 
-  if (!(await getSessionUser())) {
-    const started = await startSessionAfterVerification(user.email ?? email);
-    if (!started) {
-      return {
-        error:
-          "The code was accepted, but the session could not be created. Sign in with your password to continue.",
-      };
-    }
-  }
-
   let destination: string;
   try {
-    const sessionUser = (await getSessionUser()) ?? user;
-    await ensureAccountForSession(sessionUser, next);
+    await ensureAccountForSession(identity, next);
     await queueAnalyticsEvent("email_verified", "sign_up");
-    destination = await resolvePostAuthPath(sessionUser.id, next);
+    destination = await resolvePostAuthPath(identity.id, next);
   } catch (setupError) {
     return { error: errorMessage(setupError) };
   }
 
-  // `redirect()` signals by throwing NEXT_REDIRECT. Calling it inside the try above
-  // made the catch treat a successful verification as a failure and render the
-  // redirect digest as an error alert, so the redirect happens here instead.
   redirect(destination);
 }
 
 export async function resendVerificationAction(
   _prev: VerifyState,
-  formData: FormData,
+  _formData: FormData,
 ): Promise<VerifyState> {
-  const email = readString(formData, "email").toLowerCase();
-  const user = (await getSessionUser()) ?? (email ? await findUserByEmail(email) : null);
-  if (!user) {
+  const identity = await getSessionIdentity();
+  if (!identity) {
     return {
-      error: "Enter the email address you signed up with, then request a new code.",
+      error: "Your session ended. Sign in again, then request a new code.",
       cooldown: 15,
     };
   }
 
-  const issued = await issueVerificationCode(user);
+  const issued = await issueVerificationCode({ id: identity.id, email: identity.email });
   if (!issued.sent) {
     if (issued.reason === "cooldown") {
       return {

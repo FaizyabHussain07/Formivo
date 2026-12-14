@@ -28,9 +28,9 @@ checkout. Set `POLAR_SERVER=sandbox` explicitly only for tests.
 ## Checkout flow
 
 1. The billing page posts a plan to `startCheckoutAction`.
-2. The server re-checks availability and reads the authenticated Supabase user. The plan comes
+2. The server re-checks availability and reads the authenticated Formivo user. The plan comes
    from the server's own mapping, never from a client price.
-3. `polar.checkouts.create()` is called with that product, `external_customer_id` = the Supabase
+3. `polar.checkouts.create()` is called with that product, `external_customer_id` = the Formivo
    user id, `customer_email`, `metadata.workspace_id` and `metadata.plan`, and `allow_trial: false`.
 4. The browser is redirected to the returned Polar checkout URL.
 5. The redirect back to `/billing?checkout=success` only refreshes the page. **No plan is granted
@@ -66,7 +66,7 @@ limits:
 ## Billing management
 
 `openBillingPortalAction` calls `polar.customerSessions.create({ external_customer_id })`, where the
-external id is the authenticated Supabase user id. The returned `customer_portal_url` is the Polar
+external id is the authenticated Formivo user id. The returned `customer_portal_url` is the Polar
 customer portal for that user only; another customer is never reachable.
 
 ## Availability

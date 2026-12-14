@@ -2,29 +2,28 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AudienceSecurity } from "@/components/marketing/audience-security";
+import { AiAgentSection } from "@/components/marketing/ai-agent-section";
 import { ClientAccessSection } from "@/components/marketing/client-access-section";
 import { CommunityFeedback } from "@/components/marketing/community-feedback";
 import { Faq, faqItems } from "@/components/marketing/faq";
 import { FinalCta } from "@/components/marketing/final-cta";
-import { AiAgentSection } from "@/components/marketing/ai-agent-section";
 import { HomeHero } from "@/components/marketing/home-hero";
-import { HowItWorks } from "@/components/marketing/how-it-works";
 import { IntegrationBand } from "@/components/marketing/integration-band";
 import { IntegrationLogos } from "@/components/marketing/integration-logos";
 import { PricingPreview } from "@/components/marketing/pricing-preview";
 import { ProblemSection } from "@/components/marketing/problem-section";
 import { Reveal } from "@/components/marketing/reveal";
-import { SecuritySection } from "@/components/marketing/security-section";
-import { SolutionSection } from "@/components/marketing/solution-section";
+import { ScrollStack } from "@/components/marketing/scroll-stack";
+import { WhyFormivo } from "@/components/marketing/why-formivo";
 import {
   JsonLd,
   faqPageSchema,
   organizationSchema,
   softwareApplicationSchema,
+  webPageSchema,
   websiteSchema,
 } from "@/components/marketing/structured-data";
-import { UseCasesSection } from "@/components/marketing/use-cases-section";
-import { WhyFormivo } from "@/components/marketing/why-formivo";
 import { Container } from "@/components/ui/container";
 import { SITE_SOCIAL_IMAGE, SITE_URL } from "@/lib/seo";
 
@@ -66,6 +65,7 @@ export const metadata: Metadata = {
     description,
     images: [SITE_SOCIAL_IMAGE],
   },
+
   robots: { index: true, follow: true },
 };
 
@@ -76,18 +76,33 @@ export default function HomePage() {
       <JsonLd data={websiteSchema()} />
       <JsonLd data={softwareApplicationSchema()} />
       <JsonLd data={faqPageSchema(faqItems)} />
+      <JsonLd
+        data={webPageSchema({
+          title,
+          description,
+          url: `${SITE_URL}/`,
+          imageUrl: SITE_SOCIAL_IMAGE.url,
+        })}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          ],
+        }}
+      />
 
       <HomeHero />
       <ProblemSection />
-      <SolutionSection />
+      <ScrollStack />
       <ClientAccessSection />
       <IntegrationLogos />
-      <HowItWorks />
       <IntegrationBand />
       <AiAgentSection />
-      <UseCasesSection />
       <WhyFormivo />
-      <SecuritySection />
+      <AudienceSecurity />
       <PricingPreview />
       <CommunityFeedback />
 

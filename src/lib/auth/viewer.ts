@@ -3,15 +3,13 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import type { User } from "@supabase/supabase-js";
 
-import { isAccountVerified } from "@/lib/auth/verification";
+import { auth } from "@/lib/auth/server";
 import { getWorkspaceEntitlements, type WorkspaceEntitlements } from "@/lib/billing/entitlements";
 import type { PlanDefinition, PlanKey } from "@/lib/billing/plans";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withoutContext, withTenant } from "@/lib/db/tenant";
 
-export type SessionUser = { id: string; email: string; displayName: string };
+export type SessionUser = { id: string; email: string; displayName: string; emailVerified: boolean };
 
 export type DeveloperContext = {
   kind: "developer";
@@ -43,186 +41,160 @@ export type ClientContext = {
   forms: ClientForm[];
 };
 
+type AuthSessionUser = {
+  id: string;
+  email: string;
+  name?: string | null;
+  emailVerified?: boolean;
+};
+
 /**
- * The authenticated Supabase user, or null. `getUser()` validates the JWT with
- * Supabase Auth. It is the only identity source the server trusts.
+ * The signed-in user, or null. `auth.getSession()` verifies the signed session
+ * cookie against the Managed Auth server. It is the only identity source the
+ * server trusts: never read the user id from a request body or a client cookie.
  */
-export const getSessionUser = cache(async (): Promise<User | null> => {
-  // Session lookup reads cookies and JWT timestamps, so the render must be dynamic.
-  // Declaring that up front keeps Cache Components from rejecting non-deterministic
-  // values (Date.now inside the auth client) during prerendering.
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  // The session read is request-scoped, so the render must be dynamic.
   await connection();
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user ?? null;
+
+  let sessionUser: AuthSessionUser | null = null;
+  try {
+    const { data } = await auth.getSession();
+    sessionUser = (data?.user as AuthSessionUser | undefined) ?? null;
+  } catch {
+    return null;
+  }
+  if (!sessionUser?.id) return null;
+
+  const email = sessionUser.email ?? "";
+  const displayName =
+    sessionUser.name?.trim() || email.split("@")[0] || "Developer";
+
+  // Verification is our own record, so it is read from the database, not trusted
+  // from a mutable client claim.
+  const verified = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ verified: boolean }>(
+      "select public.is_email_verified($1) as verified",
+      [sessionUser.id],
+    );
+    return rows[0]?.verified ?? false;
+  });
+
+  return { id: sessionUser.id, email, displayName, emailVerified: verified };
 });
 
-function toSessionUser(user: User): SessionUser {
-  const metadataName =
-    typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name : null;
-  return {
-    id: user.id,
-    email: user.email ?? "",
-    displayName: metadataName?.trim() || user.email?.split("@")[0] || "Developer",
-  };
-}
-
 /**
- * Idempotent account bootstrap: profile, developer role, workspace and free
- * subscription. Safe to call on every sign-in.
+ * Idempotent bootstrap: profile, role, workspace, owner membership and a free
+ * subscription. Runs entirely in the database, so a half-created account cannot
+ * happen. Safe on every sign-in.
  */
-export async function ensureDeveloperAccount(user: User): Promise<void> {
-  const admin = requireAdminClient();
-  const displayName =
-    typeof user.user_metadata?.display_name === "string"
-      ? user.user_metadata.display_name
-      : undefined;
-  const { error } = await admin.rpc("api_initialize_developer_account", {
-    p_user_id: user.id,
-    p_email: user.email ?? "",
-    p_display_name: displayName ?? undefined,
+export async function ensureDeveloperAccount(user: {
+  id: string;
+  email: string;
+  name?: string | null;
+}): Promise<void> {
+  await withTenant(user.id, async (client) => {
+    await client.query("select public.bootstrap_developer($1, $2, $3)", [
+      user.id,
+      user.email,
+      user.name ?? "",
+    ]);
   });
-  if (error) throw new Error(`Could not initialize the account: ${error.message}`);
+}
+
+export async function ensureClientAccount(user: {
+  id: string;
+  email: string;
+  name?: string | null;
+}): Promise<void> {
+  await withoutContext(async (client) => {
+    await client.query("select public.bootstrap_client($1, $2, $3)", [
+      user.id,
+      user.email,
+      user.name ?? "",
+    ]);
+  });
 }
 
 /**
- * Client accounts are deliberately different from developer accounts: a profile and a
- * `client` role only. No workspace, no subscription and no billing state. Access is
- * granted per form through an invitation, never through account creation.
+ * One entry point for every authentication path. Existing roles are preserved: a
+ * client is never upgraded into a developer, and a developer never loses their
+ * workspace. A brand-new account becomes a developer unless it arrived through a
+ * client invitation.
  */
-export async function ensureClientAccount(user: User): Promise<void> {
-  const admin = requireAdminClient();
-  const metadataName =
-    typeof user.user_metadata?.display_name === "string"
-      ? user.user_metadata.display_name.trim()
-      : "";
-  const displayName = metadataName || user.email?.split("@")[0] || "Client";
+export async function ensureAccountForSession(
+  user: { id: string; email: string; name?: string | null },
+  next = "",
+): Promise<void> {
+  const roles = await withTenant(user.id, async (client) => {
+    const { rows } = await client.query<{ role: string }>(
+      "select role from public.account_roles where user_id = $1",
+      [user.id],
+    );
+    return rows.map((row) => row.role);
+  });
 
-  const { error: profileError } = await admin
-    .from("profiles")
-    .upsert({ id: user.id, display_name: displayName }, { onConflict: "id" });
-  if (profileError) throw new Error(`Could not create the client profile: ${profileError.message}`);
-
-  const { data: existingRole, error: roleError } = await admin
-    .from("account_roles")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("role", "client")
-    .maybeSingle();
-  if (roleError) throw new Error(roleError.message);
-
-  if (!existingRole) {
-    const { error: insertError } = await admin
-      .from("account_roles")
-      .insert({ user_id: user.id, role: "client" });
-    if (insertError && insertError.code !== "23505") {
-      throw new Error(`Could not create the client role: ${insertError.message}`);
-    }
-  }
-}
-
-/**
- * One entry point for every authentication path (email confirmation, password sign-in,
- * magic-link callback). Existing roles are preserved: a client is never upgraded into a
- * developer, and a developer never loses their workspace. Brand-new accounts are made a
- * developer unless they arrived through a client invitation.
- */
-export async function ensureAccountForSession(user: User, next = ""): Promise<void> {
-  const admin = requireAdminClient();
-  const { data: roles, error: roleError } = await admin
-    .from("account_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (roleError) throw new Error(roleError.message);
-
-  const assigned = new Set((roles ?? []).map((row) => row.role));
-  if (assigned.has("developer")) {
+  if (roles.includes("developer")) {
     await ensureDeveloperAccount(user);
     return;
   }
-  if (assigned.has("client")) {
+  if (roles.includes("client")) {
     await ensureClientAccount(user);
     return;
   }
 
-  const { data: permissions, error: permissionError } = await admin
-    .from("form_client_permissions")
-    .select("id")
-    .eq("client_user_id", user.id)
-    .is("revoked_at", null)
-    .limit(1);
-  if (permissionError) throw new Error(permissionError.message);
-
   const invited =
-    Boolean(permissions && permissions.length > 0) ||
     next.startsWith("/invite/") ||
-    (Boolean(user.email) && (await hasPendingInvitation(user.email ?? "")));
+    (await withoutContext(async (client) => {
+      const { rows } = await client.query<{ invited: boolean }>(
+        "select public.has_pending_invitation($1) as invited",
+        [user.email],
+      );
+      return rows[0]?.invited ?? false;
+    }));
 
   if (invited) await ensureClientAccount(user);
   else await ensureDeveloperAccount(user);
-}
-
-async function hasPendingInvitation(email: string): Promise<boolean> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("client_invitations")
-    .select("id")
-    .eq("invited_email", email.toLowerCase())
-    .eq("status", "pending")
-    .gt("expires_at", new Date().toISOString())
-    .limit(1);
-  if (error) return false;
-  return Boolean(data && data.length > 0);
 }
 
 export const getDeveloperContext = cache(async (): Promise<DeveloperContext | null> => {
   const user = await getSessionUser();
   if (!user) return null;
 
-  const admin = requireAdminClient();
-  const sessionUser = toSessionUser(user);
+  const isDeveloper = await withTenant(user.id, async (client) => {
+    const { rows } = await client.query(
+      "select 1 from public.account_roles where user_id = $1 and role = 'developer'",
+      [user.id],
+    );
+    return rows.length > 0;
+  });
+  if (!isDeveloper) return null;
 
-  const { data: roleRows, error: roleError } = await admin
-    .from("account_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (roleError) throw new Error(roleError.message);
+  const workspace = await withTenant(user.id, async (client) => {
+    const { rows } = await client.query<{
+      id: string;
+      name: string;
+      slug: string | null;
+      tour_completed_at: string | null;
+      created_at: string;
+    }>(
+      "select id, name, slug, tour_completed_at, created_at from public.workspaces where owner_user_id = $1",
+      [user.id],
+    );
+    return rows[0] ?? null;
+  });
 
-  const roles = new Set((roleRows ?? []).map((row) => row.role));
-  if (!roles.has("developer")) return null;
-
-  const loadWorkspace = async () => {
-    const { data, error } = await admin
-      .from("workspaces")
-      .select("id, name, slug, tour_completed_at, created_at")
-      .eq("owner_user_id", user.id)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return data;
-  };
-
-  let workspace = await loadWorkspace();
   if (!workspace) {
-    // Self-heal accounts whose bootstrap step was interrupted.
-    await ensureDeveloperAccount(user);
-    workspace = await loadWorkspace();
+    // Self-heal an account whose bootstrap step was interrupted.
+    await ensureDeveloperAccount({ id: user.id, email: user.email, name: user.displayName });
+    return getDeveloperContext();
   }
-  if (!workspace) return null;
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
 
   const entitlements = await getWorkspaceEntitlements(workspace.id);
 
   return {
     kind: "developer",
-    user: { ...sessionUser, displayName: profile?.display_name || sessionUser.displayName },
+    user,
     workspace: {
       id: workspace.id,
       name: workspace.name,
@@ -240,87 +212,58 @@ export const getClientContext = cache(async (): Promise<ClientContext | null> =>
   const user = await getSessionUser();
   if (!user) return null;
 
-  const admin = requireAdminClient();
-  const { data: permissions, error } = await admin
-    .from("form_client_permissions")
-    .select("id, form_id, granted_at")
-    .eq("client_user_id", user.id)
-    .is("revoked_at", null)
-    .order("granted_at", { ascending: false });
-  if (error) throw new Error(error.message);
+  const rows = await withTenant(user.id, async (client) => {
+    const { rows } = await client.query<{
+      permission_id: string;
+      form_id: string;
+      name: string;
+      description: string | null;
+      status: string;
+      granted_at: string;
+      has_client_role: boolean;
+    }>(
+      `select p.id as permission_id, f.id as form_id, f.name, f.description, f.status,
+              p.granted_at,
+              exists (select 1 from public.account_roles r
+                       where r.user_id = $1 and r.role = 'client') as has_client_role
+         from public.form_client_permissions p
+         join public.forms f on f.id = p.form_id
+        where p.client_user_id = $1 and p.revoked_at is null
+        order by p.granted_at desc`,
+      [user.id],
+    );
+    return rows;
+  });
 
-  const { data: roleRows, error: roleError } = await admin
-    .from("account_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (roleError) throw new Error(roleError.message);
-  const hasClientRole = (roleRows ?? []).some((row) => row.role === "client");
-  if (!hasClientRole && permissions.length === 0) return null;
-
-  const formIds = permissions.map((permission) => permission.form_id);
-  const { data: forms, error: formsError } = await admin
-    .from("forms")
-    .select("id, name, description, status")
-    .in("id", formIds);
-  if (formsError) throw new Error(formsError.message);
-
-  const formById = new Map((forms ?? []).map((form) => [form.id, form]));
-  const sessionUser = toSessionUser(user);
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  // A signed-in client is a valid context even before they accept their first
-  // invitation; the portal then shows an explicit empty state.
-  if (!permissions || permissions.length === 0) {
-    return {
-      kind: "client",
-      user: { ...sessionUser, displayName: profile?.display_name || sessionUser.displayName },
-      forms: [],
-    };
-  }
+  const hasClientRole = rows.some((row) => row.has_client_role);
+  if (!hasClientRole && rows.length === 0) return null;
 
   return {
     kind: "client",
-    user: { ...sessionUser, displayName: profile?.display_name || sessionUser.displayName },
-    forms: permissions.flatMap((permission) => {
-      const form = formById.get(permission.form_id);
-      if (!form) return [];
-      return [
-        {
-          permissionId: permission.id,
-          formId: form.id,
-          name: form.name,
-          description: form.description,
-          status: form.status,
-          grantedAt: permission.granted_at,
-        },
-      ];
-    }),
+    user,
+    forms: rows.map((row) => ({
+      permissionId: row.permission_id,
+      formId: row.form_id,
+      name: row.name,
+      description: row.description,
+      status: row.status,
+      grantedAt: row.granted_at,
+    })),
   };
 });
 
-/**
- * An address counts as verified when Supabase confirmed it (every legacy account) or
- * when Formivo's own six-digit code was entered. An unverified session is treated as
- * signed out: it cannot create forms, read leads or reach any workspace surface.
- */
-export function isEmailVerified(user: User): boolean {
-  return isAccountVerified(user);
+export function isEmailVerified(user: SessionUser | null): boolean {
+  return Boolean(user?.emailVerified);
 }
 
-/** Redirects instead of throwing so protected pages never render without a session. */
 export async function requireDeveloper(): Promise<DeveloperContext> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (!isEmailVerified(user)) {
-    redirect(`/verify?email=${encodeURIComponent(user.email ?? "")}&next=/dashboard`);
+  if (!user.emailVerified) {
+    redirect(`/verify?email=${encodeURIComponent(user.email)}&next=/dashboard`);
   }
   const developer = await getDeveloperContext();
   if (!developer) {
-    // Clients must never bounce between the dashboard and the portal.
     const client = await getClientContext();
     redirect(client ? "/client" : "/login");
   }
@@ -330,8 +273,8 @@ export async function requireDeveloper(): Promise<DeveloperContext> {
 export async function requireClient(): Promise<ClientContext> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (!isEmailVerified(user)) {
-    redirect(`/verify?email=${encodeURIComponent(user.email ?? "")}&next=/client`);
+  if (!user.emailVerified) {
+    redirect(`/verify?email=${encodeURIComponent(user.email)}&next=/client`);
   }
   const client = await getClientContext();
   if (!client) {
@@ -344,10 +287,10 @@ export async function requireClient(): Promise<ClientContext> {
 export async function requireSessionUser(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (!isEmailVerified(user)) {
-    redirect(`/verify?email=${encodeURIComponent(user.email ?? "")}`);
+  if (!user.emailVerified) {
+    redirect(`/verify?email=${encodeURIComponent(user.email)}`);
   }
-  return toSessionUser(user);
+  return user;
 }
 
 /** A client may read only the forms explicitly shared with them. */

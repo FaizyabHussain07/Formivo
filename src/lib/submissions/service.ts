@@ -1,64 +1,63 @@
 import "server-only";
 
-import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { AppError, mapDatabaseError } from "@/lib/errors";
-import { isOriginAllowed, parseAllowedOrigins } from "@/lib/forms/service";
+import { withoutContext } from "@/lib/db/tenant";
+import { isOriginAllowed } from "@/lib/forms/origins";
+import { planFor } from "@/lib/billing/plans";
+import { enqueueSubmissionNotifications } from "@/lib/notifications/service";
 import { hashRequestBody } from "@/lib/security/tokens";
-import { requireAdminClient } from "@/lib/supabase/admin";
-import type { Json } from "@/lib/supabase/database.types";
 
 import { parseSubmissionPayload } from "./validation";
 
-type FormForSubmission = {
-  id: string;
+type IntakePolicy = {
+  form_id: string;
   workspace_id: string;
+  form_name: string;
   status: string;
-  settings: Json;
+  allowed_origins: string[];
+  notification_email: string | null;
+  plan_key: string;
+  plan_status: string;
+  period_start: string | null;
+  period_end: string | null;
 };
 
-async function loadForm(formId: string): Promise<FormForSubmission> {
-  const admin = requireAdminClient();
-  const { data, error } = await admin
-    .from("forms")
-    .select("id, workspace_id, status, settings")
-    .eq("id", formId)
-    .maybeSingle();
-  if (error) throw new AppError("INTERNAL_ERROR", error.message);
-  if (!data) throw new AppError("FORM_NOT_FOUND");
-  return data as FormForSubmission;
+const ENTITLED_STATUSES = new Set(["active", "on_trial", "past_due", "cancelled"]);
+
+/** The form's intake policy. Public data only: no submissions, no other forms. */
+export async function getFormIntakePolicy(formId: string): Promise<IntakePolicy | null> {
+  const policy = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ policy: IntakePolicy | null }>(
+      "select public.get_form_intake_policy($1) as policy",
+      [formId],
+    );
+    return rows[0]?.policy ?? null;
+  });
+  return policy;
 }
 
-export type FormOriginPolicy = {
-  allowedOrigins: string[];
-  status: string;
-};
+export type FormOriginPolicy = { allowedOrigins: string[]; status: string };
 
 /** Origin policy for CORS/preflight, without running the submission pipeline. */
 export async function getFormOriginPolicy(formId: string): Promise<FormOriginPolicy | null> {
-  try {
-    const form = await loadForm(formId);
-    return { allowedOrigins: parseAllowedOrigins(form.settings), status: form.status };
-  } catch (error) {
-    if (error instanceof AppError && error.code === "FORM_NOT_FOUND") return null;
-    throw error;
-  }
+  const policy = await getFormIntakePolicy(formId);
+  if (!policy) return null;
+  return { allowedOrigins: policy.allowed_origins ?? [], status: policy.status };
 }
 
 async function enforceRateLimit(bucket: string, limit: number, label: string): Promise<void> {
-  const admin = requireAdminClient();
   const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
-  const { error } = await admin.rpc("consume_rate_limit", {
-    p_bucket: bucket,
-    p_window_start: windowStart,
-    p_limit: limit,
-  });
-  if (error) {
-    if (error.message.includes("RATE_LIMITED")) {
+  try {
+    await withoutContext(async (client) => {
+      await client.query("select public.consume_rate_limit($1, $2, $3)", [bucket, windowStart, limit]);
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("RATE_LIMITED")) {
       // Operational signal only. No IPs, payloads or personal data.
       console.warn(`[formivo] rate limit reached (${label})`);
       throw new AppError("RATE_LIMITED");
     }
-    throw new AppError("INTERNAL_ERROR", error.message);
+    throw error;
   }
 }
 
@@ -69,48 +68,23 @@ async function claimIdempotency(
   key: string,
   requestHash: string,
 ): Promise<IdempotencyClaim> {
-  const admin = requireAdminClient();
   const normalizedKey = key.trim().slice(0, 255);
-
-  const { data: existing, error: lookupError } = await admin
-    .from("submission_idempotency")
-    .select("request_hash, submission_id")
-    .eq("form_id", formId)
-    .eq("idempotency_key", normalizedKey)
-    .maybeSingle();
-  if (lookupError) throw new AppError("INTERNAL_ERROR", lookupError.message);
-
-  if (existing) {
-    if (existing.request_hash !== requestHash) throw new AppError("IDEMPOTENCY_CONFLICT");
-    if (existing.submission_id) {
-      return { kind: "replay", submissionId: existing.submission_id };
-    }
-    throw new AppError("IDEMPOTENCY_CONFLICT", "A request with this key is still processing.");
-  }
-
-  const { error: claimError } = await admin.from("submission_idempotency").insert({
-    form_id: formId,
-    idempotency_key: normalizedKey,
-    request_hash: requestHash,
+  const result = await withoutContext(async (client) => {
+    const { rows } = await client.query<{ result: { status: string; submission_id?: string } }>(
+      "select public.claim_idempotency($1, $2, $3) as result",
+      [formId, normalizedKey, requestHash],
+    );
+    return rows[0]?.result;
   });
 
-  if (claimError) {
-    if (claimError.code === "23505") {
-      const { data: raced } = await admin
-        .from("submission_idempotency")
-        .select("request_hash, submission_id")
-        .eq("form_id", formId)
-        .eq("idempotency_key", normalizedKey)
-        .maybeSingle();
-      if (raced?.request_hash === requestHash && raced.submission_id) {
-        return { kind: "replay", submissionId: raced.submission_id };
-      }
-      throw new AppError("IDEMPOTENCY_CONFLICT");
-    }
-    throw new AppError("INTERNAL_ERROR", claimError.message);
+  if (result?.status === "replay" && result.submission_id) {
+    return { kind: "replay", submissionId: result.submission_id };
   }
-
-  return { kind: "claimed" };
+  if (result?.status === "claimed") return { kind: "claimed" };
+  throw new AppError(
+    "IDEMPOTENCY_CONFLICT",
+    "A request with this key is still processing or used a different body.",
+  );
 }
 
 type IngestInput = {
@@ -132,18 +106,16 @@ export type IngestResult = {
 
 /**
  * The single submission pipeline used by the public endpoint and the dashboard's
- * test action. The public endpoint requires only the form id: security comes from
- * form lifecycle checks, rate limits, quotas, payload validation and origin policy.
- *
- * There is deliberately no secret, key or token in this flow.
+ * test action. Security comes from the form lifecycle, origin policy, rate limits,
+ * the plan quota and the definer function. There is no secret or token in the flow.
  */
 export async function ingestSubmission(input: IngestInput): Promise<IngestResult> {
-  const form = await loadForm(input.formId);
-
-  if (form.status !== "active") throw new AppError("FORM_INACTIVE");
+  const policy = await getFormIntakePolicy(input.formId);
+  if (!policy) throw new AppError("FORM_NOT_FOUND");
+  if (policy.status !== "active") throw new AppError("FORM_INACTIVE");
 
   if (!input.internal) {
-    if (!isOriginAllowed(input.requestOrigin ?? null, parseAllowedOrigins(form.settings))) {
+    if (!isOriginAllowed(input.requestOrigin ?? null, policy.allowed_origins ?? [])) {
       throw new AppError(
         "FORBIDDEN",
         "This website is not allowed to submit to this form. Ask the form owner to allow its origin.",
@@ -151,78 +123,102 @@ export async function ingestSubmission(input: IngestInput): Promise<IngestResult
     }
 
     // Distributed fixed-window limits: per form, per IP, and per form+IP.
-    await enforceRateLimit(`submission:form:${form.id}`, 120, "form");
+    await enforceRateLimit(`submission:form:${policy.form_id}`, 120, "form");
     if (input.clientIp) {
       await enforceRateLimit(`submission:ip:${input.clientIp}`, 60, "ip");
-      await enforceRateLimit(`submission:form-ip:${form.id}:${input.clientIp}`, 30, "form-ip");
+      await enforceRateLimit(`submission:form-ip:${policy.form_id}:${input.clientIp}`, 30, "form-ip");
     }
   }
 
   const payload = parseSubmissionPayload(input.payload);
   const requestHash = hashRequestBody({ data: payload.data, metadata: payload.metadata });
 
-  const entitlements = await getWorkspaceEntitlements(form.workspace_id);
-  if (!entitlements.canAcceptSubmission) throw new AppError("QUOTA_EXCEEDED");
+  const entitled = ENTITLED_STATUSES.has(policy.plan_status ?? "active");
+  const plan = planFor(entitled ? policy.plan_key : "free");
+  const maxSubmissions = plan.monthlyLeads;
+
+  const window = {
+    start: policy.period_start ?? currentMonthStart(),
+    end: policy.period_end ?? currentMonthEnd(),
+  };
 
   const idempotencyKey = input.idempotencyKey?.trim();
   let claim: IdempotencyClaim | null = null;
   if (idempotencyKey) {
-    claim = await claimIdempotency(form.id, idempotencyKey, requestHash);
+    claim = await claimIdempotency(policy.form_id, idempotencyKey, requestHash);
     if (claim.kind === "replay") {
-      return {
-        submissionId: claim.submissionId,
-        replayed: true,
-        usageCount: entitlements.monthlyUsage,
-        usageLimit: entitlements.plan.monthlyLeads,
-      };
+      return { submissionId: claim.submissionId, replayed: true, usageCount: 0, usageLimit: maxSubmissions };
     }
   }
 
-  const admin = requireAdminClient();
-  // The same window entitlements were computed from: the provider billing cycle
-  // for paid workspaces, the calendar month for free ones.
-  const { data, error } = await admin.rpc("api_record_submission", {
-    p_form_id: form.id,
-    p_period_start: entitlements.usageWindowStart.toISOString(),
-    p_period_end: entitlements.usageWindowEnd.toISOString(),
-    p_max_submissions: entitlements.plan.monthlyLeads,
-    p_data: payload.data as Json,
-    p_source_origin: input.sourceOrigin ?? undefined,
-    p_metadata: payload.metadata as Json,
-  });
+  try {
+    const result = await withoutContext(async (client) => {
+      const { rows } = await client.query<{
+        result: { submission_id?: string; usage_count?: number; usage_limit?: number } | null;
+      }>("select public.record_submission($1, $2, $3, $4, $5, $6, $7, $8) as result", [
+        policy.form_id,
+        window.start,
+        window.end,
+        maxSubmissions,
+        JSON.stringify(payload.data),
+        input.sourceOrigin ?? null,
+        JSON.stringify(payload.metadata),
+        searchTextFor(payload.data),
+      ]);
+      return rows[0]?.result ?? null;
+    });
 
-  if (error) {
+    const submissionId = result?.submission_id;
+    if (!submissionId) throw new AppError("INTERNAL_ERROR");
+
     if (idempotencyKey) {
-      await admin
-        .from("submission_idempotency")
-        .delete()
-        .eq("form_id", form.id)
-        .eq("idempotency_key", idempotencyKey.trim().slice(0, 255))
-        .is("submission_id", null);
+      await withoutContext(async (client) => {
+        await client.query("select public.complete_idempotency($1, $2, $3)", [
+          policy.form_id,
+          idempotencyKey.trim().slice(0, 255),
+          submissionId,
+        ]);
+      });
     }
-    throw mapDatabaseError(error.message);
+
+    // Best effort, after the submission is committed. A notification failure must
+    // never turn a saved submission into an error for the client website.
+    await enqueueSubmissionNotifications(submissionId);
+
+    return {
+      submissionId,
+      replayed: false,
+      usageCount: result?.usage_count ?? 0,
+      usageLimit: result?.usage_limit ?? maxSubmissions,
+    };
+  } catch (error) {
+    if (idempotencyKey) {
+      await withoutContext(async (client) => {
+        await client.query("select public.release_idempotency($1, $2)", [
+          policy.form_id,
+          idempotencyKey.trim().slice(0, 255),
+        ]);
+      }).catch(() => undefined);
+    }
+    if (error instanceof AppError) throw error;
+    throw mapDatabaseError(error instanceof Error ? error.message : "INTERNAL_ERROR");
   }
+}
 
-  const result = data as {
-    submission_id?: string;
-    usage_count?: number;
-    usage_limit?: number;
-  } | null;
-  const submissionId = result?.submission_id;
-  if (!submissionId) throw new AppError("INTERNAL_ERROR");
+function currentMonthStart(now = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+}
 
-  if (idempotencyKey) {
-    await admin
-      .from("submission_idempotency")
-      .update({ submission_id: submissionId })
-      .eq("form_id", form.id)
-      .eq("idempotency_key", idempotencyKey.trim().slice(0, 255));
+function currentMonthEnd(now = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+}
+
+/** Lowercased values of the submitted fields, for trigram search. Never returned raw. */
+function searchTextFor(data: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const value of Object.values(data)) {
+    if (typeof value === "string") parts.push(value);
+    else if (typeof value === "number" || typeof value === "boolean") parts.push(String(value));
   }
-
-  return {
-    submissionId,
-    replayed: false,
-    usageCount: result?.usage_count ?? entitlements.monthlyUsage + 1,
-    usageLimit: result?.usage_limit ?? entitlements.plan.monthlyLeads,
-  };
+  return parts.join(" ").toLowerCase().slice(0, 4000);
 }
