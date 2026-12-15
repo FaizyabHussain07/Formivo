@@ -1,8 +1,8 @@
 import "server-only";
 
-import type { PoolClient } from "pg";
+import type { Client } from "pg";
 
-import { getPool } from "./pool";
+import { connectDatabase } from "./pool";
 
 /**
  * THE ONLY WAY to read or write tenant data.
@@ -19,9 +19,9 @@ import { getPool } from "./pool";
  */
 export async function withTenant<T>(
   userId: string,
-  fn: (client: PoolClient) => Promise<T>,
+  fn: (client: Client) => Promise<T>,
 ): Promise<T> {
-  const client = await getPool().connect();
+  const client = await connectDatabase();
   try {
     await client.query("begin");
     await client.query("select set_config('app.user_id', $1, true)", [userId]);
@@ -32,7 +32,7 @@ export async function withTenant<T>(
     await client.query("rollback").catch(() => undefined);
     throw error;
   } finally {
-    client.release();
+    await client.end().catch(() => undefined);
   }
 }
 
@@ -41,12 +41,12 @@ export async function withTenant<T>(
  * lookup and acceptance, billing webhooks. Only SECURITY DEFINER functions are
  * reachable this way; the app role has no table grants that work without context.
  */
-export async function withoutContext<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await getPool().connect();
+export async function withoutContext<T>(fn: (client: Client) => Promise<T>): Promise<T> {
+  const client = await connectDatabase();
   try {
     return await fn(client);
   } finally {
-    client.release();
+    await client.end().catch(() => undefined);
   }
 }
 

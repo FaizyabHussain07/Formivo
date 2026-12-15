@@ -1,3 +1,4 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -137,3 +138,9 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Gives `next dev` access to Cloudflare bindings when they are configured locally.
+// Build and typegen do not start a local Workers runtime.
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}

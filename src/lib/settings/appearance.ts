@@ -16,6 +16,6 @@ export function appearanceHref(workspaceId: string): string {
  * Server-only: intended for server components that need the appearance
  * without reading the client cache.
  */
-export function getAppearance(workspaceId: string): Appearance {
+export function getAppearance(_workspaceId: string): Appearance {
   return "default";
 }

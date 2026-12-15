@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type SessionData = {
   user: { id: string; displayName: string; email: string };
@@ -19,18 +19,17 @@ const SessionContext = createContext<SessionContextValue>({ data: undefined, sta
 
 export const SessionProvider = SessionContext.Provider;
 
+const DEMO_SESSION: SessionContextValue = {
+  data: {
+    user: { id: "u-demo", displayName: "Demo User", email: "demo@formivo.dev" },
+    unread: 0,
+    appearance: "light",
+  },
+  status: "success",
+};
+
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
-  const [value, setValue] = useState<SessionContextValue>({ data: undefined, status: "loading" });
-  const mounted = useRef(false);
-
-  useEffect(() => {
-    mounted.current = true;
-    setValue({ data: { user: { id: "u-demo", displayName: "Demo User", email: "demo@formivo.dev" }, unread: 0, appearance: "light" }, status: "success" });
-  }, []);
-
-  if (!mounted.current) {
-    return <SessionProvider value={value}>{children}</SessionProvider>;
-  }
+  const [value] = useState<SessionContextValue>(DEMO_SESSION);
 
   return <SessionProvider value={value}>{children}</SessionProvider>;
 }

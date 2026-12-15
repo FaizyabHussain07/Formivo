@@ -68,9 +68,13 @@ describe("migrations", () => {
     );
     // Tables the app role cannot reach at all (revoked in 005) need no policy.
     const revokedOnly = ["rate_limit_buckets", "submission_idempotency", "webhook_events"];
-    expect(insecure.map((r) => r.relname).filter((name) => !revokedOnly.includes(name))).toEqual(
-      [],
-    );
+    // Neon Realtime rejects tables with RLS; access goes through a server-sealed query.
+    const realtimeTables = ["live_activity"];
+    expect(
+      insecure
+        .map((r) => r.relname)
+        .filter((name) => !revokedOnly.includes(name) && !realtimeTables.includes(name)),
+    ).toEqual([]);
   });
 
   it("keeps one live permission per form and client while allowing many clients", async () => {
@@ -91,9 +95,7 @@ describe("migrations", () => {
 
     // No index may cap a form to a single active client: plans sell up to 50 viewers.
     expect(
-      indexes.find(
-        (i) => i.indexdef.includes("UNIQUE") && i.indexdef.includes("(form_id)"),
-      ),
+      indexes.find((i) => i.indexdef.includes("UNIQUE") && i.indexdef.includes("(form_id)")),
     ).toBeUndefined();
   });
 

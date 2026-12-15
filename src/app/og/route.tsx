@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { ImageResponse } from "next/og";
 
 /**
@@ -37,7 +38,22 @@ function sizeFor(title: string): number {
 }
 
 /** Inline the logo so the card never depends on a network fetch from the server. */
-async function logoDataUrl(): Promise<string | null> {
+async function logoDataUrl(request: Request): Promise<string | null> {
+  // Workers do not expose the repository filesystem. Read the static asset through
+  // the ASSETS binding when it exists, and fall back to disk for Node hosts.
+  try {
+    const { env } = getCloudflareContext();
+    const assets = (env as { ASSETS?: { fetch(input: Request | URL): Promise<Response> } }).ASSETS;
+    if (assets) {
+      const response = await assets.fetch(new URL("/formivo-logo.png", request.url));
+      if (response.ok) {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        return `data:image/png;base64,${bytes.toString("base64")}`;
+      }
+    }
+  } catch {
+    // Not running on Cloudflare (or no context): use the filesystem below.
+  }
   try {
     const file = await readFile(join(process.cwd(), "public", "formivo-logo.png"));
     return `data:image/png;base64,${file.toString("base64")}`;
@@ -48,7 +64,7 @@ async function logoDataUrl(): Promise<string | null> {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const logo = await logoDataUrl();
+  const logo = await logoDataUrl(request);
   const title =
     clean(url.searchParams.get("title"), MAX_TITLE) || "Forms to leads, without a backend";
   const subtitle =
@@ -76,6 +92,7 @@ export async function GET(request: Request) {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Satori ImageResponse cannot render next/image.
             <img
               alt="Formivo"
               src={logo}
@@ -92,7 +109,11 @@ export async function GET(request: Request) {
             />
           ) : null}
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "#ffffff" }}>formivo</span>
+            <span
+              style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "#ffffff" }}
+            >
+              formivo
+            </span>
             <span
               style={{
                 fontSize: 12,
@@ -174,10 +195,23 @@ export async function GET(request: Request) {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 12, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.08em" }}>Submissions</span>
+            <span
+              style={{
+                fontSize: 12,
+                color: "#64748b",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+              }}
+            >
+              Submissions
+            </span>
             <span style={{ fontSize: 12, color: "#2dd4bf" }}>+24%</span>
           </div>
-          <span style={{ fontSize: 36, fontWeight: 700, letterSpacing: "-0.03em", color: "#ffffff" }}>1,284</span>
+          <span
+            style={{ fontSize: 36, fontWeight: 700, letterSpacing: "-0.03em", color: "#ffffff" }}
+          >
+            1,284
+          </span>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 74 }}>
             {[38, 52, 44, 66, 58, 78, 70, 92, 84].map((height, index) => (
               <div
