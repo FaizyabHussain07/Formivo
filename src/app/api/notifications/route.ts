@@ -23,12 +23,22 @@ export async function GET() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
   }
 
-  const [items, unread] = await Promise.all([
-    listNotifications(userId),
-    unreadNotificationCount(userId),
-  ]);
+  try {
+    const [items, unread] = await Promise.all([
+      listNotifications(userId),
+      unreadNotificationCount(userId),
+    ]);
 
-  return NextResponse.json({ items, unread }, { headers: NO_STORE });
+    return NextResponse.json({ items, unread }, { headers: NO_STORE });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: "internal_error",
+        message: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+      },
+      { status: 500, headers: NO_STORE },
+    );
+  }
 }
 
 /** Marks one notification or all of them as read. The id must belong to the caller. */
@@ -43,14 +53,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_request" }, { status: 422, headers: NO_STORE });
   }
 
-  if (parsed.data.action === "read") {
-    await markNotificationRead(userId, parsed.data.id);
-  } else {
-    await markAllNotificationsRead(userId);
-  }
+  try {
+    if (parsed.data.action === "read") {
+      await markNotificationRead(userId, parsed.data.id);
+    } else {
+      await markAllNotificationsRead(userId);
+    }
 
-  return NextResponse.json(
-    { ok: true, unread: await unreadNotificationCount(userId) },
-    { headers: NO_STORE },
-  );
+    return NextResponse.json(
+      { ok: true, unread: await unreadNotificationCount(userId) },
+      { headers: NO_STORE },
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: "internal_error",
+        message: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+      },
+      { status: 500, headers: NO_STORE },
+    );
+  }
 }

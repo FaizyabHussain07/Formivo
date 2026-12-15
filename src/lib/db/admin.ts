@@ -2,6 +2,8 @@ import "server-only";
 
 import { Client } from "pg";
 
+import { DATABASE_CONNECTION_ERROR } from "./pool";
+
 /**
  * Owner connection for the internal admin dashboard only.
  *
@@ -26,12 +28,23 @@ export async function adminQuery<T extends object>(
   const client = new Client({
     connectionString,
     connectionTimeoutMillis: 10_000,
+    query_timeout: 15_000,
+    statement_timeout: 15_000,
     application_name: "formivo-admin",
   });
   client.on("error", (error) => {
     console.error("[formivo] admin database client error", error.message);
   });
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    console.error(
+      "[formivo] admin database connect failed",
+      error instanceof Error ? error.message : error,
+    );
+    await client.end().catch(() => undefined);
+    throw new Error(DATABASE_CONNECTION_ERROR, { cause: error });
+  }
   try {
     const result = await client.query<T>(sql, params as never[]);
     return result.rows;

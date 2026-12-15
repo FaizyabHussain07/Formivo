@@ -23,6 +23,9 @@ function databaseUrl(): string {
   return connectionString;
 }
 
+export const DATABASE_CONNECTION_ERROR =
+  "The database connection failed or timed out. Please try again shortly.";
+
 export function isDatabaseConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL_POOLED);
 }
@@ -32,11 +35,22 @@ export async function connectDatabase(): Promise<Client> {
   const client = new Client({
     connectionString: databaseUrl(),
     connectionTimeoutMillis: 10_000,
+    query_timeout: 15_000,
+    statement_timeout: 15_000,
     application_name: "formivo",
   });
   client.on("error", (error) => {
     console.error("[formivo] database client error", error.message);
   });
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    console.error(
+      "[formivo] database connect failed",
+      error instanceof Error ? error.message : error,
+    );
+    await client.end().catch(() => undefined);
+    throw new Error(DATABASE_CONNECTION_ERROR, { cause: error });
+  }
   return client;
 }

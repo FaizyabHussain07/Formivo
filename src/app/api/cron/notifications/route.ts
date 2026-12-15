@@ -22,8 +22,18 @@ async function run(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const result = await processEmailJobs(20);
-  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+  try {
+    const result = await processEmailJobs(20);
+    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: "internal_error",
+        message: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+      },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }
 
 export async function GET(request: Request) {

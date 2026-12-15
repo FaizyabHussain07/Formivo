@@ -29,6 +29,9 @@ export function apiError(error: AppError) {
 
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
+  if (error instanceof Error && error.message.startsWith("The database connection failed")) {
+    return new AppError("INTERNAL_ERROR", error.message);
+  }
   return new AppError("INTERNAL_ERROR");
 }
 

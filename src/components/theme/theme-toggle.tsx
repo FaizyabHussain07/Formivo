@@ -29,7 +29,7 @@ export function applyTheme(theme: Theme) {
 }
 
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
+  return useSyncExternalStore(subscribe, currentTheme, () => "dark" as Theme);
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
