@@ -8,7 +8,6 @@ import { clientNav, clientNavGroups } from "@/config/navigation";
 import { getClientContext } from "@/lib/auth/viewer";
 
 export const metadata = { robots: { index: false } };
-export const instant = false;
 
 async function ClientIdentity() {
   const client = await getClientContext();

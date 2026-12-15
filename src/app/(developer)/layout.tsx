@@ -10,7 +10,6 @@ import { developerNav, developerNavGroups } from "@/config/navigation";
 import { getDeveloperContext } from "@/lib/auth/viewer";
 
 export const metadata = { robots: { index: false } };
-export const instant = false;
 
 async function DeveloperIdentity() {
   const developer = await getDeveloperContext();

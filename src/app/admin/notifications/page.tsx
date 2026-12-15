@@ -10,7 +10,6 @@ import { adminQuery } from "@/lib/db/admin";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Admin notifications", robots: { index: false } };
-export const instant = false;
 
 type EmailLogRow = {
   id: string;

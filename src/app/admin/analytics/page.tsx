@@ -12,7 +12,6 @@ import {
 import { formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Admin analytics", robots: { index: false } };
-export const instant = false;
 
 const MAX_HISTORY_DAYS = 30;
 

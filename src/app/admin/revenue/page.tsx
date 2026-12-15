@@ -8,7 +8,6 @@ import { requireAdminSession } from "@/lib/admin/auth";
 import { getPlatformStats } from "@/lib/admin/metrics";
 
 export const metadata = { title: "Admin revenue", robots: { index: false } };
-export const instant = false;
 
 export default async function Page() {
   const session = await requireAdminSession();

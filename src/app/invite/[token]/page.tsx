@@ -13,7 +13,6 @@ import { formatDate } from "@/lib/format";
 import { findInvitationByToken } from "@/lib/invitations/service";
 
 export const metadata: Metadata = { title: "Invitation", robots: { index: false } };
-export const instant = false;
 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

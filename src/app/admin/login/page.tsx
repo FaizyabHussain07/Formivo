@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 };
 
 // The dashboard reads the session and live database counts, so it blocks on the server.
-export const instant = false;
 
 export default async function Page() {
   const session = await getAdminSession();

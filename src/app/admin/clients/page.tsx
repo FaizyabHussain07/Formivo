@@ -6,7 +6,6 @@ import { getPlatformStats, listClientAccess } from "@/lib/admin/metrics";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Admin client access", robots: { index: false } };
-export const instant = false;
 
 export default async function Page() {
   const session = await requireAdminSession();

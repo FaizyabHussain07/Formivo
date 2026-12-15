@@ -1,5 +1,4 @@
 import { ArrowUpRight, Bot } from "lucide-react";
-import { cacheLife } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -129,14 +128,8 @@ const llmLines = [
   "201 Created · reading needs auth",
 ];
 
-/**
- * The current year is a cached value rather than a synchronous read during
- * prerendering, which Cache Components rejects. It refreshes on the cache
- * lifetime, so the footer never needs a hand-maintained copyright year.
- */
+/** The footer never needs a hand-maintained copyright year. */
 async function copyrightYear() {
-  "use cache";
-  cacheLife("days");
   return new Date().getFullYear();
 }
 

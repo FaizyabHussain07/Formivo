@@ -94,8 +94,9 @@ const PRIVATE_PREFIXES = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components and Partial Prefetching are not fully supported on
+  // Cloudflare Workers yet. OpenNext warns about them, and the Worker hangs on
+  // page requests (Cloudflare error 1101). Keep them off until support lands.
   turbopack: {
     rules: {
       "*.css": {

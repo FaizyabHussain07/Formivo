@@ -7,7 +7,6 @@ import { formatDateTime } from "@/lib/format";
 export const metadata = { title: "Admin audit log" };
 
 // The dashboard reads the session and live database counts, so it blocks on the server.
-export const instant = false;
 
 export default async function Page() {
   const session = await requireAdminSession();
