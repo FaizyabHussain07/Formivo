@@ -73,12 +73,18 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
 
   const { data, error } = await auth.signUp.email({ email, password, name: displayName });
   if (error) {
-    return { error: friendlyAuthError(error.message ?? "The account could not be created."), values: { email, displayName } };
+    return {
+      error: friendlyAuthError(error.message ?? "The account could not be created."),
+      values: { email, displayName },
+    };
   }
 
   const user = data?.user;
   if (!user) {
-    return { error: "The account could not be created. Try again.", values: { email, displayName } };
+    return {
+      error: "The account could not be created. Try again.",
+      values: { email, displayName },
+    };
   }
 
   try {
@@ -107,7 +113,10 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
 
   const { data, error } = await auth.signIn.email({ email, password });
   if (error || !data?.user) {
-    return { error: friendlyAuthError(error?.message ?? "invalid email or password"), values: { email } };
+    return {
+      error: friendlyAuthError(error?.message ?? "invalid email or password"),
+      values: { email },
+    };
   }
 
   const user = data.user;
@@ -177,7 +186,8 @@ export async function updatePasswordAction(
   }
 
   const { error } = await auth.resetPassword({ newPassword: password });
-  if (error) return { error: friendlyAuthError(error.message ?? "The password could not be changed.") };
+  if (error)
+    return { error: friendlyAuthError(error.message ?? "The password could not be changed.") };
 
   redirect("/dashboard");
 }

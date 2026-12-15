@@ -111,8 +111,7 @@ export async function issueVerificationCode(user: {
 }
 
 export type VerifyResult =
-  | { ok: true }
-  | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
+  { ok: true } | { ok: false; reason: "no_code" | "expired" | "attempts" | "mismatch" };
 
 /** Checks a submitted code against the stored hash and marks the address verified. */
 export async function verifyEmailCode(userId: string, code: string): Promise<VerifyResult> {

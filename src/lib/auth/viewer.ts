@@ -9,7 +9,12 @@ import { getWorkspaceEntitlements, type WorkspaceEntitlements } from "@/lib/bill
 import type { PlanDefinition, PlanKey } from "@/lib/billing/plans";
 import { withoutContext, withTenant } from "@/lib/db/tenant";
 
-export type SessionUser = { id: string; email: string; displayName: string; emailVerified: boolean };
+export type SessionUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  emailVerified: boolean;
+};
 
 export type DeveloperContext = {
   kind: "developer";
@@ -67,8 +72,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!sessionUser?.id) return null;
 
   const email = sessionUser.email ?? "";
-  const displayName =
-    sessionUser.name?.trim() || email.split("@")[0] || "Developer";
+  const displayName = sessionUser.name?.trim() || email.split("@")[0] || "Developer";
 
   // Verification is our own record, so it is read from the database, not trusted
   // from a mutable client claim.

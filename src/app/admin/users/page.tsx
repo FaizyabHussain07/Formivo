@@ -32,25 +32,25 @@ export default async function Page() {
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border bg-surface p-4">
               <p className="text-[12px] leading-4 font-medium text-foreground-muted">Accounts</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+              <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                 {stats.profiles.toLocaleString("en-US")}
               </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4">
               <p className="text-[12px] leading-4 font-medium text-foreground-muted">Developers</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+              <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                 {stats.developers.toLocaleString("en-US")}
               </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4">
               <p className="text-[12px] leading-4 font-medium text-foreground-muted">Clients</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+              <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                 {stats.clients.toLocaleString("en-US")}
               </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4">
               <p className="text-[12px] leading-4 font-medium text-foreground-muted">Workspaces</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+              <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                 {stats.workspaces.toLocaleString("en-US")}
               </p>
             </div>
@@ -60,7 +60,9 @@ export default async function Page() {
         <section className="rounded-xl border border-border bg-surface">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
             <h2 className="text-sm font-semibold text-foreground">All accounts</h2>
-            <a href="/admin" className="text-xs font-medium text-accent hover:underline">Overview</a>
+            <a href="/admin" className="text-xs font-medium text-accent hover:underline">
+              Overview
+            </a>
           </div>
 
           {users.length === 0 ? (
@@ -90,10 +92,10 @@ export default async function Page() {
                 <tbody className="divide-y divide-border text-foreground-secondary">
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td className="px-5 py-2.5 font-medium text-foreground">{user.displayName}</td>
-                      <td className="px-5 py-2.5 capitalize">
-                        {user.roles.join(", ") || "none"}
+                      <td className="px-5 py-2.5 font-medium text-foreground">
+                        {user.displayName}
                       </td>
+                      <td className="px-5 py-2.5 capitalize">{user.roles.join(", ") || "none"}</td>
                       <td className="px-5 py-2.5 capitalize">{user.plan}</td>
                       <td className="px-5 py-2.5 font-mono text-xs">{user.formCount}</td>
                       <td className="px-5 py-2.5 text-xs">

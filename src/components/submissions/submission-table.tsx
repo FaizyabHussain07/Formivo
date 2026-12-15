@@ -28,7 +28,9 @@ export function SubmissionTable({
       <TableHead>
         <TableRow>
           <TableHeaderCell>Contact</TableHeaderCell>
-          {showForm ? <TableHeaderCell className="hidden sm:table-cell">Form</TableHeaderCell> : null}
+          {showForm ? (
+            <TableHeaderCell className="hidden sm:table-cell">Form</TableHeaderCell>
+          ) : null}
           <TableHeaderCell className="hidden md:table-cell">Preview</TableHeaderCell>
           <TableHeaderCell>Status</TableHeaderCell>
           <TableHeaderCell className="text-right">Received</TableHeaderCell>

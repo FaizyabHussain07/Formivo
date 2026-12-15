@@ -378,16 +378,16 @@ Every value is validated with Zod at startup. Missing optional providers degrade
 
 ### Core
 
-| Variable                                                                                 | Purpose                                        |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`                                                                    | Public origin for endpoints, emails and canons |
-| `NEXT_PUBLIC_ENVIRONMENT`                                                                | `development`, `preview` or `production`       |
-| `DATABASE_URL_POOLED`, `DATABASE_URL`, `MIGRATION_DATABASE_URL`                          | App, direct and migration database connections |
-| `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`                                                  | App role and worker role passwords             |
-| `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`                                          | Managed Auth endpoint and session cookie key   |
-| `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BRANCH_ID`                                      | Project key for account deletion               |
-| `INVITATION_TOKEN_PEPPER`                                                                | HMAC pepper for invitation tokens              |
-| `CRON_SECRET`                                                                            | Shared secret for scheduled jobs               |
+| Variable                                                        | Purpose                                        |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`                                           | Public origin for endpoints, emails and canons |
+| `NEXT_PUBLIC_ENVIRONMENT`                                       | `development`, `preview` or `production`       |
+| `DATABASE_URL_POOLED`, `DATABASE_URL`, `MIGRATION_DATABASE_URL` | App, direct and migration database connections |
+| `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`                         | App role and worker role passwords             |
+| `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`                 | Managed Auth endpoint and session cookie key   |
+| `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BRANCH_ID`             | Project key for account deletion               |
+| `INVITATION_TOKEN_PEPPER`                                       | HMAC pepper for invitation tokens              |
+| `CRON_SECRET`                                                   | Shared secret for scheduled jobs               |
 
 ### Email and billing
 
@@ -426,7 +426,8 @@ The site is built so that both search engines and answer engines can read it wit
   and the specified description:
 
   `Connect HTML, React and Next.js forms to Formivo. Collect submissions, manage leads and give
-  clients their own private portal. Start free.`
+clients their own private portal. Start free.`
+
 - The homepage and brand-level shares use a static product card
   (`public/og-product.jpg`, 1200×630). Content pages use the dynamic `/og` route with a
   page-specific title, subtitle and kind.
@@ -455,18 +456,18 @@ Debugger. Caches can take time to refresh even after the tags are correct.
 
 ## Scripts
 
-| Command             | Description                                              |
-| ------------------- | -------------------------------------------------------- |
-| `npm run dev`       | Development server                                       |
-| `npm run build`     | Production build                                         |
-| `npm run start`     | Serve the production build                               |
-| `npm run lint`      | ESLint with zero warnings allowed                        |
-| `npm run format`    | Prettier write (`format:check` to verify)                |
-| `npm run typecheck` | Generate route types, then `tsc --noEmit`                |
-| `npm run test`      | Vitest unit, component, API-shape and database/RLS tests |
-| `npm run test:e2e`  | Playwright specs against a production build              |
-| `npm run check`     | Lint, format, types, tests and production build          |
-| `npm run generate:og` | Regenerate `public/og-product.jpg` from the logo      |
+| Command               | Description                                              |
+| --------------------- | -------------------------------------------------------- |
+| `npm run dev`         | Development server                                       |
+| `npm run build`       | Production build                                         |
+| `npm run start`       | Serve the production build                               |
+| `npm run lint`        | ESLint with zero warnings allowed                        |
+| `npm run format`      | Prettier write (`format:check` to verify)                |
+| `npm run typecheck`   | Generate route types, then `tsc --noEmit`                |
+| `npm run test`        | Vitest unit, component, API-shape and database/RLS tests |
+| `npm run test:e2e`    | Playwright specs against a production build              |
+| `npm run check`       | Lint, format, types, tests and production build          |
+| `npm run generate:og` | Regenerate `public/og-product.jpg` from the logo         |
 
 ---
 

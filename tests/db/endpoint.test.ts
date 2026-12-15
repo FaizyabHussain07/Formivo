@@ -211,9 +211,7 @@ describe("public intake", () => {
     // No tenant context means no row passes a WITH CHECK policy.
     await expectErrorCode(
       asAnonymous(db, () =>
-        db.query(`insert into public.forms (workspace_id, name) values ($1, 'x')`, [
-          workspaceId,
-        ]),
+        db.query(`insert into public.forms (workspace_id, name) values ($1, 'x')`, [workspaceId]),
       ),
       "row-level security",
     );

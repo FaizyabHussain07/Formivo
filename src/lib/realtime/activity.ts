@@ -68,11 +68,15 @@ export async function loadActivity(
   return { rows };
 }
 
-export async function addActivity(userId: string, workspaceId: string, body: string): Promise<void> {
+export async function addActivity(
+  userId: string,
+  workspaceId: string,
+  body: string,
+): Promise<void> {
   await withTenant(userId, async (client) => {
-    await client.query(
-      "insert into public.live_activity (workspace_id, body) values ($1, $2)",
-      [workspaceId, body],
-    );
+    await client.query("insert into public.live_activity (workspace_id, body) values ($1, $2)", [
+      workspaceId,
+      body,
+    ]);
   });
 }

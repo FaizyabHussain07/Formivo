@@ -49,7 +49,7 @@ export function AccountMenu({
       open={open}
       onOpenChange={setOpen}
     >
-      <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-pop">
+      <div className="shadow-pop overflow-hidden rounded-xl border border-border bg-surface">
         <div className="flex items-center gap-3 border-b border-border px-3 py-3">
           <Avatar name={name} email={email} size={36} />
           <div className="min-w-0">

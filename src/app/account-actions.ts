@@ -172,8 +172,7 @@ export async function deleteAccountAction(
     });
   } catch {
     return {
-      error:
-        "Your Formivo data was deleted. The sign-in record will be removed by the retry job.",
+      error: "Your Formivo data was deleted. The sign-in record will be removed by the retry job.",
     };
   }
 

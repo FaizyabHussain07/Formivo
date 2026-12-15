@@ -73,7 +73,8 @@ export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
   }
 
   const data = await withTenant(userId, async (client) => {
-    if (formIds.length === 0) return { rows: [] as ExportRow[], forms: [] as { id: string; name: string }[] };
+    if (formIds.length === 0)
+      return { rows: [] as ExportRow[], forms: [] as { id: string; name: string }[] };
 
     const { rows } = await client.query<ExportRow>(
       `select id, form_id, data, metadata, status, source_origin, created_at
@@ -143,7 +144,9 @@ export async function buildSubmissionsCsv(scope: ExportScope): Promise<{
   for (const row of records) {
     const rowData = asRecord(row.data);
     const metadata = asRecord(row.metadata);
-    const byColumn = new Map(Object.entries(rowData).map(([key, value]) => [columnKey(key), value]));
+    const byColumn = new Map(
+      Object.entries(rowData).map(([key, value]) => [columnKey(key), value]),
+    );
     lines.push(
       [
         row.id,

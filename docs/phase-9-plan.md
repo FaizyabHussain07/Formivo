@@ -5,28 +5,28 @@ marketing email was sent, and Google sign-in is still off.
 
 ## Where the app runs
 
-| Item | Value |
-| --- | --- |
-| Neon project in use | `formivo` — `dry-unit-89308615` |
-| Branches | `dev` (`br-blue-river-bi7pod5w`), `main` (`br-ancient-mud-bi41iro7`) |
-| Region | `aws-ap-southeast-1` |
-| Mistaken project | `formivo-spike` — `rough-poetry-45766077`. Created for the Phase 0 spike. Delete it in the Neon dashboard. The `spike/` folder is already deleted. |
+| Item                | Value                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neon project in use | `formivo` — `dry-unit-89308615`                                                                                                                    |
+| Branches            | `dev` (`br-blue-river-bi7pod5w`), `main` (`br-ancient-mud-bi41iro7`)                                                                               |
+| Region              | `aws-ap-southeast-1`                                                                                                                               |
+| Mistaken project    | `formivo-spike` — `rough-poetry-45766077`. Created for the Phase 0 spike. Delete it in the Neon dashboard. The `spike/` folder is already deleted. |
 
 ## 9A. Schema
 
 New migration `011_notifications.sql`:
 
-| Table | Purpose | RLS |
-| --- | --- | --- |
-| `notification_preferences` | Per user: email on/off, per-form email on/off, push on/off, marketing on/off | own row only |
-| `notifications` | In-app notices: submission, billing, invitation | own rows only |
-| `push_subscriptions` | Endpoint, keys, user agent, created/last-seen | own rows only |
-| `email_preferences` | Marketing consent, unsubscribe token hash, consent date and source | own row only |
-| `email_suppressions` | Bounced, complained, unsubscribed addresses | no policies: owner connection |
-| `email_campaigns` | Campaign definition, subject, template, audience rule, status | admin only |
-| `email_campaign_sends` | One row per recipient and campaign | admin only |
-| `email_automation_enrollments` | User, sequence key, step, due time, status, stop reason | owner read only |
-| `scheduled_jobs` | Durable job queue: kind, payload, run_at, attempts, locked_until | no policies: owner connection |
+| Table                          | Purpose                                                                      | RLS                           |
+| ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------- |
+| `notification_preferences`     | Per user: email on/off, per-form email on/off, push on/off, marketing on/off | own row only                  |
+| `notifications`                | In-app notices: submission, billing, invitation                              | own rows only                 |
+| `push_subscriptions`           | Endpoint, keys, user agent, created/last-seen                                | own rows only                 |
+| `email_preferences`            | Marketing consent, unsubscribe token hash, consent date and source           | own row only                  |
+| `email_suppressions`           | Bounced, complained, unsubscribed addresses                                  | no policies: owner connection |
+| `email_campaigns`              | Campaign definition, subject, template, audience rule, status                | admin only                    |
+| `email_campaign_sends`         | One row per recipient and campaign                                           | admin only                    |
+| `email_automation_enrollments` | User, sequence key, step, due time, status, stop reason                      | owner read only               |
+| `scheduled_jobs`               | Durable job queue: kind, payload, run_at, attempts, locked_until             | no policies: owner connection |
 
 Rules:
 

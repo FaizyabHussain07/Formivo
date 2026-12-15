@@ -26,7 +26,7 @@ function Toggle({
         type="checkbox"
         name={name}
         defaultChecked={defaultChecked}
-        className="mt-0.5 size-4 shrink-0 rounded border-border-strong accent-brand"
+        className="accent-brand mt-0.5 size-4 shrink-0 rounded border-border-strong"
       />
       <span className="flex flex-col gap-1">
         <span className="text-sm font-medium text-foreground">{label}</span>
@@ -78,7 +78,7 @@ export function NotificationPreferencesForm({
                 type="checkbox"
                 name={`form:${form.formId}`}
                 defaultChecked={form.emailEnabled}
-                className="size-4 shrink-0 rounded border-border-strong accent-brand"
+                className="accent-brand size-4 shrink-0 rounded border-border-strong"
               />
               <span className="text-foreground">{form.formName}</span>
             </label>

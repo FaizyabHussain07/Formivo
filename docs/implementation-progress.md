@@ -5,30 +5,32 @@ Updated: 11 December 2026.
 Rule: a phase is complete only when its checks ran and passed. Nothing is marked
 complete on the strength of code that was written but not run.
 
-| Phase | State | Notes |
-| --- | --- | --- |
-| 0. Spike | **done** | 25 of 25 checks pass on a free Neon branch |
-| 1. Infrastructure and database | not started | needs your go-ahead |
-| 2. Authentication | not started | |
-| 3. Product | not started | |
-| 4. Email | not started | |
-| 5. Billing | not started | waits on the Polar account choice |
-| 6. Analytics | not started | |
-| 7. UI/UX | not started | |
-| 8. Security and QA | not started | |
-| 9. Deployment | not started | |
+| Phase                          | State       | Notes                                      |
+| ------------------------------ | ----------- | ------------------------------------------ |
+| 0. Spike                       | **done**    | 25 of 25 checks pass on a free Neon branch |
+| 1. Infrastructure and database | not started | needs your go-ahead                        |
+| 2. Authentication              | not started |                                            |
+| 3. Product                     | not started |                                            |
+| 4. Email                       | not started |                                            |
+| 5. Billing                     | not started | waits on the Polar account choice          |
+| 6. Analytics                   | not started |                                            |
+| 7. UI/UX                       | not started |                                            |
+| 8. Security and QA             | not started |                                            |
+| 9. Deployment                  | not started |                                            |
 
 ---
 
 ## Phase 0 — spike, done
 
 **Deliverables.**
+
 - `docs/formivo-spike-results.md` — every check, with the evidence it produced.
 - The `spike/` harness and the `formivo-spike` project were only for this phase.
   The folder was deleted on 11 December 2026. The project is left for the owner
   to delete in the Neon dashboard.
 
 **What was proven, not assumed.**
+
 - `neon_auth.user.id` is `uuid`; the real table is `user`, not `users_sync`.
 - Register, sign in, session, sign out, change password work over HTTP.
 - Reset request and verification code request are accepted.
@@ -42,6 +44,7 @@ complete on the strength of code that was written but not run.
 - Public intake and the plan cap work through `record_submission` only.
 
 **Not proven, carried into Phase 2.**
+
 - Real email delivery and the branded template.
 - A completed password reset.
 - Google consent and account linking, both directions.
@@ -49,6 +52,7 @@ complete on the strength of code that was written but not run.
 - Preview branch isolation and the `__Secure-` cookie on localhost.
 
 **Rules learned the hard way.**
+
 - Every auth request needs an `Origin` header.
 - `POST /sign-out` needs `{}` as its body.
 - Add a trusted domain before testing Google.
@@ -77,6 +81,7 @@ No app code is written until Phase 1 verifies.
 The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 
 **What changed in this phase**
+
 - `src/lib/invitations/service.ts` was the last Supabase file. It now uses
   `withTenant` and the database functions. All Supabase packages, the `supabase/`
   folder and the old auth callback are gone.
@@ -92,6 +97,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   the Neon schema.
 
 **Checks that passed**
+
 - `npx tsc --noEmit`: no errors.
 - `npm run lint`: no errors, no warnings.
 - `npm run build`: compiled and built.
@@ -100,6 +106,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   `main` of project `formivo` (`dry-unit-89308615`).
 
 **Manual smoke test on `next start`, 127.0.0.1:3101, dev branch**
+
 - Sign up over `/api/auth/sign-up/email` returns a user and a session cookie.
 - `bootstrap_developer` creates the profile, role, workspace, membership and free
   subscription. `/dashboard` shows the workspace name.
@@ -116,6 +123,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   open the mail in this environment.
 
 **Not verified**
+
 - Real email delivery to a public mailbox. Resend sandbox rules apply.
 - Google sign-in. It stays deferred (ADR-06).
 - Polar checkout and webhook against a real subscription. No paid resource was
@@ -124,6 +132,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 - Production deploy, DNS and Vercel. None was changed.
 
 **Text cleanup after the migration**
+
 - `.env.example`, `README.md`, `docs/configuration.md`, `docs/database.md` and
   `docs/payments.md` now describe Neon only. The old Supabase setup steps are gone.
 - User-facing text no longer names Supabase: privacy, security, about,
@@ -132,6 +141,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   `product-documentations/` are old records. They still mention Supabase on purpose.
 
 **Billing check (2026-12-11)**
+
 - The six product ids in `.env.local` match the live Polar organization
   (`8408dcfa…`): Lite $9/mo, Pro $19/mo, Agency $49/mo and $90/$190/$490 per year.
 - A signed test webhook ran against a local server and the `dev` database:
@@ -161,12 +171,13 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   browser subscribes with `@neon/realtime-react`, and a form adds a note through a
   server action.
 - Proven: a Node subscriber on `dev` received the inserted row (`rows: 5, newest:
-  live proof …`). Test rows were deleted afterwards. The page itself was not opened
+live proof …`). Test rows were deleted afterwards. The page itself was not opened
   in a browser.
 
 ## Phase 9B: Google sign-in, built, consent screen not tested (2026-12-11)
 
 **Configuration checked through the Neon API**
+
 - `main`: Google provider type `standard` with your own client id, trusted domain
   `https://formivo.faizyab.me`, Resend SMTP with sender `team@formivo.faizyab.me`.
 - `dev`: Google provider type `shared` (Neon development client), trusted domains
@@ -177,6 +188,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
   redirect URI is the one step you must confirm. See `docs/google-auth.md`.
 
 **Built**
+
 - `src/app/auth/google/route.ts`: reads the session, marks a provider-verified email
   with `public.mark_email_verified`, bootstraps the account, redirects by role.
 - `db/migrations/012_provider_verified.sql`: that function. Applied to `dev` and
@@ -185,12 +197,14 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 - The button posts to our own `/api/auth/sign-in/social`; no secret is in the app.
 
 **Tested**
+
 - The proxy returned the Managed Auth URL on port 3105 with origin
   `http://127.0.0.1:3100` (200).
 - `/auth/google` without a session redirects to `/login?error=google_failed` (307).
 - `npx tsc --noEmit`, `npm run lint`, `npx vitest run` and `npm run build` pass.
 
 **Not tested, needs your browser**
+
 - The Google consent screen, Google signup, Google login, and both account-linking
   directions. I have no Google account and cannot click through consent.
 - Repeat them on `main` after the production deploy; `dev` uses the shared client.
@@ -198,6 +212,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 ## Phase 9A and 9C: notifications, done (2026-12-11)
 
 **Schema**
+
 - `db/migrations/011_notifications.sql`: preferences, per-form settings, in-app
   notifications, suppressions, campaigns, campaign sends, onboarding enrollments
   and the durable job queue. RLS on every user table; the sender ledgers have RLS
@@ -205,6 +220,7 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 - Applied to `dev` and `main`.
 
 **Behaviour**
+
 - A saved submission creates one in-app notification and one email job for the
   owner, for workspace members and for clients with a live grant. Dedupe keys mean
   a retry adds nothing.
@@ -216,16 +232,19 @@ The app no longer uses Supabase. It runs on Neon Postgres and Neon Managed Auth.
 - `/api/cron/notifications` sends due email with `CRON_SECRET`.
 
 **Checks**
+
 - `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (131 tests) and
   `npm run build` pass.
 - A real intake call on the built server produced two notifications with the
   correct owner and client links, and two queued jobs.
 
 **Not verified**
+
 - The email itself: no Resend message was sent, by your instruction.
 - Real-time updates, push, Google sign-in and marketing automation: not built yet.
 
 **Test data left on the `dev` branch**
+
 - `smoke+1@formivo.test` (developer) and `client+1@formivo.test` (client).
 - One form named "Smoke form" with a few submissions.
-Delete these rows before a demo, or keep them as a seed.
+  Delete these rows before a demo, or keep them as a seed.

@@ -69,7 +69,10 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
       </section>
 
       <section aria-labelledby="credentials-heading" className="flex flex-col gap-4">
-        <h2 id="credentials-heading" className="text-[15px] leading-6 font-semibold text-foreground">
+        <h2
+          id="credentials-heading"
+          className="text-[15px] leading-6 font-semibold text-foreground"
+        >
           Endpoint details
         </h2>
         <dl className="grid gap-x-6 gap-y-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -94,7 +97,9 @@ export default async function Page({ params }: { params: Promise<{ formId: strin
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-[11px] font-medium text-foreground-muted">Limits</dt>
-            <dd className="text-[13px] text-foreground-secondary">256 KB · 100 fields · 5 levels</dd>
+            <dd className="text-[13px] text-foreground-secondary">
+              256 KB · 100 fields · 5 levels
+            </dd>
           </div>
         </dl>
       </section>

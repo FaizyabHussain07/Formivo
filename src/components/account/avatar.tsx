@@ -36,7 +36,10 @@ export function Avatar({ name, email, size = 32, className }: AvatarProps) {
 
   return (
     <div
-      className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm", className)}
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-sm",
+        className,
+      )}
       style={{
         width: size,
         height: size,

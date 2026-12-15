@@ -11,15 +11,15 @@ Do not put secret values in this file. Names only.
 
 **State: live project created, both branches migrated.**
 
-| Item | Value |
-| --- | --- |
-| Project | `formivo` — `dry-unit-89308615` |
-| Branch `dev` | `br-blue-river-bi7pod5w` |
-| Branch `main` | `br-ancient-mud-bi41iro7` |
-| Region | `aws-ap-southeast-1` |
-| Auth | enabled, provider `better_auth` |
+| Item                     | Value                                            |
+| ------------------------ | ------------------------------------------------ |
+| Project                  | `formivo` — `dry-unit-89308615`                  |
+| Branch `dev`             | `br-blue-river-bi7pod5w`                         |
+| Branch `main`            | `br-ancient-mud-bi41iro7`                        |
+| Region                   | `aws-ap-southeast-1`                             |
+| Auth                     | enabled, provider `better_auth`                  |
 | Trusted domains on `dev` | `http://localhost:3000`, `http://127.0.0.1:3100` |
-| API key | in `.env.local`, never committed |
+| API key                  | in `.env.local`, never committed                 |
 
 All ten migrations in `db/migrations/` are applied to `dev` and `main`. The
 production auth endpoint answers `{"ok":true}`.
@@ -32,15 +32,15 @@ Local credential file: `.env.local`, gitignored.
 
 ### Env var names the app will need
 
-| Name | Use |
-| --- | --- |
-| `DATABASE_URL` | direct endpoint, migrations only |
-| `DATABASE_URL_POOLED` | pooled endpoint, runtime |
-| `NEON_AUTH_BASE_URL` | auth base URL of the branch |
-| `NEON_AUTH_COOKIE_SECRET` | 32+ random characters, production |
-| `NEON_AUTH_WEBHOOK_PUBLIC_KEY` | Ed25519 public key for the mail webhook |
-| `NEON_API_KEY` | server only, account deletion |
-| `NEON_PROJECT_ID`, `NEON_BRANCH_ID` | account deletion target |
+| Name                                | Use                                     |
+| ----------------------------------- | --------------------------------------- |
+| `DATABASE_URL`                      | direct endpoint, migrations only        |
+| `DATABASE_URL_POOLED`               | pooled endpoint, runtime                |
+| `NEON_AUTH_BASE_URL`                | auth base URL of the branch             |
+| `NEON_AUTH_COOKIE_SECRET`           | 32+ random characters, production       |
+| `NEON_AUTH_WEBHOOK_PUBLIC_KEY`      | Ed25519 public key for the mail webhook |
+| `NEON_API_KEY`                      | server only, account deletion           |
+| `NEON_PROJECT_ID`, `NEON_BRANCH_ID` | account deletion target                 |
 
 ### Production checklist
 
@@ -63,6 +63,7 @@ Local credential file: `.env.local`, gitignored.
 Existing env names: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`.
 
 Needed before launch:
+
 1. Confirm the sending domain is verified in Resend.
 2. Set `RESEND_FROM_EMAIL` to an address on that domain.
 3. The Neon auth webhook needs a public HTTPS URL. Use the Vercel preview or
@@ -79,26 +80,26 @@ invitation, welcome, new submission, lead status, account deleted.
 
 ### Account `polar_lure-cornus` — live Formivo organisation, verified
 
-| Field | Value |
-| --- | --- |
-| Organisation | Formivo (`formivo`) |
-| Organisation id | `8408dcfa-e3d6-487f-aebd-d75a9e6d1483` |
-| Country | PK |
-| Website | `https://formivo.faizyab.me/` |
-| Embed hosts | `formivo.faizyab.me`, `*.formivo.faizyab.me` |
-| Status | active, capabilities include payments and payouts |
-| Subscriptions | none |
+| Field           | Value                                             |
+| --------------- | ------------------------------------------------- |
+| Organisation    | Formivo (`formivo`)                               |
+| Organisation id | `8408dcfa-e3d6-487f-aebd-d75a9e6d1483`            |
+| Country         | PK                                                |
+| Website         | `https://formivo.faizyab.me/`                     |
+| Embed hosts     | `formivo.faizyab.me`, `*.formivo.faizyab.me`      |
+| Status          | active, capabilities include payments and payouts |
+| Subscriptions   | none                                              |
 
 Products, all public and recurring:
 
-| Plan | Interval | Price | Product id |
-| --- | --- | --- | --- |
-| Formivo Lite | month | $9.00 | `1a0d2f5e-d8ae-47c0-bed5-4469cf2589fe` |
-| Formivo Lite Yearly | year | $90.00 | `ea3cc2f0-7416-4dfe-a27f-064e67cd6996` |
-| Formivo Pro | month | $19.00 | `093aeac1-bcfd-4a91-a84e-c8cd292dadec` |
-| Formivo Pro Yearly | year | $190.00 | `e1584637-b133-41bd-86ef-ffccdb158cba` |
-| Formivo Agency | month | $49.00 | `d41c00f5-18c1-41cc-8e30-31008e6eba1f` |
-| Formivo Agency Yearly | year | $490.00 | `b8c6e2fd-4ffc-4d42-9766-72c76f7f25a0` |
+| Plan                  | Interval | Price   | Product id                             |
+| --------------------- | -------- | ------- | -------------------------------------- |
+| Formivo Lite          | month    | $9.00   | `1a0d2f5e-d8ae-47c0-bed5-4469cf2589fe` |
+| Formivo Lite Yearly   | year     | $90.00  | `ea3cc2f0-7416-4dfe-a27f-064e67cd6996` |
+| Formivo Pro           | month    | $19.00  | `093aeac1-bcfd-4a91-a84e-c8cd292dadec` |
+| Formivo Pro Yearly    | year     | $190.00 | `e1584637-b133-41bd-86ef-ffccdb158cba` |
+| Formivo Agency        | month    | $49.00  | `d41c00f5-18c1-41cc-8e30-31008e6eba1f` |
+| Formivo Agency Yearly | year     | $490.00 | `b8c6e2fd-4ffc-4d42-9766-72c76f7f25a0` |
 
 One archived duplicate exists: "Formivo Pro Yearly" `dabdbc84-2699-4ed7-95e5-7cc5d957637b`,
 monthly interval, price $190. It is already archived. Do not use it.
@@ -139,6 +140,7 @@ the events in the PostHog UI.
 the old Supabase build.** `/auth/callback` answers and `/api/auth` returns 404.
 
 The Neon build is not deployed. The owner deploys. Options, in order:
+
 1. Connect the integration, so deployments and env vars can be managed.
 2. Give a scoped token.
 3. Run `vercel link` and `vercel env add` by hand from the checklist in

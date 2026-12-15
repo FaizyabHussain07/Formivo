@@ -316,11 +316,9 @@ describe("invitation acceptance", () => {
 
   it("grants a client role without a workspace", async () => {
     const roles = await asOwner(db, async () =>
-      selectAll<{ role: string }>(
-        db,
-        `select role from public.account_roles where user_id = $1`,
-        [users.clientX.id],
-      ),
+      selectAll<{ role: string }>(db, `select role from public.account_roles where user_id = $1`, [
+        users.clientX.id,
+      ]),
     );
     expect(roles.map((row) => row.role)).toEqual(["client"]);
 

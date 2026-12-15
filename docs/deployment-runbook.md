@@ -7,11 +7,11 @@ Nothing here is a live action. Follow it when you deploy, with approval.
 
 ## 1. Environments
 
-| Environment | Database | Auth | Purpose |
-| --- | --- | --- | --- |
-| Local | Neon branch `dev` | that branch's auth | development |
-| Preview | Neon branch per preview | its own auth | review, e2e |
-| Production | Neon `main` | production auth | live |
+| Environment | Database                | Auth               | Purpose     |
+| ----------- | ----------------------- | ------------------ | ----------- |
+| Local       | Neon branch `dev`       | that branch's auth | development |
+| Preview     | Neon branch per preview | its own auth       | review, e2e |
+| Production  | Neon `main`             | production auth    | live        |
 
 Each Neon branch has its own auth users. A preview login does not carry to
 production. That is correct; do not try to share sessions.
@@ -22,33 +22,33 @@ production. That is correct; do not try to share sessions.
 
 Set these in Vercel for Production and Preview. Names only.
 
-| Name | Secret | Scope |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | direct connection, server-only reads |
-| `DATABASE_URL_POOLED` | yes | runtime (required) |
-| `NEON_AUTH_BASE_URL` | no | runtime (required) |
-| `NEON_AUTH_COOKIE_SECRET` | yes | runtime (required) |
-| `NEON_API_KEY` | yes | server action only |
-| `NEON_PROJECT_ID` | no | server action |
-| `NEON_BRANCH_ID` | no | server action |
-| `RESEND_API_KEY` | yes | runtime |
-| `RESEND_FROM_EMAIL` | no | runtime |
-| `POLAR_ACCESS_TOKEN` | yes | runtime |
-| `POLAR_WEBHOOK_SECRET` | yes | webhook check |
-| `POLAR_PRODUCT_LITE` / `_LITE_YEARLY` | no | checkout |
-| `POLAR_PRODUCT_PRO` / `_PRO_YEARLY` | no | checkout |
-| `POLAR_PRODUCT_AGENCY` / `_AGENCY_YEARLY` | no | checkout |
-| `POLAR_SERVER` | no | `sandbox` or `production` |
-| `NEXT_PUBLIC_APP_URL` | no | links, redirects |
-| `NEXT_PUBLIC_POSTHOG_KEY` / `_HOST` | no | client |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | no | client |
-| `FORM_SECRET_PEPPER` | yes | form tokens |
-| `INVITATION_TOKEN_PEPPER` | yes | invitations |
-| `CRON_SECRET` | yes | cron routes (Vercel sends it as a bearer token) |
-| `NEON_REALTIME_URL` | no | live queries, sent to the browser |
-| `NEON_REALTIME_SECRET` | yes | seals live queries, server only |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | yes | admin dashboard |
-| `ADMIN_SESSION_SECRET` | yes | admin session cookie |
+| Name                                      | Secret | Scope                                           |
+| ----------------------------------------- | ------ | ----------------------------------------------- |
+| `DATABASE_URL`                            | yes    | direct connection, server-only reads            |
+| `DATABASE_URL_POOLED`                     | yes    | runtime (required)                              |
+| `NEON_AUTH_BASE_URL`                      | no     | runtime (required)                              |
+| `NEON_AUTH_COOKIE_SECRET`                 | yes    | runtime (required)                              |
+| `NEON_API_KEY`                            | yes    | server action only                              |
+| `NEON_PROJECT_ID`                         | no     | server action                                   |
+| `NEON_BRANCH_ID`                          | no     | server action                                   |
+| `RESEND_API_KEY`                          | yes    | runtime                                         |
+| `RESEND_FROM_EMAIL`                       | no     | runtime                                         |
+| `POLAR_ACCESS_TOKEN`                      | yes    | runtime                                         |
+| `POLAR_WEBHOOK_SECRET`                    | yes    | webhook check                                   |
+| `POLAR_PRODUCT_LITE` / `_LITE_YEARLY`     | no     | checkout                                        |
+| `POLAR_PRODUCT_PRO` / `_PRO_YEARLY`       | no     | checkout                                        |
+| `POLAR_PRODUCT_AGENCY` / `_AGENCY_YEARLY` | no     | checkout                                        |
+| `POLAR_SERVER`                            | no     | `sandbox` or `production`                       |
+| `NEXT_PUBLIC_APP_URL`                     | no     | links, redirects                                |
+| `NEXT_PUBLIC_POSTHOG_KEY` / `_HOST`       | no     | client                                          |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID`           | no     | client                                          |
+| `FORM_SECRET_PEPPER`                      | yes    | form tokens                                     |
+| `INVITATION_TOKEN_PEPPER`                 | yes    | invitations                                     |
+| `CRON_SECRET`                             | yes    | cron routes (Vercel sends it as a bearer token) |
+| `NEON_REALTIME_URL`                       | no     | live queries, sent to the browser               |
+| `NEON_REALTIME_SECRET`                    | yes    | seals live queries, server only                 |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD`       | yes    | admin dashboard                                 |
+| `ADMIN_SESSION_SECRET`                    | yes    | admin session cookie                            |
 
 A ready-made production set is in `.env.production.local` on this machine. It is
 ignored by git. Copy its names and values into Vercel, then delete the file if you
@@ -56,6 +56,7 @@ do not want it on disk. It points at branch `main`, the production auth URL, the
 `formivo_app` database role, and the `main` Realtime secret.
 
 Rules:
+
 - Never log a secret. Never put one in a migration or a doc.
 - Rotate `NEON_API_KEY` on a schedule.
 - `NEXT_PUBLIC_*` values are public by definition. Nothing secret goes there.

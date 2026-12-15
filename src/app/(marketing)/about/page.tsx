@@ -131,8 +131,8 @@ export default function AboutPage() {
               deliberately small.
             </p>
             <p className="text-sm leading-6 text-foreground-secondary">
-              I work primarily with Next.js, TypeScript, Postgres and Neon, and I care more
-              about authorization that holds under a modified request than about a feature list.
+              I work primarily with Next.js, TypeScript, Postgres and Neon, and I care more about
+              authorization that holds under a modified request than about a feature list.
               Everything on the security page is something I can point at in the code.
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-sm">

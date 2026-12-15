@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  asAnonymous,
-  asOwner,
-  asUser,
-  createTestDatabase,
-  createUser,
-} from "./harness";
+import { asAnonymous, asOwner, asUser, createTestDatabase, createUser } from "./harness";
 
 /**
  * Phase 9A/9C: notification policies and the fan-out function.
@@ -50,7 +44,9 @@ describe("notifications and preferences", () => {
     });
 
     const workspace = await asOwner(db, () =>
-      db.query<{ id: string }>("select id from public.workspaces where owner_user_id = $1", [owner]),
+      db.query<{ id: string }>("select id from public.workspaces where owner_user_id = $1", [
+        owner,
+      ]),
     );
     workspaceId = workspace.rows[0]?.id ?? "";
 
@@ -166,9 +162,10 @@ describe("notifications and preferences", () => {
       db.query("update public.notifications set read_at = now() where id = $1", [id]),
     );
     const untouched = await asOwner(db, () =>
-      db.query<{ read_at: string | null }>("select read_at from public.notifications where id = $1", [
-        id,
-      ]),
+      db.query<{ read_at: string | null }>(
+        "select read_at from public.notifications where id = $1",
+        [id],
+      ),
     );
     expect(untouched.rows[0]?.read_at).toBeNull();
 
@@ -176,9 +173,10 @@ describe("notifications and preferences", () => {
       db.query("update public.notifications set read_at = now() where id = $1", [id]),
     );
     const read = await asOwner(db, () =>
-      db.query<{ read_at: string | null }>("select read_at from public.notifications where id = $1", [
-        id,
-      ]),
+      db.query<{ read_at: string | null }>(
+        "select read_at from public.notifications where id = $1",
+        [id],
+      ),
     );
     expect(read.rows[0]?.read_at).not.toBeNull();
   });
@@ -203,10 +201,7 @@ describe("notifications and preferences", () => {
     // Another user cannot even write a preference row for someone else.
     await expect(
       asUser(db, otherUserId, () =>
-        db.query(
-          `insert into public.notification_preferences (user_id) values ($1)`,
-          [clientId],
-        ),
+        db.query(`insert into public.notification_preferences (user_id) values ($1)`, [clientId]),
       ),
     ).rejects.toThrow();
 

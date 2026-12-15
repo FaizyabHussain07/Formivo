@@ -78,13 +78,15 @@ export default async function Page() {
                     key={`${sub.plan}:${sub.status}`}
                     className="rounded-xl border border-border bg-surface px-4 py-3"
                   >
-                    <p className="text-[12px] font-medium text-foreground-muted uppercase tracking-[0.06em]">
+                    <p className="text-[12px] font-medium tracking-[0.06em] text-foreground-muted uppercase">
                       {sub.plan}
                     </p>
-                    <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+                    <p className="mt-1 text-2xl font-semibold text-foreground tabular-nums">
                       {sub.count}
                     </p>
-                    <p className="mt-1 text-[11px] text-foreground-muted capitalize">{sub.status}</p>
+                    <p className="mt-1 text-[11px] text-foreground-muted capitalize">
+                      {sub.status}
+                    </p>
                     {sub.plan !== "free" ? (
                       <p className="mt-1 text-[11px] text-accent">Paid workspace</p>
                     ) : (
@@ -101,15 +103,20 @@ export default async function Page() {
           <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-foreground">Paid growth</h2>
-              <a href="/admin/analytics" className="text-xs font-medium text-accent hover:underline">
+              <a
+                href="/admin/analytics"
+                className="text-xs font-medium text-accent hover:underline"
+              >
                 Analytics
               </a>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Paid workspaces</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Paid workspaces
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.paidWorkspaceCount}
                 </p>
                 <p className="mt-1 text-[11px] text-foreground-muted">
@@ -117,8 +124,10 @@ export default async function Page() {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Free workspaces</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Free workspaces
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.workspaces - stats.paidWorkspaceCount}
                 </p>
                 <p className="mt-1 text-[11px] text-foreground-muted">
@@ -126,8 +135,10 @@ export default async function Page() {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Paid upsell surface</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Paid upsell surface
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.paidSubscriptionCount}
                 </p>
                 <p className="mt-1 text-[11px] text-foreground-muted">
@@ -135,8 +146,10 @@ export default async function Page() {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Total workspaces</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Total workspaces
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.workspaces}
                 </p>
                 <p className="mt-1 text-[11px] text-foreground-muted">
@@ -151,15 +164,20 @@ export default async function Page() {
           <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-foreground">Metric health</h2>
-              <a href="/admin/analytics" className="text-xs font-medium text-accent hover:underline">
+              <a
+                href="/admin/analytics"
+                className="text-xs font-medium text-accent hover:underline"
+              >
                 Analytics
               </a>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Submissions</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Submissions
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.submissions.toLocaleString("en-US")}
                 </p>
                 <p className="mt-1 text-[11px] text-foreground-muted">
@@ -167,22 +185,22 @@ export default async function Page() {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Active forms</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Active forms
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.activeForms}
                 </p>
-                <p className="mt-1 text-[11px] text-foreground-muted">
-                  Out of {stats.forms} forms
-                </p>
+                <p className="mt-1 text-[11px] text-foreground-muted">Out of {stats.forms} forms</p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-[12px] leading-4 font-medium text-foreground-muted">Pending invitations</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+                <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                  Pending invitations
+                </p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                   {stats.pendingInvitations}
                 </p>
-                <p className="mt-1 text-[11px] text-foreground-muted">
-                  Awaiting client acceptance
-                </p>
+                <p className="mt-1 text-[11px] text-foreground-muted">Awaiting client acceptance</p>
               </div>
             </div>
           </section>

@@ -1,10 +1,6 @@
 import { PLANS, PLAN_ORDER } from "@/lib/billing/plans";
 import { siteConfig } from "@/config/site";
-import {
-  SITE_URL,
-  canonicalUrl,
-  SITE_SOCIAL_IMAGE,
-} from "@/lib/seo";
+import { SITE_URL, canonicalUrl, SITE_SOCIAL_IMAGE } from "@/lib/seo";
 
 /**
  * JSON-LD for structured data. Values are escaped so user-controlled strings can never
@@ -48,7 +44,9 @@ export function organizationSchema() {
     ],
     sameAs: [
       "https://formivo.faizyab.me",
-      siteConfig.contactEmail.startsWith("mailto:") ? siteConfig.contactEmail : `mailto:${siteConfig.contactEmail}`,
+      siteConfig.contactEmail.startsWith("mailto:")
+        ? siteConfig.contactEmail
+        : `mailto:${siteConfig.contactEmail}`,
     ],
   };
 }

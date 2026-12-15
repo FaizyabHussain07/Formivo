@@ -49,7 +49,11 @@ async function enforceRateLimit(bucket: string, limit: number, label: string): P
   const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
   try {
     await withoutContext(async (client) => {
-      await client.query("select public.consume_rate_limit($1, $2, $3)", [bucket, windowStart, limit]);
+      await client.query("select public.consume_rate_limit($1, $2, $3)", [
+        bucket,
+        windowStart,
+        limit,
+      ]);
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes("RATE_LIMITED")) {
@@ -126,7 +130,11 @@ export async function ingestSubmission(input: IngestInput): Promise<IngestResult
     await enforceRateLimit(`submission:form:${policy.form_id}`, 120, "form");
     if (input.clientIp) {
       await enforceRateLimit(`submission:ip:${input.clientIp}`, 60, "ip");
-      await enforceRateLimit(`submission:form-ip:${policy.form_id}:${input.clientIp}`, 30, "form-ip");
+      await enforceRateLimit(
+        `submission:form-ip:${policy.form_id}:${input.clientIp}`,
+        30,
+        "form-ip",
+      );
     }
   }
 
@@ -147,7 +155,12 @@ export async function ingestSubmission(input: IngestInput): Promise<IngestResult
   if (idempotencyKey) {
     claim = await claimIdempotency(policy.form_id, idempotencyKey, requestHash);
     if (claim.kind === "replay") {
-      return { submissionId: claim.submissionId, replayed: true, usageCount: 0, usageLimit: maxSubmissions };
+      return {
+        submissionId: claim.submissionId,
+        replayed: true,
+        usageCount: 0,
+        usageLimit: maxSubmissions,
+      };
     }
   }
 

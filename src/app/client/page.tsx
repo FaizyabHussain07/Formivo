@@ -35,7 +35,9 @@ export default async function Page() {
                 className="flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-border-strong"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-[15px] leading-6 font-semibold text-foreground">{form.name}</h2>
+                  <h2 className="text-[15px] leading-6 font-semibold text-foreground">
+                    {form.name}
+                  </h2>
                   <FormStatusBadge status={form.status} />
                 </div>
                 <p className="text-sm text-foreground-secondary">

@@ -7,10 +7,10 @@ Last verified: 11 December 2026.
 Checked through the Neon API (`GET /projects/{project}/branches/{branch}/auth/...`).
 No secret is printed, logged or committed.
 
-| Branch | Google provider | Client id | Trusted domains | Email provider |
-| --- | --- | --- | --- | --- |
-| `main` (production) | `standard` (your own client) | `826043740323-…` | `https://formivo.faizyab.me` | Resend SMTP, `smtp.resend.com:465`, sender `team@formivo.faizyab.me` |
-| `dev` (local) | `shared` (Neon development client) | Neon's shared client | `http://localhost:3000`, `http://127.0.0.1:3100` | Neon shared mailer, `auth@mail.myneon.app` |
+| Branch              | Google provider                    | Client id            | Trusted domains                                  | Email provider                                                       |
+| ------------------- | ---------------------------------- | -------------------- | ------------------------------------------------ | -------------------------------------------------------------------- |
+| `main` (production) | `standard` (your own client)       | `826043740323-…`     | `https://formivo.faizyab.me`                     | Resend SMTP, `smtp.resend.com:465`, sender `team@formivo.faizyab.me` |
+| `dev` (local)       | `shared` (Neon development client) | Neon's shared client | `http://localhost:3000`, `http://127.0.0.1:3100` | Neon shared mailer, `auth@mail.myneon.app`                           |
 
 Notable: the shared Google client still exists on `dev`. It is the development
 provider and it must not be used in production. Production already uses your own

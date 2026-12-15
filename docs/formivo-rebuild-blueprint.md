@@ -40,23 +40,23 @@ Next.js 16.4.6 (App Router), React 19, TypeScript strict, Tailwind 4, Supabase (
 
 ### 1.2 What the app does today
 
-| Area | Current behaviour |
-| --- | --- |
-| Registration | Email + password, then a six-digit code sent by Resend. The code state lives in Supabase `app_metadata`. |
-| Login | Email + password only. No Google login, even though the changelog says it exists. |
-| Sessions | Supabase SSR cookies, refreshed in `src/proxy.ts`. Protected prefixes redirect to `/login`. |
-| Dashboard | One workspace per developer. Starter form and welcome tour on first sign-in. |
-| Forms | Create, rename, describe, pause/resume, notification email, origin allow-list. |
-| Public intake | `POST /api/f/{formId}`. JSON, form-urlencoded and multipart text. 256 KB cap, 100 fields, depth 5, 10,000 chars per value. |
-| Spam controls | Honeypot `_gotcha` / `_honey`, origin allow-list, Postgres-backed fixed-window rate limits per form, per IP and per form+IP. |
-| Quota | Atomic increment in `usage_periods` inside `record_submission`. Calendar month for Free, billing cycle for paid. |
-| Idempotency | `Idempotency-Key` header or `_idempotency_key` field, with a request hash. |
-| Leads | Statuses `new`, `read`, `contacted`, `qualified`, `converted`, `archived`. Search, filter, detail view, CSV export on paid plans. |
-| Client portal | Read-only per-form access. Invitations by email, hashed single-use tokens, 7-day expiry, revoke. |
-| Billing | Polar checkout, prorated plan change, customer portal, signed webhooks, replay protection, stale-event protection. |
-| Analytics | Workspace and per-form submission analytics. Plan-capped history windows. GA4 Consent Mode v2 and PostHog. |
-| Admin console | Separate cookie login from env credentials. Read-only views plus an audit page. |
-| Docs and marketing | Full public site, docs, blog, comparisons, RSS, `llms.txt`, sitemap, OG images. |
+| Area               | Current behaviour                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Registration       | Email + password, then a six-digit code sent by Resend. The code state lives in Supabase `app_metadata`.                          |
+| Login              | Email + password only. No Google login, even though the changelog says it exists.                                                 |
+| Sessions           | Supabase SSR cookies, refreshed in `src/proxy.ts`. Protected prefixes redirect to `/login`.                                       |
+| Dashboard          | One workspace per developer. Starter form and welcome tour on first sign-in.                                                      |
+| Forms              | Create, rename, describe, pause/resume, notification email, origin allow-list.                                                    |
+| Public intake      | `POST /api/f/{formId}`. JSON, form-urlencoded and multipart text. 256 KB cap, 100 fields, depth 5, 10,000 chars per value.        |
+| Spam controls      | Honeypot `_gotcha` / `_honey`, origin allow-list, Postgres-backed fixed-window rate limits per form, per IP and per form+IP.      |
+| Quota              | Atomic increment in `usage_periods` inside `record_submission`. Calendar month for Free, billing cycle for paid.                  |
+| Idempotency        | `Idempotency-Key` header or `_idempotency_key` field, with a request hash.                                                        |
+| Leads              | Statuses `new`, `read`, `contacted`, `qualified`, `converted`, `archived`. Search, filter, detail view, CSV export on paid plans. |
+| Client portal      | Read-only per-form access. Invitations by email, hashed single-use tokens, 7-day expiry, revoke.                                  |
+| Billing            | Polar checkout, prorated plan change, customer portal, signed webhooks, replay protection, stale-event protection.                |
+| Analytics          | Workspace and per-form submission analytics. Plan-capped history windows. GA4 Consent Mode v2 and PostHog.                        |
+| Admin console      | Separate cookie login from env credentials. Read-only views plus an audit page.                                                   |
+| Docs and marketing | Full public site, docs, blog, comparisons, RSS, `llms.txt`, sitemap, OG images.                                                   |
 
 ### 1.3 Known defects and debt
 
@@ -93,31 +93,31 @@ Three promises shape every decision:
 
 ### 2.1 Feature disposition
 
-| Feature | Decision | Reason |
-| --- | --- | --- |
-| Public submission endpoint | **Keep** | Core product. Contract stays stable. |
-| Payload limits and error codes | **Keep** | Already good. Move to shared validators. |
-| Honeypot and origin allow-list | **Keep** | Cheap, effective, honest about limits. |
-| Postgres rate limiting | **Improve** | Keep the design. Add cleanup and a trusted IP source per platform. |
-| Idempotency | **Keep** | Rewrite as one SQL transaction. |
-| Atomic quota | **Keep** | Keep `record_submission` as a database function. |
-| Forms CRUD and pause | **Keep** | Move to typed SQL queries. |
-| Lead statuses and search | **Improve** | Add a generated `search_text` column and a trigram index. |
-| CSV export | **Keep** | Add a streaming writer and a stable column order. |
-| Client invitations and portal | **Keep** | Keep hashed tokens. Move acceptance into a transaction. |
-| One workspace per developer | **Keep, schema-ready for teams** | Add `workspace_members`. Ship no team UI in Phase 1. |
-| Plans and entitlements | **Keep** | Fix the `light` constraint. Keep one plan source file. |
-| Polar billing | **Keep** | Change only the customer id value. |
-| Admin console | **Improve** | Move to a staff role on real auth, or keep the separate login with a database throttle. Decision in section 16. |
-| Email verification code | **Replace** | Use Neon Auth verification, delivered by Resend. |
-| Password reset | **Replace** | Neon Auth reset link, delivered by Resend. |
-| Google login | **Add** | It was promised but never built. |
-| Account deletion | **Add** | Compliance gap. Must cascade and revoke sessions. |
-| Welcome and lead notification email | **Add** | Notification column exists but sends nothing. |
-| `CRON_SECRET` | **Now used** | Cleanup job for rate-limit rows and expired invitations. |
-| `settings` jsonb for origins | **Replace** | Use `text[] allowed_origins`. Less nesting, easier validation. |
-| Drag-and-drop builder, storage, realtime, SMS, custom domains | **Do not build** | Out of scope. Do not imply them in the UI. |
-| Team seats on plans | **Do not sell** | No membership UI in Phase 1. State this on pricing. |
+| Feature                                                       | Decision                         | Reason                                                                                                          |
+| ------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Public submission endpoint                                    | **Keep**                         | Core product. Contract stays stable.                                                                            |
+| Payload limits and error codes                                | **Keep**                         | Already good. Move to shared validators.                                                                        |
+| Honeypot and origin allow-list                                | **Keep**                         | Cheap, effective, honest about limits.                                                                          |
+| Postgres rate limiting                                        | **Improve**                      | Keep the design. Add cleanup and a trusted IP source per platform.                                              |
+| Idempotency                                                   | **Keep**                         | Rewrite as one SQL transaction.                                                                                 |
+| Atomic quota                                                  | **Keep**                         | Keep `record_submission` as a database function.                                                                |
+| Forms CRUD and pause                                          | **Keep**                         | Move to typed SQL queries.                                                                                      |
+| Lead statuses and search                                      | **Improve**                      | Add a generated `search_text` column and a trigram index.                                                       |
+| CSV export                                                    | **Keep**                         | Add a streaming writer and a stable column order.                                                               |
+| Client invitations and portal                                 | **Keep**                         | Keep hashed tokens. Move acceptance into a transaction.                                                         |
+| One workspace per developer                                   | **Keep, schema-ready for teams** | Add `workspace_members`. Ship no team UI in Phase 1.                                                            |
+| Plans and entitlements                                        | **Keep**                         | Fix the `light` constraint. Keep one plan source file.                                                          |
+| Polar billing                                                 | **Keep**                         | Change only the customer id value.                                                                              |
+| Admin console                                                 | **Improve**                      | Move to a staff role on real auth, or keep the separate login with a database throttle. Decision in section 16. |
+| Email verification code                                       | **Replace**                      | Use Neon Auth verification, delivered by Resend.                                                                |
+| Password reset                                                | **Replace**                      | Neon Auth reset link, delivered by Resend.                                                                      |
+| Google login                                                  | **Add**                          | It was promised but never built.                                                                                |
+| Account deletion                                              | **Add**                          | Compliance gap. Must cascade and revoke sessions.                                                               |
+| Welcome and lead notification email                           | **Add**                          | Notification column exists but sends nothing.                                                                   |
+| `CRON_SECRET`                                                 | **Now used**                     | Cleanup job for rate-limit rows and expired invitations.                                                        |
+| `settings` jsonb for origins                                  | **Replace**                      | Use `text[] allowed_origins`. Less nesting, easier validation.                                                  |
+| Drag-and-drop builder, storage, realtime, SMS, custom domains | **Do not build**                 | Out of scope. Do not imply them in the UI.                                                                      |
+| Team seats on plans                                           | **Do not sell**                  | No membership UI in Phase 1. State this on pricing.                                                             |
 
 ## 3. Target product architecture
 
@@ -485,19 +485,19 @@ Onboarding no longer needs a function. A TypeScript transaction creates the prof
 
 Use **Neon Managed Auth (Better Auth)**. It is the stated target and it covers every required flow, with the limits listed below.
 
-| Requirement | Managed Auth support | Notes |
-| --- | --- | --- |
-| Email + password | Yes | `signUp.email`, `signIn.email`. |
-| Email verification | Yes | Six-digit code or link. 15-minute expiry. Configurable per branch. |
-| Google OAuth | Yes | Google, GitHub, Vercel, Microsoft, Apple, Discord only. |
-| Password reset | Yes, with a caveat | Link flow. Docs recommend the Better Auth UI components; `resetPasswordForEmail` is "not fully supported". |
-| Change password | Yes | `changePassword` with the current password. |
-| Sessions | Yes | Cookie session, server helpers, list and revoke. |
-| Account deletion | Partial | Admin plugin and Neon API can delete. In-app setting is **Uncertain**. |
-| Custom email | Yes, via webhook | `send.otp` and `send.magic_link`, signed with Ed25519 JWS. No dashboard templates. |
-| MFA / passkeys | No | Not documented. Do not promise them. |
-| Teams / organizations | Partial, beta | Organization plugin exists. Teams are not enabled. |
-| Self-hosted alternative | Exists | Needed only if a required plugin is missing. Do not run both. |
+| Requirement             | Managed Auth support | Notes                                                                                                      |
+| ----------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Email + password        | Yes                  | `signUp.email`, `signIn.email`.                                                                            |
+| Email verification      | Yes                  | Six-digit code or link. 15-minute expiry. Configurable per branch.                                         |
+| Google OAuth            | Yes                  | Google, GitHub, Vercel, Microsoft, Apple, Discord only.                                                    |
+| Password reset          | Yes, with a caveat   | Link flow. Docs recommend the Better Auth UI components; `resetPasswordForEmail` is "not fully supported". |
+| Change password         | Yes                  | `changePassword` with the current password.                                                                |
+| Sessions                | Yes                  | Cookie session, server helpers, list and revoke.                                                           |
+| Account deletion        | Partial              | Admin plugin and Neon API can delete. In-app setting is **Uncertain**.                                     |
+| Custom email            | Yes, via webhook     | `send.otp` and `send.magic_link`, signed with Ed25519 JWS. No dashboard templates.                         |
+| MFA / passkeys          | No                   | Not documented. Do not promise them.                                                                       |
+| Teams / organizations   | Partial, beta        | Organization plugin exists. Teams are not enabled.                                                         |
+| Self-hosted alternative | Exists               | Needed only if a required plugin is missing. Do not run both.                                              |
 
 Two verified limits shape the design:
 
@@ -656,18 +656,18 @@ Instead:
 
 ### 6.2 Public endpoints
 
-| Route | Method | Auth | Purpose |
-| --- | --- | --- | --- |
-| `/api/f/[formId]` | `POST` | None | Intake. |
-| `/api/f/[formId]` | `OPTIONS` | None | CORS preflight. |
-| `/api/f/[formId]` | `GET` | None | 405 with `Allow`. |
-| `/api/health` | `GET` | None | `{ status, database, version }`. Checks the DB with a 1-second timeout. |
-| `/api/session` | `GET` | Session | `{ authenticated, role? }`. |
-| `/api/auth/[...path]` | * | — | Neon Auth proxy. |
-| `/api/webhooks/polar` | `POST` | Signature | Billing. |
-| `/api/webhooks/neon-auth` | `POST` | Signature | Auth email events. |
-| `/api/cron/maintenance` | `GET` | `CRON_SECRET` | Cleanup. |
-| `/api/submissions/export` | `GET` | Session | CSV, entitlement-checked. |
+| Route                     | Method    | Auth          | Purpose                                                                 |
+| ------------------------- | --------- | ------------- | ----------------------------------------------------------------------- |
+| `/api/f/[formId]`         | `POST`    | None          | Intake.                                                                 |
+| `/api/f/[formId]`         | `OPTIONS` | None          | CORS preflight.                                                         |
+| `/api/f/[formId]`         | `GET`     | None          | 405 with `Allow`.                                                       |
+| `/api/health`             | `GET`     | None          | `{ status, database, version }`. Checks the DB with a 1-second timeout. |
+| `/api/session`            | `GET`     | Session       | `{ authenticated, role? }`.                                             |
+| `/api/auth/[...path]`     | *         | —             | Neon Auth proxy.                                                        |
+| `/api/webhooks/polar`     | `POST`    | Signature     | Billing.                                                                |
+| `/api/webhooks/neon-auth` | `POST`    | Signature     | Auth email events.                                                      |
+| `/api/cron/maintenance`   | `GET`     | `CRON_SECRET` | Cleanup.                                                                |
+| `/api/submissions/export` | `GET`     | Session       | CSV, entitlement-checked.                                               |
 
 ### 6.3 Intake contract (unchanged for clients)
 
@@ -710,18 +710,18 @@ Error codes: `FORM_NOT_FOUND`, `FORM_INACTIVE`, `VALIDATION_ERROR`, `PAYLOAD_TOO
 
 ### 6.5 Server actions
 
-| File | Actions |
-| --- | --- |
-| `(auth)/actions.ts` | `signUpAction`, `signInAction`, `signInWithGoogleAction`, `requestPasswordResetAction`, `signOutAction` |
-| `(auth)/verify/actions.ts` | `verifyEmailCodeAction`, `resendVerificationAction` |
-| `account-actions.ts` | `updateProfileAction`, `changePasswordAction`, `deleteAccountAction` |
-| `(developer)/forms/actions.ts` | create, update, pause/resume, origins, test submission |
-| `(developer)/submissions/actions.ts` | lead status changes with optimistic feedback |
-| `(developer)/clients/actions.ts` | invite, resend, revoke invitation, revoke access |
-| `(developer)/billing/actions.ts` | checkout, plan change, customer portal |
-| `(developer)/settings/actions.ts` | workspace name |
-| `invite/[token]/actions.ts` | accept invitation |
-| `admin/actions.ts` | staff login and logout |
+| File                                 | Actions                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `(auth)/actions.ts`                  | `signUpAction`, `signInAction`, `signInWithGoogleAction`, `requestPasswordResetAction`, `signOutAction` |
+| `(auth)/verify/actions.ts`           | `verifyEmailCodeAction`, `resendVerificationAction`                                                     |
+| `account-actions.ts`                 | `updateProfileAction`, `changePasswordAction`, `deleteAccountAction`                                    |
+| `(developer)/forms/actions.ts`       | create, update, pause/resume, origins, test submission                                                  |
+| `(developer)/submissions/actions.ts` | lead status changes with optimistic feedback                                                            |
+| `(developer)/clients/actions.ts`     | invite, resend, revoke invitation, revoke access                                                        |
+| `(developer)/billing/actions.ts`     | checkout, plan change, customer portal                                                                  |
+| `(developer)/settings/actions.ts`    | workspace name                                                                                          |
+| `invite/[token]/actions.ts`          | accept invitation                                                                                       |
+| `admin/actions.ts`                   | staff login and logout                                                                                  |
 
 Every action: parse input, check session, check ownership, run one transaction, revalidate the affected path, return a typed result. No action returns a stack trace.
 
@@ -746,12 +746,12 @@ Changes from today:
 
 Plan source stays `src/lib/billing/plans.ts`. One file, one set of limits:
 
-| Plan | Monthly | Yearly | Active forms | Submissions/month | Client views | Analytics |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Free | $0 | — | 1 | 100 | 1 | 30 days |
-| Lite | $9 | $90 | 5 | 1,000 | 3 | 90 days |
-| Pro | $19 | $190 | 25 | 5,000 | 10 | 1 year |
-| Agency | $49 | $490 | 100 | 20,000 | 50 | 2 years |
+| Plan   | Monthly | Yearly | Active forms | Submissions/month | Client views | Analytics |
+| ------ | ------: | -----: | -----------: | ----------------: | -----------: | --------- |
+| Free   |      $0 |      — |            1 |               100 |            1 | 30 days   |
+| Lite   |      $9 |    $90 |            5 |             1,000 |            3 | 90 days   |
+| Pro    |     $19 |   $190 |           25 |             5,000 |           10 | 1 year    |
+| Agency |     $49 |   $490 |          100 |            20,000 |           50 | 2 years   |
 
 Rules:
 
@@ -766,15 +766,15 @@ One sender, one provider: Resend, from `team@formivo.faizyab.me` (verify the dom
 
 ### 8.1 Templates
 
-| Email | Trigger | Contains |
-| --- | --- | --- |
-| Verify your email | Neon `send.otp` webhook | 6-digit code, 15-minute note, no link |
-| Reset your password | Neon `send.magic_link` webhook | Reset link, 1-hour note |
-| You were invited | `createInvitation` | Form name, workspace, accept link, expiry |
-| Welcome to Formivo | After first verification | Endpoint explainer, docs link |
-| New lead | On submission, if `notification_email` is set | Form name, field summary, dashboard link, no full payload by default |
-| Account deleted | After deletion | Confirmation, date, support address |
-| Service announcement | Manual, one-off | The migration notice (section 15) |
+| Email                | Trigger                                       | Contains                                                             |
+| -------------------- | --------------------------------------------- | -------------------------------------------------------------------- |
+| Verify your email    | Neon `send.otp` webhook                       | 6-digit code, 15-minute note, no link                                |
+| Reset your password  | Neon `send.magic_link` webhook                | Reset link, 1-hour note                                              |
+| You were invited     | `createInvitation`                            | Form name, workspace, accept link, expiry                            |
+| Welcome to Formivo   | After first verification                      | Endpoint explainer, docs link                                        |
+| New lead             | On submission, if `notification_email` is set | Form name, field summary, dashboard link, no full payload by default |
+| Account deleted      | After deletion                                | Confirmation, date, support address                                  |
+| Service announcement | Manual, one-off                               | The migration notice (section 15)                                    |
 
 All emails have HTML and plain text. All user values are escaped. No email contains a password, a session token or another user's data.
 
@@ -913,18 +913,18 @@ Must not break: the reset link works once, and the old password stops working.
 
 ### 11.3 Public endpoint protection
 
-| Control | Value |
-| --- | --- |
-| Body size | 256 KB |
-| Fields | 100 |
-| Depth | 5 |
-| String length | 10,000 |
-| Rate limit, per form | 120/min |
-| Rate limit, per IP | 60/min |
-| Rate limit, per form+IP | 30/min |
-| Daily cap, per form | 5,000 (proposed) |
-| Honeypot | `_gotcha`, `_honey` |
-| Origin allow-list | Optional, max 20 |
+| Control                 | Value               |
+| ----------------------- | ------------------- |
+| Body size               | 256 KB              |
+| Fields                  | 100                 |
+| Depth                   | 5                   |
+| String length           | 10,000              |
+| Rate limit, per form    | 120/min             |
+| Rate limit, per IP      | 60/min              |
+| Rate limit, per form+IP | 30/min              |
+| Daily cap, per form     | 5,000 (proposed)    |
+| Honeypot                | `_gotcha`, `_honey` |
+| Origin allow-list       | Optional, max 20    |
 
 IP source: use the platform header (`x-vercel-forwarded-for` on Vercel) and the rightmost trusted proxy entry. Never trust the leftmost `x-forwarded-for`. Re-check this on Cloudflare (`cf-connecting-ip`).
 
@@ -977,14 +977,14 @@ IP source: use the platform header (`x-vercel-forwarded-for` on Vercel) and the 
 
 ### 12.1 Layers
 
-| Layer | Tool | What it proves |
-| --- | --- | --- |
-| Unit | Vitest | Plans, entitlements windows, origin parsing, validation, CSV escaping, email templates |
-| Database | Vitest + a Neon test branch (`@electric-sql/pglite` is not enough) | Schema constraints, quotas, rate limits, invitation transaction, cascade rules |
-| Integration | Vitest against a branch | Auth bootstrap, session helpers, ownership checks |
-| API | Vitest route handlers | Status codes, envelope, limits, idempotency, CORS |
-| End-to-end | Playwright | Real journeys on staging |
-| Security | Vitest + manual | Tenant isolation matrix, webhook signature rejection, rate limits |
+| Layer       | Tool                                                               | What it proves                                                                         |
+| ----------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Unit        | Vitest                                                             | Plans, entitlements windows, origin parsing, validation, CSV escaping, email templates |
+| Database    | Vitest + a Neon test branch (`@electric-sql/pglite` is not enough) | Schema constraints, quotas, rate limits, invitation transaction, cascade rules         |
+| Integration | Vitest against a branch                                            | Auth bootstrap, session helpers, ownership checks                                      |
+| API         | Vitest route handlers                                              | Status codes, envelope, limits, idempotency, CORS                                      |
+| End-to-end  | Playwright                                                         | Real journeys on staging                                                               |
+| Security    | Vitest + manual                                                    | Tenant isolation matrix, webhook signature rejection, rate limits                      |
 
 ### 12.2 Required tests
 
@@ -1084,16 +1084,16 @@ This is the part with legal risk. Read it as a proposal, not legal advice. Check
 
 ### 13.2 Data classes and proposed action
 
-| Data | Contains personal data | Proposed action |
-| --- | --- | --- |
-| `auth.users` (email, hash, metadata) | Yes | Export email list. Announce. Delete after the notice period. Do not migrate. |
-| `profiles`, `account_roles` | Yes | Delete with the account. |
-| `workspaces`, `subscriptions` | Minimal | Delete. Export a summary for records. |
-| `forms` | Minimal | Delete. Keep a count per user for the record. |
-| `submissions` (data, metadata, source origin) | **Yes, often third-party** | Back up first. Do not copy into the new app. Delete after the notice period, unless a user asks for an export. |
-| `client_invitations`, `form_client_permissions` | Yes (emails) | Delete. |
-| `audit_logs`, `webhook_events` | Internal, minimal | Keep 90 days in the archive, then delete. |
-| `submission_idempotency`, `rate_limit_buckets` | No | Delete. |
+| Data                                            | Contains personal data     | Proposed action                                                                                                |
+| ----------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `auth.users` (email, hash, metadata)            | Yes                        | Export email list. Announce. Delete after the notice period. Do not migrate.                                   |
+| `profiles`, `account_roles`                     | Yes                        | Delete with the account.                                                                                       |
+| `workspaces`, `subscriptions`                   | Minimal                    | Delete. Export a summary for records.                                                                          |
+| `forms`                                         | Minimal                    | Delete. Keep a count per user for the record.                                                                  |
+| `submissions` (data, metadata, source origin)   | **Yes, often third-party** | Back up first. Do not copy into the new app. Delete after the notice period, unless a user asks for an export. |
+| `client_invitations`, `form_client_permissions` | Yes (emails)               | Delete.                                                                                                        |
+| `audit_logs`, `webhook_events`                  | Internal, minimal          | Keep 90 days in the archive, then delete.                                                                      |
+| `submission_idempotency`, `rate_limit_buckets`  | No                         | Delete.                                                                                                        |
 
 ### 13.3 Backup plan
 
@@ -1127,6 +1127,7 @@ Draft:
 > We are rebuilding Formivo on a new infrastructure. The product stays the same. The accounts do not carry over.
 >
 > What this means for you:
+>
 > - Your current Formivo account will close on {date}.
 > - Your forms stop accepting submissions on {date}.
 > - Your stored submissions will be deleted on {date}, after we keep a secure backup.
@@ -1167,14 +1168,14 @@ Order: delete child rows before parents, or rely on `ON DELETE CASCADE` and veri
 
 ### 14.1 New
 
-| Variable | Scope | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Server | Pooled connection for runtime queries |
-| `DATABASE_URL_UNPOOLED` | Server, migrations | Direct connection for DDL and dumps |
-| `NEON_AUTH_BASE_URL` | Server | Branch auth endpoint |
-| `NEON_AUTH_COOKIE_SECRET` | Server secret | 32+ chars |
-| `NEON_AUTH_WEBHOOK_PUBLIC_KEY` | Server | Ed25519 key for webhook signatures (exact name from the console) |
-| Google client id / secret | Neon console | Stored in Neon, not in Vercel, if the managed service holds them |
+| Variable                       | Scope              | Purpose                                                          |
+| ------------------------------ | ------------------ | ---------------------------------------------------------------- |
+| `DATABASE_URL`                 | Server             | Pooled connection for runtime queries                            |
+| `DATABASE_URL_UNPOOLED`        | Server, migrations | Direct connection for DDL and dumps                              |
+| `NEON_AUTH_BASE_URL`           | Server             | Branch auth endpoint                                             |
+| `NEON_AUTH_COOKIE_SECRET`      | Server secret      | 32+ chars                                                        |
+| `NEON_AUTH_WEBHOOK_PUBLIC_KEY` | Server             | Ed25519 key for webhook signatures (exact name from the console) |
+| Google client id / secret      | Neon console       | Stored in Neon, not in Vercel, if the managed service holds them |
 
 ### 14.2 Removed after cutover
 
@@ -1298,33 +1299,33 @@ Evaluate only after Phase 8 is stable. Possible path: keep the auth origin on a 
 
 ## 16. Open decisions
 
-| # | Decision | Options | Recommendation |
-| --- | --- | --- | --- |
-| 1 | Auth provider mode | Managed Auth / self-hosted Better Auth | Managed, if the Phase 1 spike passes. Revisit only if a required flow is missing. |
-| 2 | Password reset UI | Custom form / Better Auth UI views | Spike the custom form. If it is unsupported, mount the UI views at one route and keep the Formivo styling around them. |
-| 3 | Account deletion | Admin plugin / Neon API / in-app setting | Server route that deletes app data, then the auth user. Never delete from the browser. |
-| 4 | RLS | Grants only / RLS with `SET LOCAL` / Data API | Grants only in Phase 1. Add Data API + RLS later if the app moves more reads to the browser. |
-| 5 | Staff console | Separate env login / real account with `staff` role | Real account. Delete `ADMIN_*` variables. |
-| 6 | Teams | No UI / membership UI | Schema only. Do not sell seats. |
-| 7 | Submissions retention in the new product | Until deleted / automatic 12-month delete | Until deleted by the owner, with an explicit "delete form" flow. Simpler to explain. |
-| 8 | Announcement | One email / email plus reminder | One email plus one reminder. |
+| #   | Decision                                 | Options                                             | Recommendation                                                                                                         |
+| --- | ---------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | Auth provider mode                       | Managed Auth / self-hosted Better Auth              | Managed, if the Phase 1 spike passes. Revisit only if a required flow is missing.                                      |
+| 2   | Password reset UI                        | Custom form / Better Auth UI views                  | Spike the custom form. If it is unsupported, mount the UI views at one route and keep the Formivo styling around them. |
+| 3   | Account deletion                         | Admin plugin / Neon API / in-app setting            | Server route that deletes app data, then the auth user. Never delete from the browser.                                 |
+| 4   | RLS                                      | Grants only / RLS with `SET LOCAL` / Data API       | Grants only in Phase 1. Add Data API + RLS later if the app moves more reads to the browser.                           |
+| 5   | Staff console                            | Separate env login / real account with `staff` role | Real account. Delete `ADMIN_*` variables.                                                                              |
+| 6   | Teams                                    | No UI / membership UI                               | Schema only. Do not sell seats.                                                                                        |
+| 7   | Submissions retention in the new product | Until deleted / automatic 12-month delete           | Until deleted by the owner, with an explicit "delete form" flow. Simpler to explain.                                   |
+| 8   | Announcement                             | One email / email plus reminder                     | One email plus one reminder.                                                                                           |
 
 ## 17. Risks
 
-| # | Risk | Impact | Mitigation |
-| --- | --- | --- | --- |
-| 1 | Managed Auth cannot do custom password reset | Broken recovery flow | Spike first. Fallback: UI components or self-hosted Better Auth. |
-| 2 | Managed Auth cannot delete users in-app | Compliance gap | Use the Admin plugin or Neon API from a server route. Test it. |
-| 3 | Auth email depends on our webhook | Nobody can verify or reset | Keep the handler simple, monitor 5xx, add a fallback SMTP sender in the console. |
-| 4 | Auth user id is text, not uuid | Every FK and Polar id changes | Decide in the spike. Use `text` columns. Do not cast. |
-| 5 | Neon is AWS-only for Managed Auth | Latency for some users | Pick the closest region to the main user base. Accept it. |
-| 6 | No RLS | One missed filter leaks data | Mandatory tenant tests, one query module, app role with limited grants. |
-| 7 | Third-party data in old submissions | Legal and privacy exposure | Backup, short retention, delete, do not migrate. |
-| 8 | Announcement email lands in spam | Users lose data without warning | Warm the domain, send in batches, use a plain message, monitor bounces. |
-| 9 | Two auth systems during the transition | Split accounts and confusion | Cut over in one release. Do not run both for real users. |
-| 10 | Rate limits reset per instance | Abuse | Keep Postgres-backed limits, which are already distributed. |
-| 11 | Cron cleanup deletes live rows | Broken quotas | Delete only rows older than a safe window. Log counts. |
-| 12 | Vercel function limits | Slow intake under load | Keep intake to a few queries plus one function call. Measure in Phase 5. |
+| #   | Risk                                         | Impact                          | Mitigation                                                                       |
+| --- | -------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| 1   | Managed Auth cannot do custom password reset | Broken recovery flow            | Spike first. Fallback: UI components or self-hosted Better Auth.                 |
+| 2   | Managed Auth cannot delete users in-app      | Compliance gap                  | Use the Admin plugin or Neon API from a server route. Test it.                   |
+| 3   | Auth email depends on our webhook            | Nobody can verify or reset      | Keep the handler simple, monitor 5xx, add a fallback SMTP sender in the console. |
+| 4   | Auth user id is text, not uuid               | Every FK and Polar id changes   | Decide in the spike. Use `text` columns. Do not cast.                            |
+| 5   | Neon is AWS-only for Managed Auth            | Latency for some users          | Pick the closest region to the main user base. Accept it.                        |
+| 6   | No RLS                                       | One missed filter leaks data    | Mandatory tenant tests, one query module, app role with limited grants.          |
+| 7   | Third-party data in old submissions          | Legal and privacy exposure      | Backup, short retention, delete, do not migrate.                                 |
+| 8   | Announcement email lands in spam             | Users lose data without warning | Warm the domain, send in batches, use a plain message, monitor bounces.          |
+| 9   | Two auth systems during the transition       | Split accounts and confusion    | Cut over in one release. Do not run both for real users.                         |
+| 10  | Rate limits reset per instance               | Abuse                           | Keep Postgres-backed limits, which are already distributed.                      |
+| 11  | Cron cleanup deletes live rows               | Broken quotas                   | Delete only rows older than a safe window. Log counts.                           |
+| 12  | Vercel function limits                       | Slow intake under load          | Keep intake to a few queries plus one function call. Measure in Phase 5.         |
 
 ## 18. Verified facts and sources
 

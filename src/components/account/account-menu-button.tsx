@@ -21,7 +21,13 @@ const VIEWPORT_MARGIN = 8;
  * placed with fixed coordinates so it opens upward, never leaves the viewport and is
  * never clipped by the sidebar.
  */
-export function AccountMenuButton({ avatar, label, open, onOpenChange, children }: AccountMenuButtonProps) {
+export function AccountMenuButton({
+  avatar,
+  label,
+  open,
+  onOpenChange,
+  children,
+}: AccountMenuButtonProps) {
   const compact = useSidebarCollapsed();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);

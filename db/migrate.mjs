@@ -6,11 +6,11 @@
 //
 // Records each file in public.schema_migrations. Re-running is safe: applied
 // files are skipped. Never run this through the pooler.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
-import { Client } from 'pg';
+import { readdirSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { Client } from "pg";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -20,12 +20,12 @@ function env(name) {
   return value;
 }
 
-const url = env('MIGRATION_DATABASE_URL');
-const appPassword = env('APP_DB_PASSWORD');
-const workerPassword = env('WORKER_DB_PASSWORD');
+const url = env("MIGRATION_DATABASE_URL");
+const appPassword = env("APP_DB_PASSWORD");
+const workerPassword = env("WORKER_DB_PASSWORD");
 
-const files = readdirSync(join(here, 'migrations'))
-  .filter((name) => name.endsWith('.sql'))
+const files = readdirSync(join(here, "migrations"))
+  .filter((name) => name.endsWith(".sql"))
   .sort();
 
 const client = new Client({ connectionString: url });
@@ -40,19 +40,22 @@ try {
     )`);
 
   for (const file of files) {
-    const raw = readFileSync(join(here, 'migrations', file), 'utf8');
+    const raw = readFileSync(join(here, "migrations", file), "utf8");
     const sql = raw
-      .replaceAll('__APP_PASSWORD__', appPassword)
-      .replaceAll('__WORKER_PASSWORD__', workerPassword);
-    const checksum = createHash('sha256').update(raw).digest('hex');
+      .replaceAll("__APP_PASSWORD__", appPassword)
+      .replaceAll("__WORKER_PASSWORD__", workerPassword);
+    const checksum = createHash("sha256").update(raw).digest("hex");
 
-    const { rows } = await client.query('select checksum from public.schema_migrations where name = $1', [file]);
+    const { rows } = await client.query(
+      "select checksum from public.schema_migrations where name = $1",
+      [file],
+    );
     if (rows[0]?.checksum === checksum) {
       console.log(`skip    ${file}`);
       continue;
     }
 
-    await client.query('begin');
+    await client.query("begin");
     try {
       await client.query(sql);
       await client.query(
@@ -60,10 +63,10 @@ try {
          on conflict (name) do update set checksum = excluded.checksum, applied_at = now()`,
         [file, checksum],
       );
-      await client.query('commit');
+      await client.query("commit");
       console.log(`apply   ${file}`);
     } catch (error) {
-      await client.query('rollback');
+      await client.query("rollback");
       throw new Error(`${file}: ${error.message}`);
     }
   }
@@ -71,4 +74,4 @@ try {
   await client.end();
 }
 
-console.log('Migrations complete.');
+console.log("Migrations complete.");

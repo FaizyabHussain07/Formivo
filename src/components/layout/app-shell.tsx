@@ -74,7 +74,7 @@ export function AppShell({
             className={cn(
               "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground-secondary transition-colors hover:bg-surface-muted hover:text-foreground",
               collapsed
-                ? "absolute inset-0 m-auto size-full rounded-none border-0 opacity-0 focus-visible:opacity-100 group-hover/sidebar:opacity-100"
+                ? "absolute inset-0 m-auto size-full rounded-none border-0 opacity-0 group-hover/sidebar:opacity-100 focus-visible:opacity-100"
                 : "ml-1",
             )}
           >

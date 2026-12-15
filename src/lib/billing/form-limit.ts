@@ -23,10 +23,9 @@ export async function enforceActiveFormLimit(workspaceId: string): Promise<Limit
   const allowed = entitlements.plan.forms;
 
   const result = await withoutContext(async (client) => {
-    const { rows } = await client.query<{ result: { paused: Array<{ id: string; name: string }> } }>(
-      "select public.enforce_active_form_limit($1, $2) as result",
-      [workspaceId, allowed],
-    );
+    const { rows } = await client.query<{
+      result: { paused: Array<{ id: string; name: string }> };
+    }>("select public.enforce_active_form_limit($1, $2) as result", [workspaceId, allowed]);
     return rows[0]?.result ?? { paused: [] };
   });
 

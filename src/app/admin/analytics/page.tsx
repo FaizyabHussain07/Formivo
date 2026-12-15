@@ -4,7 +4,11 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireAdminSession } from "@/lib/admin/auth";
-import { getPlatformStats, listRecentSubmissions, type AdminSubmissionRow } from "@/lib/admin/metrics";
+import {
+  getPlatformStats,
+  listRecentSubmissions,
+  type AdminSubmissionRow,
+} from "@/lib/admin/metrics";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Admin analytics", robots: { index: false } };
@@ -12,7 +16,10 @@ export const instant = false;
 
 const MAX_HISTORY_DAYS = 30;
 
-function dailyBuckets(rows: AdminSubmissionRow[], days = MAX_HISTORY_DAYS): { date: string; count: number }[] {
+function dailyBuckets(
+  rows: AdminSubmissionRow[],
+  days = MAX_HISTORY_DAYS,
+): { date: string; count: number }[] {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
   start.setUTCDate(start.getUTCDate() - days + 1);
@@ -35,11 +42,15 @@ function dailyBuckets(rows: AdminSubmissionRow[], days = MAX_HISTORY_DAYS): { da
     .map(([date, count]) => ({ date, count }));
 }
 
-function trendChange(rows: AdminSubmissionRow[]): { current: number; previous: number; change: number } {
+function trendChange(rows: AdminSubmissionRow[]): {
+  current: number;
+  previous: number;
+  change: number;
+} {
   const byDay = dailyBuckets(rows, MAX_HISTORY_DAYS);
   const recent = byDay.slice(-7).reduce((sum, day) => sum + day.count, 0);
   const previous = byDay.slice(-14, -7).reduce((sum, day) => sum + day.count, 0);
-  const change = previous === 0 ? 0 : Math.round((recent - previous) / previous * 100);
+  const change = previous === 0 ? 0 : Math.round(((recent - previous) / previous) * 100);
   return { current: recent, previous, change };
 }
 
@@ -69,7 +80,9 @@ export default async function Page() {
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Submissions / day</p>
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                Submissions / day
+              </p>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-subtle text-accent">
                 <TrendingUp className="size-3.5" aria-hidden="true" />
               </span>
@@ -79,9 +92,11 @@ export default async function Page() {
             </p>
             <p className="mt-1 text-[11px] text-foreground-muted">Last 7 days vs previous 7 days</p>
             <p
-              className={trend.change === 0 ? "mt-1 text-[11px] text-foreground-muted" : `mt-1 text-[11px] ${
-                trend.change > 0 ? "text-accent" : "text-error"
-              }`}
+              className={
+                trend.change === 0
+                  ? "mt-1 text-[11px] text-foreground-muted"
+                  : `mt-1 text-[11px] ${trend.change > 0 ? "text-accent" : "text-error"}`
+              }
             >
               {trend.change === 0 ? "No change" : `${trend.change > 0 ? "+" : ""}${trend.change}%`}
             </p>
@@ -89,7 +104,9 @@ export default async function Page() {
 
           <div className="rounded-xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Recent submissions</p>
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                Recent submissions
+              </p>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-foreground-muted">
                 <Inbox className="size-3.5" aria-hidden="true" />
               </span>
@@ -102,7 +119,9 @@ export default async function Page() {
 
           <div className="rounded-xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] leading-4 font-medium text-foreground-muted">Active forms</p>
+              <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+                Active forms
+              </p>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-foreground-muted">
                 <Activity className="size-3.5" aria-hidden="true" />
               </span>
@@ -124,8 +143,8 @@ export default async function Page() {
               {stats.profiles}
             </p>
             <p className="mt-1 text-[11px] text-foreground-muted">
-              {stats.developers} developer{stats.developers === 1 ? "" : "s"},{" "}
-              {stats.clients} client{stats.clients === 1 ? "" : "s"}
+              {stats.developers} developer{stats.developers === 1 ? "" : "s"}, {stats.clients}{" "}
+              client{stats.clients === 1 ? "" : "s"}
             </p>
           </div>
         </section>
@@ -143,7 +162,8 @@ export default async function Page() {
               const buckets = dailyBuckets(submissions);
               const max = Math.max(1, ...buckets.map((d) => d.count));
               return buckets.map((day, index) => {
-                const height = day.count === 0 ? 2 : Math.max(4, Math.round((day.count / max) * 100));
+                const height =
+                  day.count === 0 ? 2 : Math.max(4, Math.round((day.count / max) * 100));
                 return (
                   <div
                     key={day.date}
@@ -172,7 +192,10 @@ export default async function Page() {
         <section className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
             <h2 className="text-sm font-semibold text-foreground">Recent submissions</h2>
-            <a href="/admin/submissions" className="text-xs font-medium text-accent hover:underline">
+            <a
+              href="/admin/submissions"
+              className="text-xs font-medium text-accent hover:underline"
+            >
               All recent
             </a>
           </div>
@@ -181,10 +204,18 @@ export default async function Page() {
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
                 <tr>
-                  <th scope="col" className="px-5 py-2.5">Form</th>
-                  <th scope="col" className="px-5 py-2.5">Status</th>
-                  <th scope="col" className="px-5 py-2.5">Origin</th>
-                  <th scope="col" className="px-5 py-2.5">Received</th>
+                  <th scope="col" className="px-5 py-2.5">
+                    Form
+                  </th>
+                  <th scope="col" className="px-5 py-2.5">
+                    Status
+                  </th>
+                  <th scope="col" className="px-5 py-2.5">
+                    Origin
+                  </th>
+                  <th scope="col" className="px-5 py-2.5">
+                    Received
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-foreground-secondary">
@@ -226,7 +257,7 @@ export default async function Page() {
           </div>
 
           <div className="mt-4 flex flex-col gap-3">
-            <p className="text-[12px] font-medium text-foreground-muted uppercase tracking-[0.06em]">
+            <p className="text-[12px] font-medium tracking-[0.06em] text-foreground-muted uppercase">
               Subscriptions by plan
             </p>
             {stats.subscriptions.length === 0 ? (

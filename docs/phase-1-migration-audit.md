@@ -19,18 +19,18 @@ Anything that could not be inspected is listed as **Not verified** instead of gu
 
 ### 1.1 Stack as declared in the repository
 
-| Item | Value | Source |
-| --- | --- | --- |
-| Framework | Next.js `16.4.6`, App Router | `package.json` |
-| React | `19.3.0` | `package.json` |
-| Language | TypeScript `5`, `strict`, `noUncheckedIndexedAccess` | `tsconfig.json` |
-| Styling | Tailwind CSS `4` through `@tailwindcss/turbopack` | `package.json`, `next.config.ts` |
-| Data | Supabase Postgres + Supabase Auth + RLS | `src/lib/supabase/*`, `supabase/migrations/*` |
-| Billing | Polar SDK `@polar-sh/sdk/2026-10` | `src/lib/billing/polar.ts` |
-| Email | Resend REST API (no SDK) | `src/lib/email/resend.ts` |
-| Cache | `cacheComponents: true`, `partialPrefetching: true` | `next.config.ts` |
-| Deployment | Vercel (no `vercel.json`, no `Dockerfile`, no `wrangler.toml`) | repository root |
-| Runtime | Node `>=20.9.0`, `.nvmrc` = `24` | `package.json`, `.nvmrc` |
+| Item       | Value                                                          | Source                                        |
+| ---------- | -------------------------------------------------------------- | --------------------------------------------- |
+| Framework  | Next.js `16.4.6`, App Router                                   | `package.json`                                |
+| React      | `19.3.0`                                                       | `package.json`                                |
+| Language   | TypeScript `5`, `strict`, `noUncheckedIndexedAccess`           | `tsconfig.json`                               |
+| Styling    | Tailwind CSS `4` through `@tailwindcss/turbopack`              | `package.json`, `next.config.ts`              |
+| Data       | Supabase Postgres + Supabase Auth + RLS                        | `src/lib/supabase/*`, `supabase/migrations/*` |
+| Billing    | Polar SDK `@polar-sh/sdk/2026-10`                              | `src/lib/billing/polar.ts`                    |
+| Email      | Resend REST API (no SDK)                                       | `src/lib/email/resend.ts`                     |
+| Cache      | `cacheComponents: true`, `partialPrefetching: true`            | `next.config.ts`                              |
+| Deployment | Vercel (no `vercel.json`, no `Dockerfile`, no `wrangler.toml`) | repository root                               |
+| Runtime    | Node `>=20.9.0`, `.nvmrc` = `24`                               | `package.json`, `.nvmrc`                      |
 
 ### 1.2 Rendering and routing
 
@@ -104,35 +104,35 @@ Anything that could not be inspected is listed as **Not verified** instead of gu
 
 ### 2.1 Packages
 
-| Package | Version | Where |
-| --- | --- | --- |
-| `@supabase/ssr` | `^0.12.7` | `src/lib/supabase/server.ts`, `src/proxy.ts` |
+| Package                 | Version    | Where                                                                                          |
+| ----------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `@supabase/ssr`         | `^0.12.7`  | `src/lib/supabase/server.ts`, `src/proxy.ts`                                                   |
 | `@supabase/supabase-js` | `^2.118.0` | `src/lib/supabase/admin.ts`, types in `src/lib/auth/viewer.ts`, `src/lib/auth/verification.ts` |
 
 ### 2.2 Code files
 
-| File | Supabase surface |
-| --- | --- |
-| `src/lib/supabase/server.ts` | `createServerClient` with cookies; session-bound client |
-| `src/lib/supabase/admin.ts` | `createClient` with service role; cached singleton |
-| `src/lib/supabase/database.types.ts` | Hand-written `Database` type for all 13 tables and 5 RPCs |
-| `src/proxy.ts` | `createServerClient`, `auth.getUser()` for cookie refresh |
-| `src/lib/auth/viewer.ts` | `auth.getUser()`, `User` type, `rpc("api_initialize_developer_account")`, service-role `.from()` |
-| `src/lib/auth/verification.ts` | `auth.admin.updateUserById`, raw `fetch` to `/auth/v1/admin/users`, `auth.admin.updateUserById({ email_confirm: true })` |
-| `src/lib/auth/roles.ts` | service-role reads of `account_roles` |
-| `src/lib/authorization/ownership.ts` | service-role reads of `workspaces`, `subscriptions`, `forms`, `form_client_permissions` |
-| `src/lib/billing/entitlements.ts`, `form-limit.ts`, `polar.ts` | service-role reads/writes |
-| `src/lib/forms/service.ts`, `origins.ts` | service-role reads/writes, `Json` type |
-| `src/lib/submissions/service.ts`, `queries.ts`, `export.ts`, `validation.ts` | service-role reads/writes, RPC `api_record_submission`, `consume_rate_limit`, `Json` type |
-| `src/lib/invitations/service.ts` | service-role CRUD, RPC `api_accept_client_invitation`, `auth.admin.getUserById` |
-| `src/lib/admin/metrics.ts` | service-role reads, `isSupabaseAdminConfigured()` |
-| `src/lib/analytics.ts` | service-role read for server analytics |
-| `src/app/(auth)/actions.ts` | `signUp`, `signInWithPassword`, `resetPasswordForEmail`, `getUser`, `updateUser`, `signOut` |
-| `src/app/(auth)/verify/actions.ts` | `admin.auth.admin.generateLink({ type: "magiclink" })`, `verifyOtp` |
-| `src/app/auth/callback/route.ts` | `exchangeCodeForSession` |
-| `src/app/account-actions.ts` | `signInWithPassword` (re-auth), `updateUser` |
-| `src/app/(developer)/settings/actions.ts`, `dashboard/actions.ts` | service-role writes |
-| `src/lib/env/schema.ts`, `server.ts`, `public.ts`, `integrations.ts` | Environment validation for Supabase and `IntegrationName` union |
+| File                                                                         | Supabase surface                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/supabase/server.ts`                                                 | `createServerClient` with cookies; session-bound client                                                                  |
+| `src/lib/supabase/admin.ts`                                                  | `createClient` with service role; cached singleton                                                                       |
+| `src/lib/supabase/database.types.ts`                                         | Hand-written `Database` type for all 13 tables and 5 RPCs                                                                |
+| `src/proxy.ts`                                                               | `createServerClient`, `auth.getUser()` for cookie refresh                                                                |
+| `src/lib/auth/viewer.ts`                                                     | `auth.getUser()`, `User` type, `rpc("api_initialize_developer_account")`, service-role `.from()`                         |
+| `src/lib/auth/verification.ts`                                               | `auth.admin.updateUserById`, raw `fetch` to `/auth/v1/admin/users`, `auth.admin.updateUserById({ email_confirm: true })` |
+| `src/lib/auth/roles.ts`                                                      | service-role reads of `account_roles`                                                                                    |
+| `src/lib/authorization/ownership.ts`                                         | service-role reads of `workspaces`, `subscriptions`, `forms`, `form_client_permissions`                                  |
+| `src/lib/billing/entitlements.ts`, `form-limit.ts`, `polar.ts`               | service-role reads/writes                                                                                                |
+| `src/lib/forms/service.ts`, `origins.ts`                                     | service-role reads/writes, `Json` type                                                                                   |
+| `src/lib/submissions/service.ts`, `queries.ts`, `export.ts`, `validation.ts` | service-role reads/writes, RPC `api_record_submission`, `consume_rate_limit`, `Json` type                                |
+| `src/lib/invitations/service.ts`                                             | service-role CRUD, RPC `api_accept_client_invitation`, `auth.admin.getUserById`                                          |
+| `src/lib/admin/metrics.ts`                                                   | service-role reads, `isSupabaseAdminConfigured()`                                                                        |
+| `src/lib/analytics.ts`                                                       | service-role read for server analytics                                                                                   |
+| `src/app/(auth)/actions.ts`                                                  | `signUp`, `signInWithPassword`, `resetPasswordForEmail`, `getUser`, `updateUser`, `signOut`                              |
+| `src/app/(auth)/verify/actions.ts`                                           | `admin.auth.admin.generateLink({ type: "magiclink" })`, `verifyOtp`                                                      |
+| `src/app/auth/callback/route.ts`                                             | `exchangeCodeForSession`                                                                                                 |
+| `src/app/account-actions.ts`                                                 | `signInWithPassword` (re-auth), `updateUser`                                                                             |
+| `src/app/(developer)/settings/actions.ts`, `dashboard/actions.ts`            | service-role writes                                                                                                      |
+| `src/lib/env/schema.ts`, `server.ts`, `public.ts`, `integrations.ts`         | Environment validation for Supabase and `IntegrationName` union                                                          |
 
 ### 2.3 Database objects
 
@@ -232,25 +232,25 @@ All entry points are in `src/app/(auth)/actions.ts`, `src/app/(auth)/verify/acti
 `src/app/auth/callback/route.ts`, `src/app/account-actions.ts`, `src/proxy.ts` and
 `src/lib/auth/*`.
 
-| Step | Current implementation | Supabase surface |
-| --- | --- | --- |
-| 1. Registration | `signUpAction` validates email/password (8–72 chars), checks display name, rejects a missing session, then `auth.signUp` with `display_name` and attribution in user metadata | `signUp` |
-| 2. Email verification | Formivo's own six-digit code. `issueVerificationCode` hashes `userId:code` with SHA-256, sends it with Resend, stores hash/TTL/attempts in `app_metadata.formivo_verification`. `verifyEmailCode` compares in constant time, caps attempts at 5, TTL 15 min, then sets `email_confirm: true` | `auth.admin.updateUserById` |
-| 3. Post-verification session | If no session exists, `admin.auth.admin.generateLink({ type: "magiclink" })` + `verifyOtp({ token_hash })` creates cookies | `admin.generateLink`, `verifyOtp` |
-| 4. Password login | `signInAction` → `signInWithPassword`. An unconfirmed account is sent to `/verify` with a new code instead of a dead end | `signInWithPassword` |
-| 5. Google login | **Not implemented.** No OAuth call, button or provider | — |
-| 6. Password reset | `requestPasswordResetAction` → `resetPasswordForEmail` with redirect to `/auth/callback?next=/reset-password`. The link is delivered by Supabase's mailer, not Resend | `resetPasswordForEmail` |
-| 7. Reset completion | `/auth/callback` → `exchangeCodeForSession`, then `updatePasswordAction` → `auth.updateUser({ password })` | `exchangeCodeForSession`, `updateUser` |
-| 8. Session creation | Supabase SSR cookies, `httpOnly`, `sameSite=lax`, `secure` in production | `@supabase/ssr` |
-| 9. Session validation | `getSessionUser()` → `auth.getUser()` (JWT verified by Supabase), cached per request with React `cache` | `getUser` |
-| 10. Route protection | `src/proxy.ts` refresh + redirects; `requireDeveloper` / `requireClient` / `requireSessionUser` in `viewer.ts` | `getUser` |
-| 11. Account bootstrap | `ensureAccountForSession` reads `account_roles`, then `api_initialize_developer_account` or a client profile/role insert. It detects pending invitations by email | RPC + service-role tables |
-| 12. Email verification gate | `isAccountVerified` = `email_confirmed_at` OR `app_metadata.formivo_verification.verified_at`. Unverified sessions redirect to `/verify` | `User` fields, `app_metadata` |
-| 13. Logout | `signOutAction` → `auth.signOut()`, redirect `/login` | `signOut` |
-| 14. Profile update | `updateProfileAction` upserts `profiles.display_name`, then `auth.updateUser({ data: { display_name } })` | `updateUser` |
-| 15. Password change | `changePasswordAction` reverifies with `signInWithPassword`, then `auth.updateUser({ password })` | two calls |
-| 16. Account deletion | **Not implemented.** No `deleteUser`, no settings action | — |
-| 17. Admin console | Separate `formivo_admin` HMAC cookie, env credentials, in-memory throttle (`src/lib/admin/auth.ts`) | None |
+| Step                         | Current implementation                                                                                                                                                                                                                                                                       | Supabase surface                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1. Registration              | `signUpAction` validates email/password (8–72 chars), checks display name, rejects a missing session, then `auth.signUp` with `display_name` and attribution in user metadata                                                                                                                | `signUp`                               |
+| 2. Email verification        | Formivo's own six-digit code. `issueVerificationCode` hashes `userId:code` with SHA-256, sends it with Resend, stores hash/TTL/attempts in `app_metadata.formivo_verification`. `verifyEmailCode` compares in constant time, caps attempts at 5, TTL 15 min, then sets `email_confirm: true` | `auth.admin.updateUserById`            |
+| 3. Post-verification session | If no session exists, `admin.auth.admin.generateLink({ type: "magiclink" })` + `verifyOtp({ token_hash })` creates cookies                                                                                                                                                                   | `admin.generateLink`, `verifyOtp`      |
+| 4. Password login            | `signInAction` → `signInWithPassword`. An unconfirmed account is sent to `/verify` with a new code instead of a dead end                                                                                                                                                                     | `signInWithPassword`                   |
+| 5. Google login              | **Not implemented.** No OAuth call, button or provider                                                                                                                                                                                                                                       | —                                      |
+| 6. Password reset            | `requestPasswordResetAction` → `resetPasswordForEmail` with redirect to `/auth/callback?next=/reset-password`. The link is delivered by Supabase's mailer, not Resend                                                                                                                        | `resetPasswordForEmail`                |
+| 7. Reset completion          | `/auth/callback` → `exchangeCodeForSession`, then `updatePasswordAction` → `auth.updateUser({ password })`                                                                                                                                                                                   | `exchangeCodeForSession`, `updateUser` |
+| 8. Session creation          | Supabase SSR cookies, `httpOnly`, `sameSite=lax`, `secure` in production                                                                                                                                                                                                                     | `@supabase/ssr`                        |
+| 9. Session validation        | `getSessionUser()` → `auth.getUser()` (JWT verified by Supabase), cached per request with React `cache`                                                                                                                                                                                      | `getUser`                              |
+| 10. Route protection         | `src/proxy.ts` refresh + redirects; `requireDeveloper` / `requireClient` / `requireSessionUser` in `viewer.ts`                                                                                                                                                                               | `getUser`                              |
+| 11. Account bootstrap        | `ensureAccountForSession` reads `account_roles`, then `api_initialize_developer_account` or a client profile/role insert. It detects pending invitations by email                                                                                                                            | RPC + service-role tables              |
+| 12. Email verification gate  | `isAccountVerified` = `email_confirmed_at` OR `app_metadata.formivo_verification.verified_at`. Unverified sessions redirect to `/verify`                                                                                                                                                     | `User` fields, `app_metadata`          |
+| 13. Logout                   | `signOutAction` → `auth.signOut()`, redirect `/login`                                                                                                                                                                                                                                        | `signOut`                              |
+| 14. Profile update           | `updateProfileAction` upserts `profiles.display_name`, then `auth.updateUser({ data: { display_name } })`                                                                                                                                                                                    | `updateUser`                           |
+| 15. Password change          | `changePasswordAction` reverifies with `signInWithPassword`, then `auth.updateUser({ password })`                                                                                                                                                                                            | two calls                              |
+| 16. Account deletion         | **Not implemented.** No `deleteUser`, no settings action                                                                                                                                                                                                                                     | —                                      |
+| 17. Admin console            | Separate `formivo_admin` HMAC cookie, env credentials, in-memory throttle (`src/lib/admin/auth.ts`)                                                                                                                                                                                          | None                                   |
 
 Files and components that depend on Supabase Auth:
 
@@ -270,48 +270,48 @@ must be redesigned, not just re-pointed.
 
 ## 5. API endpoint inventory
 
-| Route | Methods | Auth | Purpose |
-| --- | --- | --- | --- |
-| `src/app/api/f/[formId]/route.ts` | `POST`, `OPTIONS`, `GET` (405) | Public | Submission intake. 256 KB cap, JSON/form/multipart (text only), honeypot, idempotency key, origin allow-list and CORS, HTML or JSON response, `_redirect` |
-| `src/app/api/health/route.ts` | `GET` | Public | `{ status: "ok" }`, no database check |
-| `src/app/api/session/route.ts` | `GET` | Session | `{ authenticated: boolean }` only |
-| `src/app/api/submissions/export/route.ts` | `GET` | Session | CSV export, developer or client, server-side entitlement check |
-| `src/app/api/webhooks/polar/route.ts` | `POST` | Signature | Raw body, Standard Webhooks signature, 403 on invalid, 200 on handled/duplicate |
-| `src/app/auth/callback/route.ts` | `GET` | — | Supabase code exchange, account bootstrap, role-aware redirect |
-| `src/app/checkout/[plan]/route.ts` | `GET` | Optional session | Carries a chosen plan into signup or billing; never grants a plan |
-| `src/app/(marketing)/blog/rss.xml/route.ts` | `GET` | Public | RSS |
-| `src/app/llms.txt/route.ts`, `llms-full.txt/route.ts`, `og/route.tsx` | `GET` | Public | SEO/LLM artifacts |
+| Route                                                                 | Methods                        | Auth             | Purpose                                                                                                                                                   |
+| --------------------------------------------------------------------- | ------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/api/f/[formId]/route.ts`                                     | `POST`, `OPTIONS`, `GET` (405) | Public           | Submission intake. 256 KB cap, JSON/form/multipart (text only), honeypot, idempotency key, origin allow-list and CORS, HTML or JSON response, `_redirect` |
+| `src/app/api/health/route.ts`                                         | `GET`                          | Public           | `{ status: "ok" }`, no database check                                                                                                                     |
+| `src/app/api/session/route.ts`                                        | `GET`                          | Session          | `{ authenticated: boolean }` only                                                                                                                         |
+| `src/app/api/submissions/export/route.ts`                             | `GET`                          | Session          | CSV export, developer or client, server-side entitlement check                                                                                            |
+| `src/app/api/webhooks/polar/route.ts`                                 | `POST`                         | Signature        | Raw body, Standard Webhooks signature, 403 on invalid, 200 on handled/duplicate                                                                           |
+| `src/app/auth/callback/route.ts`                                      | `GET`                          | —                | Supabase code exchange, account bootstrap, role-aware redirect                                                                                            |
+| `src/app/checkout/[plan]/route.ts`                                    | `GET`                          | Optional session | Carries a chosen plan into signup or billing; never grants a plan                                                                                         |
+| `src/app/(marketing)/blog/rss.xml/route.ts`                           | `GET`                          | Public           | RSS                                                                                                                                                       |
+| `src/app/llms.txt/route.ts`, `llms-full.txt/route.ts`, `og/route.tsx` | `GET`                          | Public           | SEO/LLM artifacts                                                                                                                                         |
 
 Server actions (all `"use server"`):
 
-| File | Actions |
-| --- | --- |
-| `src/app/(auth)/actions.ts` | `signUpAction`, `signInAction`, `requestPasswordResetAction`, `updatePasswordAction`, `signOutAction` |
-| `src/app/(auth)/verify/actions.ts` | `verifyEmailOtpAction`, `resendVerificationAction` |
-| `src/app/account-actions.ts` | `updateProfileAction`, `changePasswordAction` |
-| `src/app/(developer)/forms/actions.ts` | create/update/pause/origins/test submission |
-| `src/app/(developer)/submissions/actions.ts` | `updateLeadStatusAction`, `updateLeadStatusWithFeedbackAction` |
-| `src/app/(developer)/clients/actions.ts` | invite, revoke invitation, revoke access |
-| `src/app/(developer)/billing/actions.ts` | `startCheckoutAction`, `openBillingPortalAction` |
-| `src/app/(developer)/settings/actions.ts` | `updateWorkspaceAction` |
-| `src/app/(developer)/dashboard/actions.ts` | tour complete/restart |
-| `src/app/invite/[token]/actions.ts` | `acceptInvitationAction` |
-| `src/app/admin/actions.ts` | admin login/logout |
+| File                                         | Actions                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/app/(auth)/actions.ts`                  | `signUpAction`, `signInAction`, `requestPasswordResetAction`, `updatePasswordAction`, `signOutAction` |
+| `src/app/(auth)/verify/actions.ts`           | `verifyEmailOtpAction`, `resendVerificationAction`                                                    |
+| `src/app/account-actions.ts`                 | `updateProfileAction`, `changePasswordAction`                                                         |
+| `src/app/(developer)/forms/actions.ts`       | create/update/pause/origins/test submission                                                           |
+| `src/app/(developer)/submissions/actions.ts` | `updateLeadStatusAction`, `updateLeadStatusWithFeedbackAction`                                        |
+| `src/app/(developer)/clients/actions.ts`     | invite, revoke invitation, revoke access                                                              |
+| `src/app/(developer)/billing/actions.ts`     | `startCheckoutAction`, `openBillingPortalAction`                                                      |
+| `src/app/(developer)/settings/actions.ts`    | `updateWorkspaceAction`                                                                               |
+| `src/app/(developer)/dashboard/actions.ts`   | tour complete/restart                                                                                 |
+| `src/app/invite/[token]/actions.ts`          | `acceptInvitationAction`                                                                              |
+| `src/app/admin/actions.ts`                   | admin login/logout                                                                                    |
 
 ---
 
 ## 6. Third-party integration inventory
 
-| Provider | Use | Files | Credentials |
-| --- | --- | --- | --- |
-| Supabase | Postgres, Auth, RLS, RPC, admin user API | §2 | URL, anon key, service-role key |
-| Resend | Verification code email, client invitation email. REST `POST https://api.resend.com/emails` | `src/lib/email/resend.ts` | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` |
-| Polar | Checkout, subscription plan change, customer portal, signed webhooks | `src/lib/billing/polar.ts`, `src/app/api/webhooks/polar/route.ts` | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, six product ids, `POLAR_SERVER` |
-| GA4 | Browser analytics, Consent Mode v2 | `src/components/analytics/ga-script.tsx`, `src/lib/analytics/*` | `NEXT_PUBLIC_GA_MEASUREMENT_ID` |
-| PostHog | Product analytics, optional replay | `src/lib/analytics/client.ts` | `NEXT_PUBLIC_POSTHOG_KEY`, host, replay flag |
-| Microsoft Clarity | Heatmaps | CSP only; loaded elsewhere in analytics client | none in env |
-| datafa.st | Cookieless page analytics | `src/app/layout.tsx` (hard-coded site id) | none |
-| Google/Bing | Site ownership meta tags | `src/app/layout.tsx` | `NEXT_PUBLIC_*_SITE_VERIFICATION` |
+| Provider          | Use                                                                                         | Files                                                             | Credentials                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Supabase          | Postgres, Auth, RLS, RPC, admin user API                                                    | §2                                                                | URL, anon key, service-role key                                               |
+| Resend            | Verification code email, client invitation email. REST `POST https://api.resend.com/emails` | `src/lib/email/resend.ts`                                         | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`                                         |
+| Polar             | Checkout, subscription plan change, customer portal, signed webhooks                        | `src/lib/billing/polar.ts`, `src/app/api/webhooks/polar/route.ts` | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, six product ids, `POLAR_SERVER` |
+| GA4               | Browser analytics, Consent Mode v2                                                          | `src/components/analytics/ga-script.tsx`, `src/lib/analytics/*`   | `NEXT_PUBLIC_GA_MEASUREMENT_ID`                                               |
+| PostHog           | Product analytics, optional replay                                                          | `src/lib/analytics/client.ts`                                     | `NEXT_PUBLIC_POSTHOG_KEY`, host, replay flag                                  |
+| Microsoft Clarity | Heatmaps                                                                                    | CSP only; loaded elsewhere in analytics client                    | none in env                                                                   |
+| datafa.st         | Cookieless page analytics                                                                   | `src/app/layout.tsx` (hard-coded site id)                         | none                                                                          |
+| Google/Bing       | Site ownership meta tags                                                                    | `src/app/layout.tsx`                                              | `NEXT_PUBLIC_*_SITE_VERIFICATION`                                             |
 
 Not present: storage, uploads, queues, cron, webhooks other than Polar, Slack,
 Zapier, Sheets, CAPTCHA, SMS.
@@ -334,28 +334,28 @@ Email workflows that do **not** exist, although the schema or marketing may impl
 
 ## 7. Existing feature dependency map
 
-| Feature | Entry point | Tables | Auth | Third party |
-| --- | --- | --- | --- | --- |
-| Registration | `signUpAction` | `profiles`, `account_roles`, `workspaces`, `subscriptions` via RPC | `auth.signUp`, admin `updateUserById` | Resend |
-| Email verification | `verifyEmailOtpAction` | none (state in `app_metadata`) | admin `updateUserById`, `generateLink`, `verifyOtp` | Resend |
-| Login / logout | `signInAction`, `signOutAction` | `account_roles` | `signInWithPassword`, `signOut` | — |
-| Password reset | `requestPasswordResetAction`, `updatePasswordAction` | none | `resetPasswordForEmail`, `updateUser` | Supabase mailer |
-| Onboarding | `ensureAccountForSession` | `profiles`, `account_roles`, `workspaces`, `forms` (starter), `subscriptions` | admin API | — |
-| Dashboard | `(developer)/dashboard` | `workspaces`, `forms`, `submissions`, `subscriptions`, `usage_periods` | `requireDeveloper` | — |
-| Form create/edit/pause | `(developer)/forms/actions.ts` | `forms`, `audit_logs`, `usage_periods` | `requireDeveloper` | — |
-| Endpoint generation | `src/lib/forms/service.ts` | none | — | — |
-| Public submission | `api/f/[formId]` | `forms`, `submissions`, `usage_periods`, `submission_idempotency`, `rate_limit_buckets` | none | — |
-| Lead management | `(developer)/submissions` | `submissions`, `forms`, `audit_logs` | `requireDeveloper` | — |
-| Client portal | `src/app/client`, `requireClientForm` | `form_client_permissions`, `forms`, `submissions`, `profiles` | `requireClient` | — |
-| Invitations | `inviteClientAction`, `acceptInvitationAction` | `client_invitations`, `form_client_permissions`, `account_roles`, `audit_logs` | session + admin user lookup | Resend |
-| Billing | `(developer)/billing`, `startCheckoutAction` | `subscriptions`, `audit_logs`, `webhook_events` | `requireDeveloper` | Polar |
-| Analytics | `(developer)/analytics`, `(developer)/forms/[id]/analytics` | `submissions`, `forms` | `requireDeveloper` | GA/PostHog (browser) |
-| CSV export | `api/submissions/export` | `submissions`, `forms`, `subscriptions`, `usage_periods`, `audit_logs` | session | — |
-| Settings | `settings/actions.ts`, `account-actions.ts` | `profiles`, `workspaces` | session | — |
-| Admin console | `src/app/admin` | all tables, read-only + audit insert | own cookie | — |
-| Team/agency | Not implemented. `teamSeats: 1` in `src/lib/billing/plans.ts`; no membership table | — | — | — |
-| Account deletion | Not implemented | — | — | — |
-| Data export | CSV of submissions only. No account/profile/JSON export | — | — | — |
+| Feature                | Entry point                                                                        | Tables                                                                                  | Auth                                                | Third party          |
+| ---------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------- |
+| Registration           | `signUpAction`                                                                     | `profiles`, `account_roles`, `workspaces`, `subscriptions` via RPC                      | `auth.signUp`, admin `updateUserById`               | Resend               |
+| Email verification     | `verifyEmailOtpAction`                                                             | none (state in `app_metadata`)                                                          | admin `updateUserById`, `generateLink`, `verifyOtp` | Resend               |
+| Login / logout         | `signInAction`, `signOutAction`                                                    | `account_roles`                                                                         | `signInWithPassword`, `signOut`                     | —                    |
+| Password reset         | `requestPasswordResetAction`, `updatePasswordAction`                               | none                                                                                    | `resetPasswordForEmail`, `updateUser`               | Supabase mailer      |
+| Onboarding             | `ensureAccountForSession`                                                          | `profiles`, `account_roles`, `workspaces`, `forms` (starter), `subscriptions`           | admin API                                           | —                    |
+| Dashboard              | `(developer)/dashboard`                                                            | `workspaces`, `forms`, `submissions`, `subscriptions`, `usage_periods`                  | `requireDeveloper`                                  | —                    |
+| Form create/edit/pause | `(developer)/forms/actions.ts`                                                     | `forms`, `audit_logs`, `usage_periods`                                                  | `requireDeveloper`                                  | —                    |
+| Endpoint generation    | `src/lib/forms/service.ts`                                                         | none                                                                                    | —                                                   | —                    |
+| Public submission      | `api/f/[formId]`                                                                   | `forms`, `submissions`, `usage_periods`, `submission_idempotency`, `rate_limit_buckets` | none                                                | —                    |
+| Lead management        | `(developer)/submissions`                                                          | `submissions`, `forms`, `audit_logs`                                                    | `requireDeveloper`                                  | —                    |
+| Client portal          | `src/app/client`, `requireClientForm`                                              | `form_client_permissions`, `forms`, `submissions`, `profiles`                           | `requireClient`                                     | —                    |
+| Invitations            | `inviteClientAction`, `acceptInvitationAction`                                     | `client_invitations`, `form_client_permissions`, `account_roles`, `audit_logs`          | session + admin user lookup                         | Resend               |
+| Billing                | `(developer)/billing`, `startCheckoutAction`                                       | `subscriptions`, `audit_logs`, `webhook_events`                                         | `requireDeveloper`                                  | Polar                |
+| Analytics              | `(developer)/analytics`, `(developer)/forms/[id]/analytics`                        | `submissions`, `forms`                                                                  | `requireDeveloper`                                  | GA/PostHog (browser) |
+| CSV export             | `api/submissions/export`                                                           | `submissions`, `forms`, `subscriptions`, `usage_periods`, `audit_logs`                  | session                                             | —                    |
+| Settings               | `settings/actions.ts`, `account-actions.ts`                                        | `profiles`, `workspaces`                                                                | session                                             | —                    |
+| Admin console          | `src/app/admin`                                                                    | all tables, read-only + audit insert                                                    | own cookie                                          | —                    |
+| Team/agency            | Not implemented. `teamSeats: 1` in `src/lib/billing/plans.ts`; no membership table | —                                                                                       | —                                                   | —                    |
+| Account deletion       | Not implemented                                                                    | —                                                                                       | —                                                   | —                    |
+| Data export            | CSV of submissions only. No account/profile/JSON export                            | —                                                                                       | —                                                   | —                    |
 
 ---
 
@@ -435,25 +435,25 @@ Severity is for the migration window, not a claim about production exploitation.
 
 ## 9. Migration risks
 
-| # | Risk | Impact | Mitigation |
-| --- | --- | --- | --- |
-| 1 | Restoring `public` alone loses Auth data | Users cannot log in, profiles orphaned | Never restore `public` as the whole migration; plan auth separately |
-| 2 | `auth.users` FKs break `pg_restore` | Restore fails or FKs silently dropped | Dump schema, strip those FK statements, re-add against `neon_auth."user"` |
-| 3 | Password hash incompatibility | Every email/password user is locked out | Forced reset or magic link, or self-hosted Better Auth with bcrypt verify; decide first |
-| 4 | User ID format/type change | Every `owner_user_id`, `client_user_id`, `actor_user_id` and Polar `external_customer_id` breaks | Verify Neon user id type; if it differs, keep a `legacy_supabase_id` mapping column and translate at the boundary |
-| 5 | Polar `external_customer_id` is the Supabase user id | Existing subscriptions no longer resolve to a workspace; webhooks return `unknown_workspace` | Keep a mapping table `user_id_map(legacy_id, new_id)` and resolve in `resolveWorkspace()` |
-| 6 | Neon Managed Auth cannot verify existing bcrypt hashes | Same as 3 | Same as 3 |
-| 7 | Managed Auth email customization is webhook-only | No branded verification/reset without a handler | Implement `send.otp` / `send.magic_link` webhook → Resend |
-| 8 | Neon Auth + Cloudflare Workers is not documented | A later target may need self-hosted Better Auth or a separate auth origin | Treat Workers as a separate phase; do not promise it now |
-| 9 | Schema constraint blocks Lite | Paid Lite customers cannot be stored | Add `light` to `plan_key` check in a forward migration before any checkout |
-| 10 | RLS policies reference `auth.uid()` and `anon`/`authenticated` | Policies fail to create or never match on Neon | Decide: keep RLS for the Data API (map `anon`→`anonymous`, add `auth.uid()`), or drop RLS and document service-role-only access |
-| 11 | Neon connection limits under serverless | Connection storms from route handlers | Use pooled `-pooler` string for runtime, direct for migrations; or `@neondatabase/serverless` HTTP |
-| 12 | Dual-running Supabase and Neon auth | Two session systems, split-brain accounts | Cut over auth in one release behind a flag; never write both |
-| 13 | `@supabase/ssr` cookie format and Neon cookie collide | Users signed out or sessions confused | Use distinct cookie names/prefix and delete Supabase cookies on cutover |
-| 14 | Data drift during dump/restore | Submissions lost between dump and cutover | Maintenance window, or logical replication with write freeze at cutover |
-| 15 | Cron/background work | None exists, so no queue to migrate | No action; keep it that way until explicitly designed |
-| 16 | Missing verification for email change | Supabase handles email change confirmation; Better Auth may not | Add explicit confirm-email flow if email change is offered |
-| 17 | Test harness is Supabase-shaped | DB tests will not prove Neon behavior | Add a Neon-branch test target in Phase 2 |
+| #   | Risk                                                           | Impact                                                                                           | Mitigation                                                                                                                      |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Restoring `public` alone loses Auth data                       | Users cannot log in, profiles orphaned                                                           | Never restore `public` as the whole migration; plan auth separately                                                             |
+| 2   | `auth.users` FKs break `pg_restore`                            | Restore fails or FKs silently dropped                                                            | Dump schema, strip those FK statements, re-add against `neon_auth."user"`                                                       |
+| 3   | Password hash incompatibility                                  | Every email/password user is locked out                                                          | Forced reset or magic link, or self-hosted Better Auth with bcrypt verify; decide first                                         |
+| 4   | User ID format/type change                                     | Every `owner_user_id`, `client_user_id`, `actor_user_id` and Polar `external_customer_id` breaks | Verify Neon user id type; if it differs, keep a `legacy_supabase_id` mapping column and translate at the boundary               |
+| 5   | Polar `external_customer_id` is the Supabase user id           | Existing subscriptions no longer resolve to a workspace; webhooks return `unknown_workspace`     | Keep a mapping table `user_id_map(legacy_id, new_id)` and resolve in `resolveWorkspace()`                                       |
+| 6   | Neon Managed Auth cannot verify existing bcrypt hashes         | Same as 3                                                                                        | Same as 3                                                                                                                       |
+| 7   | Managed Auth email customization is webhook-only               | No branded verification/reset without a handler                                                  | Implement `send.otp` / `send.magic_link` webhook → Resend                                                                       |
+| 8   | Neon Auth + Cloudflare Workers is not documented               | A later target may need self-hosted Better Auth or a separate auth origin                        | Treat Workers as a separate phase; do not promise it now                                                                        |
+| 9   | Schema constraint blocks Lite                                  | Paid Lite customers cannot be stored                                                             | Add `light` to `plan_key` check in a forward migration before any checkout                                                      |
+| 10  | RLS policies reference `auth.uid()` and `anon`/`authenticated` | Policies fail to create or never match on Neon                                                   | Decide: keep RLS for the Data API (map `anon`→`anonymous`, add `auth.uid()`), or drop RLS and document service-role-only access |
+| 11  | Neon connection limits under serverless                        | Connection storms from route handlers                                                            | Use pooled `-pooler` string for runtime, direct for migrations; or `@neondatabase/serverless` HTTP                              |
+| 12  | Dual-running Supabase and Neon auth                            | Two session systems, split-brain accounts                                                        | Cut over auth in one release behind a flag; never write both                                                                    |
+| 13  | `@supabase/ssr` cookie format and Neon cookie collide          | Users signed out or sessions confused                                                            | Use distinct cookie names/prefix and delete Supabase cookies on cutover                                                         |
+| 14  | Data drift during dump/restore                                 | Submissions lost between dump and cutover                                                        | Maintenance window, or logical replication with write freeze at cutover                                                         |
+| 15  | Cron/background work                                           | None exists, so no queue to migrate                                                              | No action; keep it that way until explicitly designed                                                                           |
+| 16  | Missing verification for email change                          | Supabase handles email change confirmation; Better Auth may not                                  | Add explicit confirm-email flow if email change is offered                                                                      |
+| 17  | Test harness is Supabase-shaped                                | DB tests will not prove Neon behavior                                                            | Add a Neon-branch test target in Phase 2                                                                                        |
 
 ---
 
@@ -537,6 +537,7 @@ Current reality: all data access uses the service role, so RLS does not protect
 runtime queries. Two viable target models:
 
 **Option A — keep service-role-only access (lowest code churn).**
+
 - Replace `requireAdminClient()` with a server-side SQL client using a dedicated
   database role.
 - Keep all `src/lib/*` services and their explicit authorization checks.
@@ -546,6 +547,7 @@ runtime queries. Two viable target models:
 - Recommended for the Vercel phase.
 
 **Option B — use Neon Data API + RLS for reads.**
+
 - Add `auth.uid()` via the Data API (`pg_session_jwt`) or the `auth.user_id()` text
   variant.
 - Rename `anon` to `anonymous`; map `authenticated`.
@@ -555,22 +557,22 @@ runtime queries. Two viable target models:
 
 ### 11.2 Auth changes required
 
-| Current | Target |
-| --- | --- |
-| `src/lib/supabase/server.ts` | `src/lib/auth/server.ts` using `createNeonAuth` + `@neon/auth/next/server` |
-| `src/proxy.ts` Supabase refresh | Neon Auth session read; keep the same protected prefixes and redirects |
-| `auth.signUp` | Neon Auth sign-up; keep display name and attribution in the user's name/metadata field that the SDK supports (verify exact field) |
-| `auth.signInWithPassword` | Neon Auth email/password sign-in |
-| `auth.getUser` | Neon Auth `getSession`/server session helper |
-| `auth.signOut` | Neon Auth sign-out |
-| `auth.updateUser({ password })` | Neon Auth password update (confirm the exact method; the Supabase migration guide notes `updateUser()` does not accept password/email) |
-| `resetPasswordForEmail` | Neon Auth reset flow; email delivered through the Resend webhook |
-| `exchangeCodeForSession` | Neon Auth callback handler at `app/api/auth/[...path]` |
-| `app_metadata.formivo_verification` | New `public.email_verifications` table (user_id, code_hash, expires_at, attempts, sent_at, verified_at) |
-| `email_confirmed_at` gate | Neon Auth email verification status, or the new table |
-| `admin.generateLink` + `verifyOtp` | Replace with: after code verification, require password sign-in; or issue a Formivo one-time signed link that creates a Neon Auth session through a supported method |
-| `admin.auth.admin.getUserById` (client email) | Read `neon_auth."user".email` by id from the server |
-| `auth.users` FKs | `neon_auth."user"(id)` FKs, or no FK plus an application invariant |
+| Current                                       | Target                                                                                                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/supabase/server.ts`                  | `src/lib/auth/server.ts` using `createNeonAuth` + `@neon/auth/next/server`                                                                                           |
+| `src/proxy.ts` Supabase refresh               | Neon Auth session read; keep the same protected prefixes and redirects                                                                                               |
+| `auth.signUp`                                 | Neon Auth sign-up; keep display name and attribution in the user's name/metadata field that the SDK supports (verify exact field)                                    |
+| `auth.signInWithPassword`                     | Neon Auth email/password sign-in                                                                                                                                     |
+| `auth.getUser`                                | Neon Auth `getSession`/server session helper                                                                                                                         |
+| `auth.signOut`                                | Neon Auth sign-out                                                                                                                                                   |
+| `auth.updateUser({ password })`               | Neon Auth password update (confirm the exact method; the Supabase migration guide notes `updateUser()` does not accept password/email)                               |
+| `resetPasswordForEmail`                       | Neon Auth reset flow; email delivered through the Resend webhook                                                                                                     |
+| `exchangeCodeForSession`                      | Neon Auth callback handler at `app/api/auth/[...path]`                                                                                                               |
+| `app_metadata.formivo_verification`           | New `public.email_verifications` table (user_id, code_hash, expires_at, attempts, sent_at, verified_at)                                                              |
+| `email_confirmed_at` gate                     | Neon Auth email verification status, or the new table                                                                                                                |
+| `admin.generateLink` + `verifyOtp`            | Replace with: after code verification, require password sign-in; or issue a Formivo one-time signed link that creates a Neon Auth session through a supported method |
+| `admin.auth.admin.getUserById` (client email) | Read `neon_auth."user".email` by id from the server                                                                                                                  |
+| `auth.users` FKs                              | `neon_auth."user"(id)` FKs, or no FK plus an application invariant                                                                                                   |
 
 ### 11.3 Google OAuth
 
@@ -590,16 +592,16 @@ Nothing to preserve today. When added:
 
 ### 12.1 What was determined
 
-| Question | Answer |
-| --- | --- |
-| How many users exist? | **Not verified.** No credentials or `.env.local` in this checkout, no live query run. Read the count from Supabase before planning the window. |
-| How are Supabase user IDs referenced? | Eight columns: `profiles.id`, `account_roles.user_id`, `workspaces.owner_user_id`, `client_invitations.invited_by_user_id`, `client_invitations.accepted_by_user_id`, `form_client_permissions.client_user_id`, `audit_logs.actor_user_id`, `subscriptions.user_id`. Plus Polar `external_customer_id`. |
-| Can password hashes move? | **No, not into Neon Managed Auth.** Neon's guide: "Existing password-based users cannot migrate due to different hashing algorithms." Supabase stores bcrypt; Better Auth defaults to scrypt; self-hosted Better Auth can be configured with a bcrypt `verify`, but the managed service cannot. |
-| Can Google linking be preserved? | **There is no Google login to preserve.** No OAuth identity exists in the app. |
-| Must sessions be invalidated? | **Yes.** Supabase session cookies are not valid for Neon Auth. All users sign in again. |
-| Can verification status be preserved? | Only by reading `auth.users.email_confirmed_at` / `raw_app_meta_data.formivo_verification` and writing it into the new verification table or the new user's verified flag. Better Auth does not auto-verify like Supabase, per Neon's guide. |
-| Will users need password resets? | **Yes, unless** you choose self-hosted Better Auth with bcrypt verification. This is the single biggest decision. |
-| How to preserve submissions, leads, forms, subscriptions? | Copy `public` with `pg_dump`/`pg_restore` (`--no-owner --no-acl`), keeping every UUID and every row. Do not regenerate IDs. |
+| Question                                                  | Answer                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How many users exist?                                     | **Not verified.** No credentials or `.env.local` in this checkout, no live query run. Read the count from Supabase before planning the window.                                                                                                                                                          |
+| How are Supabase user IDs referenced?                     | Eight columns: `profiles.id`, `account_roles.user_id`, `workspaces.owner_user_id`, `client_invitations.invited_by_user_id`, `client_invitations.accepted_by_user_id`, `form_client_permissions.client_user_id`, `audit_logs.actor_user_id`, `subscriptions.user_id`. Plus Polar `external_customer_id`. |
+| Can password hashes move?                                 | **No, not into Neon Managed Auth.** Neon's guide: "Existing password-based users cannot migrate due to different hashing algorithms." Supabase stores bcrypt; Better Auth defaults to scrypt; self-hosted Better Auth can be configured with a bcrypt `verify`, but the managed service cannot.         |
+| Can Google linking be preserved?                          | **There is no Google login to preserve.** No OAuth identity exists in the app.                                                                                                                                                                                                                          |
+| Must sessions be invalidated?                             | **Yes.** Supabase session cookies are not valid for Neon Auth. All users sign in again.                                                                                                                                                                                                                 |
+| Can verification status be preserved?                     | Only by reading `auth.users.email_confirmed_at` / `raw_app_meta_data.formivo_verification` and writing it into the new verification table or the new user's verified flag. Better Auth does not auto-verify like Supabase, per Neon's guide.                                                            |
+| Will users need password resets?                          | **Yes, unless** you choose self-hosted Better Auth with bcrypt verification. This is the single biggest decision.                                                                                                                                                                                       |
+| How to preserve submissions, leads, forms, subscriptions? | Copy `public` with `pg_dump`/`pg_restore` (`--no-owner --no-acl`), keeping every UUID and every row. Do not regenerate IDs.                                                                                                                                                                             |
 
 ### 12.2 Decision required (blocking)
 
@@ -685,8 +687,8 @@ Target state:
    - maps the event to the existing Formivo template style,
    - sends with `sendEmail`,
    - returns 2xx quickly and never logs the OTP or link.
-   Password reset arrives through `send.magic_link` per the docs; confirm on a branch
-   before relying on it.
+     Password reset arrives through `send.magic_link` per the docs; confirm on a branch
+     before relying on it.
 3. **Decide the verification ownership.** Two options:
    - Use Neon Auth's built-in verification/OTP and deliver its code through Resend.
      Delete `src/lib/auth/verification.ts` and the `app_metadata` state.
@@ -694,8 +696,8 @@ Target state:
      enable Neon Auth's verification email. This preserves the current UX, but the
      "verified" flag must be mirrored into whatever Neon Auth checks, or the app must
      gate on its own table.
-   Recommended: use Neon Auth verification, delivered by Resend, and keep the existing
-   branded template. Less duplicated security logic.
+     Recommended: use Neon Auth verification, delivered by Resend, and keep the existing
+     branded template. Less duplicated security logic.
 4. **Invitations stay as they are.** They use Formivo tokens, not auth emails.
 5. **Do not add marketing email** in this migration. It is not implemented and is not
    required.
@@ -709,13 +711,13 @@ Target state:
 
 ### 14.1 New (Neon)
 
-| Variable | Scope | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Server | Pooled Neon connection string for runtime queries |
-| `DATABASE_URL_UNPOOLED` | Server, migrations only | Direct connection for `pg_dump`/`pg_restore`/DDL |
-| `NEON_AUTH_BASE_URL` | Server | Branch auth endpoint, from the Neon console |
-| `NEON_AUTH_COOKIE_SECRET` | Server secret | 32+ chars, `openssl rand -base64 32` |
-| Google client id / secret (names per Neon console) | Server secret | Only when Google OAuth is added |
+| Variable                                           | Scope                   | Purpose                                           |
+| -------------------------------------------------- | ----------------------- | ------------------------------------------------- |
+| `DATABASE_URL`                                     | Server                  | Pooled Neon connection string for runtime queries |
+| `DATABASE_URL_UNPOOLED`                            | Server, migrations only | Direct connection for `pg_dump`/`pg_restore`/DDL  |
+| `NEON_AUTH_BASE_URL`                               | Server                  | Branch auth endpoint, from the Neon console       |
+| `NEON_AUTH_COOKIE_SECRET`                          | Server secret           | 32+ chars, `openssl rand -base64 32`              |
+| Google client id / secret (names per Neon console) | Server secret           | Only when Google OAuth is added                   |
 
 Exact Neon variable names for the Google credentials are **not** documented in the
 pages reviewed; confirm in the Neon console before writing `.env.example`.

@@ -28,7 +28,8 @@ export function isLeadStatus(value: string): value is LeadStatus {
   return (LEAD_STATUSES as readonly string[]).includes(value);
 }
 
-export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export type SubmissionRow = {
   id: string;
@@ -184,7 +185,9 @@ export async function getSubmissionForWorkspace(
 ): Promise<SubmissionRow> {
   const userId = await requireUserId();
   const result = await withTenant(userId, async (client) => {
-    const { rows } = await client.query<RawSubmission & { form_name: string; form_workspace: string }>(
+    const { rows } = await client.query<
+      RawSubmission & { form_name: string; form_workspace: string }
+    >(
       `select s.id, s.form_id, s.data, s.metadata, s.status, s.source_origin,
               s.created_at, s.updated_at, f.name as form_name, f.workspace_id as form_workspace
          from public.submissions s

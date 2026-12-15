@@ -6,17 +6,17 @@ Never commit real values; `.env.local` is ignored by git and `.env.example` is t
 
 ## Required for a usable deployment
 
-| Variable                        | Purpose                                                                  | Where to get it                    |
-| ------------------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
-| `NEXT_PUBLIC_APP_URL`           | Public origin used in endpoints, emails and redirects.                   | Your deployment URL.               |
-| `NEXT_PUBLIC_ENVIRONMENT`       | `development`, `preview` or `production`. Controls payment availability. | You choose.                        |
-| `DATABASE_URL_POOLED`           | Pooled Neon connection for the app.                                      | Neon → Connect (pooled).           |
-| `DATABASE_URL`                  | Direct Neon connection.                                                  | Neon → Connect (direct).           |
-| `NEON_REALTIME_URL`             | Realtime socket URL. Given to the browser as a page prop.                | `neon env pull`                    |
-| `NEON_REALTIME_SECRET`          | Seals live queries on the server. Never sent to the browser.             | `neon env pull`                    |
-| `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD` | Passwords of the app and worker roles. Never public.             | You set them.                      |
-| `NEON_AUTH_BASE_URL`            | Managed Auth endpoint of the branch.                                     | Neon → Auth.                       |
-| `NEON_AUTH_COOKIE_SECRET`       | Encrypts the session cookie. Server-only.                                | `openssl rand -hex 32`.            |
+| Variable                                | Purpose                                                                  | Where to get it          |
+| --------------------------------------- | ------------------------------------------------------------------------ | ------------------------ |
+| `NEXT_PUBLIC_APP_URL`                   | Public origin used in endpoints, emails and redirects.                   | Your deployment URL.     |
+| `NEXT_PUBLIC_ENVIRONMENT`               | `development`, `preview` or `production`. Controls payment availability. | You choose.              |
+| `DATABASE_URL_POOLED`                   | Pooled Neon connection for the app.                                      | Neon → Connect (pooled). |
+| `DATABASE_URL`                          | Direct Neon connection.                                                  | Neon → Connect (direct). |
+| `NEON_REALTIME_URL`                     | Realtime socket URL. Given to the browser as a page prop.                | `neon env pull`          |
+| `NEON_REALTIME_SECRET`                  | Seals live queries on the server. Never sent to the browser.             | `neon env pull`          |
+| `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD` | Passwords of the app and worker roles. Never public.                     | You set them.            |
+| `NEON_AUTH_BASE_URL`                    | Managed Auth endpoint of the branch.                                     | Neon → Auth.             |
+| `NEON_AUTH_COOKIE_SECRET`               | Encrypts the session cookie. Server-only.                                | `openssl rand -hex 32`.  |
 
 In Managed Auth → trusted domains, allow-list:
 

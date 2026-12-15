@@ -92,10 +92,7 @@ export async function requireOwnedForm(
 }
 
 /** Whether the user holds an ACTIVE client permission for the form. */
-export async function hasActiveClientPermission(
-  formId: string,
-  userId: string,
-): Promise<boolean> {
+export async function hasActiveClientPermission(formId: string, userId: string): Promise<boolean> {
   if (!formId || !userId) return false;
   const rows = await withTenant(userId, async (client) => {
     const { rows } = await client.query(

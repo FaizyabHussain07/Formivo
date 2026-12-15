@@ -33,11 +33,11 @@ It does not repeat the blueprint. It tests the open questions.
 **Rule for this report:** I do not say a feature works unless the documentation states it or a test showed it.
 Each item is classified as one of these:
 
-| Label | Meaning |
-| --- | --- |
-| **Verified** | Official documentation states it, or a test showed it. |
-| **Limited** | It works, but with a documented gap or a condition. |
-| **Config** | It works after a setting or credential is added. |
+| Label           | Meaning                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| **Verified**    | Official documentation states it, or a test showed it.                                          |
+| **Limited**     | It works, but with a documented gap or a condition.                                             |
+| **Config**      | It works after a setting or credential is added.                                                |
 | **Unconfirmed** | No official statement, or the documentation is silent or contradictory. Treat as not available. |
 
 ---
@@ -46,18 +46,18 @@ Each item is classified as one of these:
 
 ### 1.1 Summary of the ten items
 
-| # | Item | Class | Short answer |
-| --- | --- | --- | --- |
-| 1 | Email/password register and login | **Verified** | `signUp.email`, `signIn.email`. Standard flow. |
-| 2 | Google social login | **Verified** | `signIn.social({ provider: 'google' })`. |
-| 3 | Google production credentials | **Config** | Own Google OAuth app. Shared Neon keys are development only. |
-| 4 | Email verification through Resend | **Verified** | `send.otp` webhook, signed. Resend sends the mail. |
-| 5 | Password reset, custom branded | **Limited** | Works. `resetPasswordForEmail` is "not fully supported". Branded pages need the UI component route. |
-| 6 | Session management and logout | **Verified** | Cookie session, `signOut`, list and revoke sessions. |
-| 7 | Account deletion | **Limited** | Not in the Admin plugin. Neon API `DELETE` works, requires an API key. |
-| 8 | Google user later uses email/password | **Unconfirmed** | No documented way to add a password to an OAuth-only user. |
-| 9 | User ID format and stability | **Verified** | `uuid`, equal to the JWT `sub` claim. Stable per user, per branch. |
-| 10 | App records when an auth user is deleted | **Verified** | Nothing happens. No cascade. The app must delete its own rows. |
+| #   | Item                                     | Class           | Short answer                                                                                        |
+| --- | ---------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------- |
+| 1   | Email/password register and login        | **Verified**    | `signUp.email`, `signIn.email`. Standard flow.                                                      |
+| 2   | Google social login                      | **Verified**    | `signIn.social({ provider: 'google' })`.                                                            |
+| 3   | Google production credentials            | **Config**      | Own Google OAuth app. Shared Neon keys are development only.                                        |
+| 4   | Email verification through Resend        | **Verified**    | `send.otp` webhook, signed. Resend sends the mail.                                                  |
+| 5   | Password reset, custom branded           | **Limited**     | Works. `resetPasswordForEmail` is "not fully supported". Branded pages need the UI component route. |
+| 6   | Session management and logout            | **Verified**    | Cookie session, `signOut`, list and revoke sessions.                                                |
+| 7   | Account deletion                         | **Limited**     | Not in the Admin plugin. Neon API `DELETE` works, requires an API key.                              |
+| 8   | Google user later uses email/password    | **Unconfirmed** | No documented way to add a password to an OAuth-only user.                                          |
+| 9   | User ID format and stability             | **Verified**    | `uuid`, equal to the JWT `sub` claim. Stable per user, per branch.                                  |
+| 10  | App records when an auth user is deleted | **Verified**    | Nothing happens. No cascade. The app must delete its own rows.                                      |
 
 ### 1.2 Item 1 — Email and password
 
@@ -120,6 +120,7 @@ This is cosmetic. It cannot be changed while auth is managed.
 Set `require_email_verification` and `auto_sign_in_after_verification` per the blueprint.
 
 **Config needed:**
+
 - Add `RESEND_API_KEY` and a verified sending domain to the Formivo app. Already present.
 - Register the webhook in Neon with the signing public key. Store the key as `NEON_AUTH_WEBHOOK_PUBLIC_KEY`.
 - Add a replay guard. The webhook has no documented event id, so use a hash of the body plus a short time window.
@@ -144,13 +145,13 @@ What the documentation says:
 
 What this means for Formivo:
 
-| Requirement | Result |
-| --- | --- |
-| User asks for a reset on a Formivo page | **Yes.** `/forgot-password`. |
-| Email looks like Formivo | **Yes.** Resend webhook template. |
-| Reset page looks like Formivo | **Yes, with work.** Use the copied UI component, restyle it. |
+| Requirement                             | Result                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| User asks for a reset on a Formivo page | **Yes.** `/forgot-password`.                                               |
+| Email looks like Formivo                | **Yes.** Resend webhook template.                                          |
+| Reset page looks like Formivo           | **Yes, with work.** Use the copied UI component, restyle it.               |
 | Fully hand-written form calling the SDK | **No.** `resetPasswordForEmail` is not fully supported. Do not build this. |
-| Sign out other devices after reset | **Yes.** Per-branch setting. |
+| Sign out other devices after reset      | **Yes.** Per-branch setting.                                               |
 
 **Trade-off:** one part of the reset UI is Better Auth UI code that we restyle, not a form we write from scratch.
 Cost: a dependency on `@better-auth-ui/react` and shadcn components, and a re-check when Neon upgrades Better Auth.
@@ -181,13 +182,13 @@ This works with the code path you already use for verification. It is a good fal
 
 What exists:
 
-| Path | Exists | Needs | Fits a user-facing "delete my account" button |
-| --- | --- | --- | --- |
-| Admin plugin `removeUser` | **No** | — | — |
-| Admin plugin: ban, sessions, impersonate, set password, update user | Yes | Admin session | No |
-| Neon API `DELETE /projects/{id}/branches/{id}/auth/users/{auth_user_id}` | Yes, beta | `NEON_API_KEY` | Yes, from a server action |
-| Neon CLI `neon neon-auth user delete <id>` | Yes | CLI auth | No, not at runtime |
-| In-app self-service "delete account" SDK method | **Not documented** | — | — |
+| Path                                                                     | Exists             | Needs          | Fits a user-facing "delete my account" button |
+| ------------------------------------------------------------------------ | ------------------ | -------------- | --------------------------------------------- |
+| Admin plugin `removeUser`                                                | **No**             | —              | —                                             |
+| Admin plugin: ban, sessions, impersonate, set password, update user      | Yes                | Admin session  | No                                            |
+| Neon API `DELETE /projects/{id}/branches/{id}/auth/users/{auth_user_id}` | Yes, beta          | `NEON_API_KEY` | Yes, from a server action                     |
+| Neon CLI `neon neon-auth user delete <id>`                               | Yes                | CLI auth       | No, not at runtime                            |
+| In-app self-service "delete account" SDK method                          | **Not documented** | —              | —                                             |
 
 The Admin plugin documentation lists: create user, list users, set role, set password, update details, ban, unban, list sessions, revoke session, revoke all sessions, impersonate, stop impersonating.
 **There is no delete method in the documented set.** I will not claim one exists.
@@ -225,11 +226,11 @@ What the documentation states:
 
 Two directions, both untested:
 
-| Direction | Expected result | Class |
-| --- | --- | --- |
-| Google account exists, user tries "sign up" with email + password, same address | Rejected with "user already exists", or linked. Not documented. | Unconfirmed |
-| Email + password account exists and is verified, user clicks "Continue with Google" | Likely linked implicitly. Not documented for Managed Auth. | Unconfirmed |
-| Google-only account, user wants to add a password | No supported self-service path. Password reset link might set one. | Unconfirmed |
+| Direction                                                                           | Expected result                                                    | Class       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- |
+| Google account exists, user tries "sign up" with email + password, same address     | Rejected with "user already exists", or linked. Not documented.    | Unconfirmed |
+| Email + password account exists and is verified, user clicks "Continue with Google" | Likely linked implicitly. Not documented for Managed Auth.         | Unconfirmed |
+| Google-only account, user wants to add a password                                   | No supported self-service path. Password reset link might set one. | Unconfirmed |
 
 **Recommendation:** ship Google sign-in, and write the copy for the safe case only:
 "Use the same sign-in method you used to create your account."
@@ -308,18 +309,18 @@ Priority: **one workspace must never read or write another workspace's data.**
 
 ### 2.2 Comparison
 
-| Criterion | A. Role + checks | B. RLS only | C. Hybrid |
-| --- | --- | --- | --- |
-| Workspace isolation | Only if every query is correct | Enforced by the database | Enforced by the database, plus least privilege |
-| A missed `WHERE workspace_id` | **Leaks data** | Blocked | Blocked |
-| Server-side query safety | Depends on review | Strong | Strong |
-| Pooling and session context | No context needed | Needs `SET LOCAL` discipline | Same, enforced by one helper |
-| Background jobs and webhooks | Easy | Need a deliberate context or a definer function | Defined, narrow exception path |
-| Public intake | Easy, but the role has broad grants | Needs an unauthenticated path | `SECURITY DEFINER` function only |
-| Client portal | Easy, but easy to over-grant | Needs a second policy family | Second policy family |
-| Performance | Best | One extra index check per row | Same as B |
-| Maintenance | Low now, high risk later | Medium: policies must change with the schema | Medium |
-| Failure mode | Silent data leak | Query returns no rows (fails closed) | Fails closed |
+| Criterion                     | A. Role + checks                    | B. RLS only                                     | C. Hybrid                                      |
+| ----------------------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
+| Workspace isolation           | Only if every query is correct      | Enforced by the database                        | Enforced by the database, plus least privilege |
+| A missed `WHERE workspace_id` | **Leaks data**                      | Blocked                                         | Blocked                                        |
+| Server-side query safety      | Depends on review                   | Strong                                          | Strong                                         |
+| Pooling and session context   | No context needed                   | Needs `SET LOCAL` discipline                    | Same, enforced by one helper                   |
+| Background jobs and webhooks  | Easy                                | Need a deliberate context or a definer function | Defined, narrow exception path                 |
+| Public intake                 | Easy, but the role has broad grants | Needs an unauthenticated path                   | `SECURITY DEFINER` function only               |
+| Client portal                 | Easy, but easy to over-grant        | Needs a second policy family                    | Second policy family                           |
+| Performance                   | Best                                | One extra index check per row                   | Same as B                                      |
+| Maintenance                   | Low now, high risk later            | Medium: policies must change with the schema    | Medium                                         |
+| Failure mode                  | Silent data leak                    | Query returns no rows (fails closed)            | Fails closed                                   |
 
 ### 2.3 Pooling: the real risk, and why it is manageable
 
@@ -383,7 +384,7 @@ Notes:
 
 ```ts
 // src/lib/db/tenant.ts  (design only, not implemented yet)
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient } from "pg";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL_POOLED, max: 5 });
 
@@ -396,17 +397,17 @@ export async function withTenant<T>(
 ): Promise<T> {
   const client = await pool.connect();
   try {
-    await client.query('begin');
+    await client.query("begin");
     // set_config(..., true) is SET LOCAL. It ends with the transaction.
     await client.query(`select set_config('app.user_id', $1, true)`, [ctx.userId]);
     await client.query(`select set_config('app.workspace_ids', $2, true)`, [
-      ctx.workspaceIds.join(','),
+      ctx.workspaceIds.join(","),
     ]);
     const result = await fn(client);
-    await client.query('commit');
+    await client.query("commit");
     return result;
   } catch (err) {
-    await client.query('rollback');
+    await client.query("rollback");
     throw err;
   } finally {
     client.release();
@@ -507,12 +508,12 @@ Indexes that make the helper calls cheap:
 
 RLS cannot serve these. Each gets a narrow, audited path.
 
-| Path | How | Why it is safe |
-| --- | --- | --- |
-| Public form intake (`POST /api/f/[id]`) | `record_submission(...)` is `SECURITY DEFINER`, owned by `formivo_owner`. The app role has `EXECUTE` only. | No general table access. The function takes a form id and writes one row. It cannot read another form. |
-| Rate limit | `consume_rate_limit(...)`, `SECURITY DEFINER`. | Touches one table, returns one integer. |
-| Invitation acceptance | `accept_client_invitation(...)`, `SECURITY DEFINER`, called with the caller's own id from the session. | Locks one row, checks the email match, one write path. |
-| Polar and Neon webhooks, cron jobs | A second role `formivo_worker`, `SELECT` on `subscriptions` and `webhook_events` only, plus `EXECUTE` on a `find_workspace_by_provider_subscription(text)` function. All tenant writes then go through `withTenant` with the resolved workspace. | The worker can look up a tenant but cannot read tenant content. |
+| Path                                    | How                                                                                                                                                                                                                                              | Why it is safe                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Public form intake (`POST /api/f/[id]`) | `record_submission(...)` is `SECURITY DEFINER`, owned by `formivo_owner`. The app role has `EXECUTE` only.                                                                                                                                       | No general table access. The function takes a form id and writes one row. It cannot read another form. |
+| Rate limit                              | `consume_rate_limit(...)`, `SECURITY DEFINER`.                                                                                                                                                                                                   | Touches one table, returns one integer.                                                                |
+| Invitation acceptance                   | `accept_client_invitation(...)`, `SECURITY DEFINER`, called with the caller's own id from the session.                                                                                                                                           | Locks one row, checks the email match, one write path.                                                 |
+| Polar and Neon webhooks, cron jobs      | A second role `formivo_worker`, `SELECT` on `subscriptions` and `webhook_events` only, plus `EXECUTE` on a `find_workspace_by_provider_subscription(text)` function. All tenant writes then go through `withTenant` with the resolved workspace. | The worker can look up a tenant but cannot read tenant content.                                        |
 
 Add `set search_path = pg_catalog, public` to every `SECURITY DEFINER` function. Revoke `EXECUTE` from `public` on all of them.
 
@@ -568,17 +569,17 @@ create table public.account_roles (
 
 Columns to change from `text` to `uuid`:
 
-| Table | Column | Key |
-| --- | --- | --- |
-| `profiles` | `user_id` | primary key |
-| `account_roles` | `user_id` | FK to `profiles` |
-| `workspaces` | `owner_user_id` | FK to `profiles` |
-| `workspace_members` | `user_id` | FK to `profiles` |
-| `client_invitations` | `invited_by_user_id` | FK to `profiles` |
-| `client_invitations` | `accepted_by_user_id` | FK to `profiles`, nullable |
-| `form_client_permissions` | `client_user_id` | FK to `profiles` |
-| `subscriptions` | `user_id` | FK to `profiles`, nullable, `on delete set null` |
-| `audit_logs` | `actor_user_id` | no FK, nullable |
+| Table                     | Column                | Key                                              |
+| ------------------------- | --------------------- | ------------------------------------------------ |
+| `profiles`                | `user_id`             | primary key                                      |
+| `account_roles`           | `user_id`             | FK to `profiles`                                 |
+| `workspaces`              | `owner_user_id`       | FK to `profiles`                                 |
+| `workspace_members`       | `user_id`             | FK to `profiles`                                 |
+| `client_invitations`      | `invited_by_user_id`  | FK to `profiles`                                 |
+| `client_invitations`      | `accepted_by_user_id` | FK to `profiles`, nullable                       |
+| `form_client_permissions` | `client_user_id`      | FK to `profiles`                                 |
+| `subscriptions`           | `user_id`             | FK to `profiles`, nullable, `on delete set null` |
+| `audit_logs`              | `actor_user_id`       | no FK, nullable                                  |
 
 Add a check that rejects a nil UUID: `check (user_id <> '00000000-0000-0000-0000-000000000000')`.
 
@@ -593,22 +594,22 @@ Keep the check in SQL that the id in the session really exists in `neon_auth.use
 
 ### 3.2 Other corrections to the blueprint schema
 
-| # | Table or item | Problem | Correction |
-| --- | --- | --- | --- |
-| 1 | `profiles` | blueprint uses `text` | `uuid`, as above |
-| 2 | `account_roles`, `workspace_members`, `workspaces.owner_user_id`, `subscriptions.user_id`, invitations, permissions, `audit_logs.actor_user_id` | `text` | `uuid` |
-| 3 | `form_client_permissions.invitation_id` | no delete rule, so deleting an invitation is blocked by the FK | `on delete set null` |
-| 4 | `audit_logs.workspace_id` | `on delete cascade` erases the audit trail when a workspace is deleted | `on delete set null`; set `actor_user_id` to null in `delete_account_data` |
-| 5 | `workspaces.owner_user_id` | no FK, so a profile delete leaves a workspace with a missing owner | FK to `profiles(user_id)` `on delete cascade` while one workspace per owner holds |
-| 6 | `workspace_members.user_id` | no FK | FK to `profiles(user_id)` `on delete cascade` |
-| 7 | `submissions` | no tenant column; RLS must join through `forms` | Keep as is, but the policy uses `app.has_form_access(form_id)`. Confirm the planner uses the index on `submissions(form_id)`. |
-| 8 | `form_client_permissions` | possible duplicate active grant | Add a partial unique index on `(form_id, client_user_id) where revoked_at is null`, and drop the plain unique index |
-| 9 | `rate_limit_buckets` | grows without limit | Cron: `delete from rate_limit_buckets where window_start < now() - interval '1 day'` as `formivo_worker` |
-| 10 | `webhook_events.provider_event_id` | the Neon auth webhook has no documented event id | Allow `provider_event_id = payload_hash` for `neon_auth`; keep the unique pair |
-| 11 | `deletion_requests` | does not exist | Add it; needed for the two-step auth delete |
-| 12 | `email_log` | no unique key | Add optional `dedupe_key text unique` for retry safety |
-| 13 | `usage_periods` | no RLS in the blueprint | RLS on, policy via `app.is_workspace_member` |
-| 14 | `subscriptions` | one row per workspace, unique | OK |
+| #   | Table or item                                                                                                                                   | Problem                                                                | Correction                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `profiles`                                                                                                                                      | blueprint uses `text`                                                  | `uuid`, as above                                                                                                              |
+| 2   | `account_roles`, `workspace_members`, `workspaces.owner_user_id`, `subscriptions.user_id`, invitations, permissions, `audit_logs.actor_user_id` | `text`                                                                 | `uuid`                                                                                                                        |
+| 3   | `form_client_permissions.invitation_id`                                                                                                         | no delete rule, so deleting an invitation is blocked by the FK         | `on delete set null`                                                                                                          |
+| 4   | `audit_logs.workspace_id`                                                                                                                       | `on delete cascade` erases the audit trail when a workspace is deleted | `on delete set null`; set `actor_user_id` to null in `delete_account_data`                                                    |
+| 5   | `workspaces.owner_user_id`                                                                                                                      | no FK, so a profile delete leaves a workspace with a missing owner     | FK to `profiles(user_id)` `on delete cascade` while one workspace per owner holds                                             |
+| 6   | `workspace_members.user_id`                                                                                                                     | no FK                                                                  | FK to `profiles(user_id)` `on delete cascade`                                                                                 |
+| 7   | `submissions`                                                                                                                                   | no tenant column; RLS must join through `forms`                        | Keep as is, but the policy uses `app.has_form_access(form_id)`. Confirm the planner uses the index on `submissions(form_id)`. |
+| 8   | `form_client_permissions`                                                                                                                       | possible duplicate active grant                                        | Add a partial unique index on `(form_id, client_user_id) where revoked_at is null`, and drop the plain unique index           |
+| 9   | `rate_limit_buckets`                                                                                                                            | grows without limit                                                    | Cron: `delete from rate_limit_buckets where window_start < now() - interval '1 day'` as `formivo_worker`                      |
+| 10  | `webhook_events.provider_event_id`                                                                                                              | the Neon auth webhook has no documented event id                       | Allow `provider_event_id = payload_hash` for `neon_auth`; keep the unique pair                                                |
+| 11  | `deletion_requests`                                                                                                                             | does not exist                                                         | Add it; needed for the two-step auth delete                                                                                   |
+| 12  | `email_log`                                                                                                                                     | no unique key                                                          | Add optional `dedupe_key text unique` for retry safety                                                                        |
+| 13  | `usage_periods`                                                                                                                                 | no RLS in the blueprint                                                | RLS on, policy via `app.is_workspace_member`                                                                                  |
+| 14  | `subscriptions`                                                                                                                                 | one row per workspace, unique                                          | OK                                                                                                                            |
 
 Add this table for the account deletion flow:
 
@@ -675,22 +676,22 @@ neon neon-auth status --project-id <id> --branch-id <branch>
 
 **Checks, in order**
 
-| # | Check | Command or action | Pass condition |
-| --- | --- | --- | --- |
-| 1 | User id type | `select id, pg_typeof(id) from neon_auth.user limit 1;` after one sign-up | type is `uuid` |
-| 2 | Sign-up, sign-in, sign-out | One page calling `signUp.email`, `signIn.email`, `signOut` | session set, cookie cleared on sign-out |
-| 3 | Verification code | Trigger sign-up with verification on; confirm the `send.otp` webhook fires and Resend delivers | code arrives, `verifyEmail` sets `emailVerified` |
-| 4 | Password reset link | Add the Better Auth UI views; request a reset; confirm the `send.magic_link` webhook | link arrives, new password works |
-| 5 | Reset on a Google-only user | Create a Google user, then request a reset | Record the result. This decides whether "set a password" can exist. |
-| 6 | Google first, then email sign-up | Same email, `signUp.email` | Record the error code or the link result |
-| 7 | Password first, then Google | Verified password user, then `signIn.social` | Record: linked, or `account_not_linked` |
-| 8 | Session revoke | `revokeUserSessions` with an admin role, then call an API as that user | 401 |
-| 9 | Account delete | `DELETE /projects/{id}/branches/{id}/auth/users/{uid}` with a key | 204, `neon_auth.user` row gone, sessions gone |
-| 10 | App rows after auth delete | Insert a `profiles` row for that id first, then delete the auth user | `profiles` row still there. Proves no cascade. |
-| 11 | Roles | `create role formivo_app ...` as `neondb_owner` | succeeds; `nobypassrls` shows in `pg_roles` |
-| 12 | RLS through the pooler | Pooled host, `max: 1`, two tenants | zero crossover; the `SET LOCAL` test passes and the plain `SET` test fails |
-| 13 | Trusted domain and Google | Own Google client, redirect URI per branch | sign-in completes, returns to `callbackURL` |
-| 14 | Preview branch isolation | Create a child branch | own auth URL, own users, cookie rejected |
+| #   | Check                            | Command or action                                                                              | Pass condition                                                             |
+| --- | -------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | User id type                     | `select id, pg_typeof(id) from neon_auth.user limit 1;` after one sign-up                      | type is `uuid`                                                             |
+| 2   | Sign-up, sign-in, sign-out       | One page calling `signUp.email`, `signIn.email`, `signOut`                                     | session set, cookie cleared on sign-out                                    |
+| 3   | Verification code                | Trigger sign-up with verification on; confirm the `send.otp` webhook fires and Resend delivers | code arrives, `verifyEmail` sets `emailVerified`                           |
+| 4   | Password reset link              | Add the Better Auth UI views; request a reset; confirm the `send.magic_link` webhook           | link arrives, new password works                                           |
+| 5   | Reset on a Google-only user      | Create a Google user, then request a reset                                                     | Record the result. This decides whether "set a password" can exist.        |
+| 6   | Google first, then email sign-up | Same email, `signUp.email`                                                                     | Record the error code or the link result                                   |
+| 7   | Password first, then Google      | Verified password user, then `signIn.social`                                                   | Record: linked, or `account_not_linked`                                    |
+| 8   | Session revoke                   | `revokeUserSessions` with an admin role, then call an API as that user                         | 401                                                                        |
+| 9   | Account delete                   | `DELETE /projects/{id}/branches/{id}/auth/users/{uid}` with a key                              | 204, `neon_auth.user` row gone, sessions gone                              |
+| 10  | App rows after auth delete       | Insert a `profiles` row for that id first, then delete the auth user                           | `profiles` row still there. Proves no cascade.                             |
+| 11  | Roles                            | `create role formivo_app ...` as `neondb_owner`                                                | succeeds; `nobypassrls` shows in `pg_roles`                                |
+| 12  | RLS through the pooler           | Pooled host, `max: 1`, two tenants                                                             | zero crossover; the `SET LOCAL` test passes and the plain `SET` test fails |
+| 13  | Trusted domain and Google        | Own Google client, redirect URI per branch                                                     | sign-in completes, returns to `callbackURL`                                |
+| 14  | Preview branch isolation         | Create a child branch                                                                          | own auth URL, own users, cookie rejected                                   |
 
 Write the results to `docs/formivo-spike-results.md`. Add one row per check with pass or fail and the evidence.
 
@@ -710,15 +711,15 @@ Write the results to `docs/formivo-spike-results.md`. Add one row per check with
 
 You asked me to discover the available integrations. These are the facts for this environment.
 
-| Service | Integration here | What I can do with it | What you must do |
-| --- | --- | --- | --- |
-| GitHub | Connected (`FaizyabHussain07`) | Read and write repo files, branches, pull requests, checks | Approve any push or PR |
-| Resend | Connected | Send mail, inspect delivery, manage webhook events | Confirm the sending domain is verified |
-| Polar | Connected (two accounts) | Read and write products, customers, subscriptions, events, webhooks | Say which account to use |
-| Supabase | Connected (two accounts) | Read branches, projects. Used for the legacy backup only. | Approve the backup step |
-| **Neon** | **No MCP integration** | Nothing through MCP | Create the Neon account and project, or connect an integration. Then I use the Neon CLI and the Neon API. |
-| **Vercel** | **No MCP integration** | Nothing through MCP | Connect Vercel, or give a token. Otherwise deploy manually. |
-| **PostHog** | **No MCP integration** | Nothing through MCP | Keys in env; I write the client and server events, and you verify in the PostHog UI. |
+| Service     | Integration here               | What I can do with it                                               | What you must do                                                                                          |
+| ----------- | ------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| GitHub      | Connected (`FaizyabHussain07`) | Read and write repo files, branches, pull requests, checks          | Approve any push or PR                                                                                    |
+| Resend      | Connected                      | Send mail, inspect delivery, manage webhook events                  | Confirm the sending domain is verified                                                                    |
+| Polar       | Connected (two accounts)       | Read and write products, customers, subscriptions, events, webhooks | Say which account to use                                                                                  |
+| Supabase    | Connected (two accounts)       | Read branches, projects. Used for the legacy backup only.           | Approve the backup step                                                                                   |
+| **Neon**    | **No MCP integration**         | Nothing through MCP                                                 | Create the Neon account and project, or connect an integration. Then I use the Neon CLI and the Neon API. |
+| **Vercel**  | **No MCP integration**         | Nothing through MCP                                                 | Connect Vercel, or give a token. Otherwise deploy manually.                                               |
+| **PostHog** | **No MCP integration**         | Nothing through MCP                                                 | Keys in env; I write the client and server events, and you verify in the PostHog UI.                      |
 
 Consequences:
 
@@ -734,18 +735,18 @@ I will not invent credentials. If a key is missing, I will write the env var nam
 
 ## 6. Remaining risks
 
-| Risk | Level | Mitigation |
-| --- | --- | --- |
-| `resetPasswordForEmail` stays unsupported and the UI package changes shape | Medium | Pin the UI package. Restyle the copied components. Keep OTP reset (`forgetPassword.emailOtp`) as a tested fallback. |
-| Account deletion endpoint is beta and needs a project-wide API key | **High** | Dedicated key, server only, retry row, verification query, orphan sweep, alert on repeated failure. Re-test on every Neon upgrade. |
-| Google account linking is undefined | Medium | Spike items 5 to 7. Ship "use the same method" copy. Drop Google for Phase 1 if linking fails and that is unacceptable. |
-| RLS context missed in a new query path | Medium | One exported helper. Fail-closed policies. Lint rule. Pooled two-tenant test in CI. |
-| A new tenant table ships without a policy | Medium | Schema test: every table with `workspace_id` must have RLS on and at least one policy, or CI fails. |
-| Webhook email resend on duplicate delivery | Low | Hash-based replay guard, 24-hour window. |
-| Neon auth webhook payload shape differs from the docs | Medium | Spike check 3. Parse defensively, log the raw body hash, never log the code. |
-| Email link flows need custom SMTP and the docs contradict each other on scope | Low | Use codes for verification. The reset link uses the webhook, which does not need SMTP. Confirm in the spike. |
-| Managed Auth regions are AWS only | Low | Pick the closest AWS region. No IP allow list and no private networking with Managed Auth. Accept for now. |
-| Plan caps enforced in SQL only | Low | Keep `record_submission` as the single write path. Test the cap at the boundary. |
+| Risk                                                                          | Level    | Mitigation                                                                                                                         |
+| ----------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `resetPasswordForEmail` stays unsupported and the UI package changes shape    | Medium   | Pin the UI package. Restyle the copied components. Keep OTP reset (`forgetPassword.emailOtp`) as a tested fallback.                |
+| Account deletion endpoint is beta and needs a project-wide API key            | **High** | Dedicated key, server only, retry row, verification query, orphan sweep, alert on repeated failure. Re-test on every Neon upgrade. |
+| Google account linking is undefined                                           | Medium   | Spike items 5 to 7. Ship "use the same method" copy. Drop Google for Phase 1 if linking fails and that is unacceptable.            |
+| RLS context missed in a new query path                                        | Medium   | One exported helper. Fail-closed policies. Lint rule. Pooled two-tenant test in CI.                                                |
+| A new tenant table ships without a policy                                     | Medium   | Schema test: every table with `workspace_id` must have RLS on and at least one policy, or CI fails.                                |
+| Webhook email resend on duplicate delivery                                    | Low      | Hash-based replay guard, 24-hour window.                                                                                           |
+| Neon auth webhook payload shape differs from the docs                         | Medium   | Spike check 3. Parse defensively, log the raw body hash, never log the code.                                                       |
+| Email link flows need custom SMTP and the docs contradict each other on scope | Low      | Use codes for verification. The reset link uses the webhook, which does not need SMTP. Confirm in the spike.                       |
+| Managed Auth regions are AWS only                                             | Low      | Pick the closest AWS region. No IP allow list and no private networking with Managed Auth. Accept for now.                         |
+| Plan caps enforced in SQL only                                                | Low      | Keep `record_submission` as the single write path. Test the cap at the boundary.                                                   |
 
 ---
 
@@ -754,6 +755,7 @@ I will not invent credentials. If a key is missing, I will write the env var nam
 These steps cannot be done by code. Each one needs your account.
 
 **Neon**
+
 1. Create the project in an AWS region near your users.
 2. Enable Managed Auth on the production branch.
 3. Create these secrets and put them in Vercel: `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (32+ random chars), `DATABASE_URL` (direct, migrations only), `DATABASE_URL_POOLED`, `NEON_API_KEY`, `NEON_AUTH_WEBHOOK_PUBLIC_KEY`.
@@ -762,23 +764,15 @@ These steps cannot be done by code. Each one needs your account.
 6. Set the application name to `Formivo`.
 7. Add trusted domains: the production origin and the preview wildcard.
 
-**Google Cloud**
-8. Create the OAuth client, add the redirect URI `{NEON_AUTH_BASE_URL}/callback/google` for each branch.
-9. Add the app origins. Fill in and publish the consent screen. Complete verification if Google asks.
+**Google Cloud** 8. Create the OAuth client, add the redirect URI `{NEON_AUTH_BASE_URL}/callback/google` for each branch. 9. Add the app origins. Fill in and publish the consent screen. Complete verification if Google asks.
 
-**Resend**
-10. Verify the sending domain. Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
-11. Confirm the auth webhook URL is public and reachable over HTTPS.
+**Resend** 10. Verify the sending domain. Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. 11. Confirm the auth webhook URL is public and reachable over HTTPS.
 
-**Polar**
-12. Confirm which account to use. Keep the product ids for light, pro and agency, monthly and yearly.
-13. Set the webhook URL to the new domain and rotate the webhook secret.
+**Polar** 12. Confirm which account to use. Keep the product ids for light, pro and agency, monthly and yearly. 13. Set the webhook URL to the new domain and rotate the webhook secret.
 
-**Vercel**
-14. Create the project, link the repo, add every env var to Production and Preview.
+**Vercel** 14. Create the project, link the repo, add every env var to Production and Preview.
 
-**PostHog**
-15. Create the project, add `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`.
+**PostHog** 15. Create the project, add `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`.
 
 ---
 

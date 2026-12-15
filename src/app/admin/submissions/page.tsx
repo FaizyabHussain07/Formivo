@@ -9,10 +9,7 @@ export const instant = false;
 
 export default async function Page() {
   const session = await requireAdminSession();
-  const [submissions, stats] = await Promise.all([
-    listRecentSubmissions(75),
-    getPlatformStats(),
-  ]);
+  const [submissions, stats] = await Promise.all([listRecentSubmissions(75), getPlatformStats()]);
 
   return (
     <AdminShell username={session.username} currentPath="/admin/submissions">
@@ -33,31 +30,35 @@ export default async function Page() {
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-surface p-4">
-            <p className="text-[12px] leading-4 font-medium text-foreground-muted">Submissions / day</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-              {stats.submissionsLast7Days === 0
-                ? "-"
-                : Math.round(stats.submissionsLast7Days / 7)}
+            <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+              Submissions / day
+            </p>
+            <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+              {stats.submissionsLast7Days === 0 ? "-" : Math.round(stats.submissionsLast7Days / 7)}
             </p>
             <p className="mt-1 text-xs text-foreground-muted">7-day average</p>
           </div>
           <div className="rounded-xl border border-border bg-surface p-4">
-            <p className="text-[12px] leading-4 font-medium text-foreground-muted">Total submissions</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+              Total submissions
+            </p>
+            <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
               {stats.submissions.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-foreground-muted">Across all workspaces</p>
           </div>
           <div className="rounded-xl border border-border bg-surface p-4">
             <p className="text-[12px] leading-4 font-medium text-foreground-muted">Active forms</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
               {stats.activeForms.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-foreground-muted">Out of {stats.forms} forms</p>
           </div>
           <div className="rounded-xl border border-border bg-surface p-4">
-            <p className="text-[12px] leading-4 font-medium text-foreground-muted">Pending invitations</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            <p className="text-[12px] leading-4 font-medium text-foreground-muted">
+              Pending invitations
+            </p>
+            <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
               {stats.pendingInvitations.toLocaleString("en-US")}
             </p>
             <p className="mt-1 text-xs text-foreground-muted">Awaiting acceptance</p>
@@ -73,16 +74,26 @@ export default async function Page() {
           </div>
 
           {submissions.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-foreground-secondary">No submissions recorded yet.</p>
+            <p className="px-5 py-6 text-sm text-foreground-secondary">
+              No submissions recorded yet.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
                   <tr>
-                    <th scope="col" className="px-5 py-2.5">Form</th>
-                    <th scope="col" className="px-5 py-2.5">Status</th>
-                    <th scope="col" className="px-5 py-2.5">Origin</th>
-                    <th scope="col" className="px-5 py-2.5">Received</th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Form
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Status
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Origin
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Received
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground-secondary">
@@ -107,7 +118,10 @@ export default async function Page() {
 
           <p className="mt-3 text-xs text-foreground-muted">
             The table shows the latest {Math.min(submissions.length, 75)} rows. Empty masked
-            submissions are shown as <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px]">not sent</code>
+            submissions are shown as{" "}
+            <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px]">
+              not sent
+            </code>
             because the origin honoring step failed or was not attempted.
           </p>
         </section>

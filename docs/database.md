@@ -9,14 +9,14 @@ credentials. Stored submissions remain private through dashboard authentication 
 
 ## Project
 
-|              |                                                          |
-| ------------ | -------------------------------------------------------- |
-| Provider     | Neon PostgreSQL with Managed Auth                        |
-| Project      | `formivo` (`dry-unit-89308615`)                          |
-| Region       | `aws-ap-southeast-1`                                     |
-| Branches     | `main` (production data) and `dev`                       |
-| Migrations   | `db/migrations/*.sql`, applied by `db/migrate.mjs`       |
-| Identity     | Neon Managed Auth. `profiles.user_id` is the JWT `sub`.  |
+|            |                                                         |
+| ---------- | ------------------------------------------------------- |
+| Provider   | Neon PostgreSQL with Managed Auth                       |
+| Project    | `formivo` (`dry-unit-89308615`)                         |
+| Region     | `aws-ap-southeast-1`                                    |
+| Branches   | `main` (production data) and `dev`                      |
+| Migrations | `db/migrations/*.sql`, applied by `db/migrate.mjs`      |
+| Identity   | Neon Managed Auth. `profiles.user_id` is the JWT `sub`. |
 
 There is no foreign key into `neon_auth`. The managed schema is not ours, so identity is
 matched by value.
@@ -39,11 +39,11 @@ The repository never contains these values. A missing provider reports an explic
 
 ## Roles
 
-| Role             | Password from        | Use                                                    |
-| ---------------- | -------------------- | ------------------------------------------------------ |
-| `neondb_owner`   | Neon                 | Migrations and the admin pool. Bypasses RLS.           |
-| `formivo_app`    | `APP_DB_PASSWORD`    | The app. Subject to RLS, tenant context required.      |
-| `formivo_worker` | `WORKER_DB_PASSWORD` | Scheduled jobs. Subject to RLS.                        |
+| Role             | Password from        | Use                                               |
+| ---------------- | -------------------- | ------------------------------------------------- |
+| `neondb_owner`   | Neon                 | Migrations and the admin pool. Bypasses RLS.      |
+| `formivo_app`    | `APP_DB_PASSWORD`    | The app. Subject to RLS, tenant context required. |
+| `formivo_worker` | `WORKER_DB_PASSWORD` | Scheduled jobs. Subject to RLS.                   |
 
 `neondb_owner` is not a superuser. It can create a role with login attributes, but it
 cannot change the superuser attribute afterwards. So `001_roles.sql` sets the attributes
@@ -51,24 +51,24 @@ once, at creation.
 
 ## Schema
 
-| Table                     | Purpose                                           | RLS                                                         |
-| ------------------------- | ------------------------------------------------- | ----------------------------------------------------------- |
-| `profiles`                | Display name/avatar, keyed to the auth user id    | own row; others only when shared through a form             |
-| `account_roles`           | `developer` / `client` roles                      | own rows only                                               |
-| `workspaces`              | Tenant; one per developer                         | members read; owner writes                                  |
-| `workspace_members`       | Workspace membership                              | member read; owner writes                                   |
-| `forms`                   | Form config + endpoint identity                   | members read/write                                          |
-| `submissions`             | Submitted data (`jsonb`)                          | owner and active client read; form manager updates          |
-| `client_invitations`      | Token-hashed invitations, status/expiry           | inviter/form manager; writes through SQL functions          |
-| `form_client_permissions` | Active client grants                              | self/form manager read; form manager writes                 |
-| `subscriptions`           | Normalized Polar state, default `free`            | members read; webhook writes the state                      |
-| `usage_periods`           | Concurrency-safe submission counters per window   | members read; counts change through `record_submission`     |
-| `webhook_events`          | Webhook replay protection                         | no policies: owner connection only                          |
-| `email_log`               | Delivery record for every email                   | members read                                                |
-| `audit_logs`              | Security-relevant actions                         | no policies: owner connection only                          |
-| `deletion_requests`       | Account deletion progress                         | owner connection only                                       |
-| `submission_idempotency`  | Replay protection for public submissions          | writes through SQL functions                                |
-| `rate_limit_buckets`      | Fixed-window rate limiting                        | writes through `consume_rate_limit`                         |
+| Table                     | Purpose                                         | RLS                                                     |
+| ------------------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| `profiles`                | Display name/avatar, keyed to the auth user id  | own row; others only when shared through a form         |
+| `account_roles`           | `developer` / `client` roles                    | own rows only                                           |
+| `workspaces`              | Tenant; one per developer                       | members read; owner writes                              |
+| `workspace_members`       | Workspace membership                            | member read; owner writes                               |
+| `forms`                   | Form config + endpoint identity                 | members read/write                                      |
+| `submissions`             | Submitted data (`jsonb`)                        | owner and active client read; form manager updates      |
+| `client_invitations`      | Token-hashed invitations, status/expiry         | inviter/form manager; writes through SQL functions      |
+| `form_client_permissions` | Active client grants                            | self/form manager read; form manager writes             |
+| `subscriptions`           | Normalized Polar state, default `free`          | members read; webhook writes the state                  |
+| `usage_periods`           | Concurrency-safe submission counters per window | members read; counts change through `record_submission` |
+| `webhook_events`          | Webhook replay protection                       | no policies: owner connection only                      |
+| `email_log`               | Delivery record for every email                 | members read                                            |
+| `audit_logs`              | Security-relevant actions                       | no policies: owner connection only                      |
+| `deletion_requests`       | Account deletion progress                       | owner connection only                                   |
+| `submission_idempotency`  | Replay protection for public submissions        | writes through SQL functions                            |
+| `rate_limit_buckets`      | Fixed-window rate limiting                      | writes through `consume_rate_limit`                     |
 
 Key constraints:
 
@@ -95,19 +95,19 @@ and every policy denies the row.
 
 ## Transaction-safe functions (schema `app` and `public`)
 
-| Function                                                                                        | Used by                  | Guarantee                                                                                       |
-| ----------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `bootstrap_developer`                                                                           | signup                   | profile + developer role + workspace + free subscription, atomic and idempotent                 |
-| `accept_client_invitation`                                                                      | invitation acceptance    | locks the invitation, checks status/expiry/email and limits, grants role + permission           |
-| `record_submission`                                                                             | public submission API    | derives workspace from the form, checks paused/limit, counts and inserts atomically             |
-| `consume_rate_limit`                                                                            | public submission API    | atomic shared counter; raises `RATE_LIMITED` above the cap                                      |
-| `claim_idempotency`, `complete_idempotency`, `release_idempotency`                              | public submission API    | one submission per idempotency key                                                              |
-| `issue_verification_code`, `verify_email_code`, `is_email_verified`                             | email verification       | hashed code, 15 minute expiry, five attempts                                                    |
-| `apply_subscription_state`, `workspace_entitlements`, `resolve_workspace_for_billing`           | Polar webhook            | plan changes only from stored subscription state                                                |
-| `get_form_intake_policy`, `assert_can_activate_form`, `enforce_active_form_limit`               | intake and form actions  | plan limits checked in the database                                                             |
-| `bootstrap_client`, `find_invitation_by_token`, `has_pending_invitation`                        | client signup            | one path for client identity                                                                    |
-| `delete_account_data`                                                                           | account deletion         | removes every row the user owns                                                                 |
-| `current_user_id`, `is_workspace_member`, `has_form_access`, `is_form_manager`, `can_view_profile` | RLS policies           | `SECURITY DEFINER` helpers shared by every policy                                               |
+| Function                                                                                           | Used by                 | Guarantee                                                                             |
+| -------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| `bootstrap_developer`                                                                              | signup                  | profile + developer role + workspace + free subscription, atomic and idempotent       |
+| `accept_client_invitation`                                                                         | invitation acceptance   | locks the invitation, checks status/expiry/email and limits, grants role + permission |
+| `record_submission`                                                                                | public submission API   | derives workspace from the form, checks paused/limit, counts and inserts atomically   |
+| `consume_rate_limit`                                                                               | public submission API   | atomic shared counter; raises `RATE_LIMITED` above the cap                            |
+| `claim_idempotency`, `complete_idempotency`, `release_idempotency`                                 | public submission API   | one submission per idempotency key                                                    |
+| `issue_verification_code`, `verify_email_code`, `is_email_verified`                                | email verification      | hashed code, 15 minute expiry, five attempts                                          |
+| `apply_subscription_state`, `workspace_entitlements`, `resolve_workspace_for_billing`              | Polar webhook           | plan changes only from stored subscription state                                      |
+| `get_form_intake_policy`, `assert_can_activate_form`, `enforce_active_form_limit`                  | intake and form actions | plan limits checked in the database                                                   |
+| `bootstrap_client`, `find_invitation_by_token`, `has_pending_invitation`                           | client signup           | one path for client identity                                                          |
+| `delete_account_data`                                                                              | account deletion        | removes every row the user owns                                                       |
+| `current_user_id`, `is_workspace_member`, `has_form_access`, `is_form_manager`, `can_view_profile` | RLS policies            | `SECURITY DEFINER` helpers shared by every policy                                     |
 
 Privileged functions are `SECURITY DEFINER` with `search_path = ''`. EXECUTE is granted
 only to the roles that need it, and the grants are asserted by the tests.

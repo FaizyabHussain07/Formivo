@@ -58,7 +58,10 @@ export function NotificationList({ items, unread, markRead, markAllRead }: Notif
 
       <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between">
+          <li
+            key={item.id}
+            className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between"
+          >
             <div className="flex min-w-0 items-start gap-3">
               <span
                 aria-hidden
@@ -73,10 +76,15 @@ export function NotificationList({ items, unread, markRead, markAllRead }: Notif
                   <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-foreground-muted">
                     {KIND_LABEL[item.kind]}
                   </span>
-                  <span className="text-xs text-foreground-muted">{formatWhen(item.created_at)} UTC</span>
+                  <span className="text-xs text-foreground-muted">
+                    {formatWhen(item.created_at)} UTC
+                  </span>
                 </div>
                 {item.href ? (
-                  <Link href={item.href} className="truncate text-sm font-medium text-foreground hover:underline">
+                  <Link
+                    href={item.href}
+                    className="truncate text-sm font-medium text-foreground hover:underline"
+                  >
                     {item.title}
                   </Link>
                 ) : (

@@ -12,8 +12,7 @@ const base =
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded font-medium transition-[background-color,border-color,color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-accent text-accent-foreground hover:bg-accent-strong",
+  primary: "bg-accent text-accent-foreground hover:bg-accent-strong",
   secondary:
     "border border-border-strong bg-surface text-foreground hover:border-border-strong hover:bg-surface-muted",
   ghost: "text-foreground-secondary hover:bg-surface-muted hover:text-foreground",

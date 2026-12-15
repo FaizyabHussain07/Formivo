@@ -104,7 +104,10 @@ export default async function Page() {
       </section>
 
       <section aria-labelledby="invitations-heading" className="flex flex-col gap-3">
-        <h2 id="invitations-heading" className="text-[15px] leading-6 font-semibold text-foreground">
+        <h2
+          id="invitations-heading"
+          className="text-[15px] leading-6 font-semibold text-foreground"
+        >
           Invitations
         </h2>
         {invitations.length === 0 ? (

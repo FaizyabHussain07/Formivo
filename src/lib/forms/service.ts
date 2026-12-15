@@ -218,12 +218,7 @@ export async function updateFormAllowedOrigins(input: {
     await client.query(
       `insert into public.audit_logs (actor_user_id, workspace_id, action, target_type, target_id, metadata)
        values ($1, $2, 'form.origins_updated', 'form', $3, $4::jsonb)`,
-      [
-        input.userId,
-        input.workspaceId,
-        input.formId,
-        JSON.stringify({ count: normalized.length }),
-      ],
+      [input.userId, input.workspaceId, input.formId, JSON.stringify({ count: normalized.length })],
     );
   });
 

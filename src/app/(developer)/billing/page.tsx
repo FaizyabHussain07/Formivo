@@ -108,7 +108,10 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="subscription-heading" className="text-[15px] leading-6 font-semibold text-foreground">
+            <h2
+              id="subscription-heading"
+              className="text-[15px] leading-6 font-semibold text-foreground"
+            >
               {entitlements.plan.name} plan
             </h2>
             <p className="mt-1 text-sm text-foreground-secondary">

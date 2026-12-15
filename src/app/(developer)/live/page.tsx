@@ -26,7 +26,11 @@ export default async function Page() {
       />
       {url ? (
         <RealtimeRoot key={sealedQuery.queryFingerprint} url={url}>
-          <LiveActivity initialRows={initial.rows} sealedQuery={sealedQuery} add={addLiveNoteAction} />
+          <LiveActivity
+            initialRows={initial.rows}
+            sealedQuery={sealedQuery}
+            add={addLiveNoteAction}
+          />
         </RealtimeRoot>
       ) : (
         <p className="text-sm text-foreground-muted">

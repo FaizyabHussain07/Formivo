@@ -155,23 +155,25 @@ export function AdminShell({
             </div>
 
             <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
-              {navGroups.flatMap((group) => group.items).map((item) => {
-                const active = currentPath === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={
-                      active
-                        ? "shrink-0 rounded-md bg-accent-subtle px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-accent"
-                        : "shrink-0 rounded-md px-2.5 py-1.5 text-xs whitespace-nowrap text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
-                    }
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              {navGroups
+                .flatMap((group) => group.items)
+                .map((item) => {
+                  const active = currentPath === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={
+                        active
+                          ? "shrink-0 rounded-md bg-accent-subtle px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-accent"
+                          : "shrink-0 rounded-md px-2.5 py-1.5 text-xs whitespace-nowrap text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+                      }
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
             </nav>
           </header>
 

@@ -117,17 +117,24 @@ export default async function Page() {
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {stats.subscriptions.length === 0 ? (
-                  <p className="px-5 py-4 text-sm text-foreground-secondary">No paid subscriptions yet.</p>
+                  <p className="px-5 py-4 text-sm text-foreground-secondary">
+                    No paid subscriptions yet.
+                  </p>
                 ) : (
                   stats.subscriptions.map((sub) => (
-                    <div key={`${sub.plan}:${sub.status}`} className="rounded-xl border border-border bg-surface px-4 py-3">
-                      <p className="text-[12px] font-medium text-foreground-muted uppercase tracking-[0.06em]">
+                    <div
+                      key={`${sub.plan}:${sub.status}`}
+                      className="rounded-xl border border-border bg-surface px-4 py-3"
+                    >
+                      <p className="text-[12px] font-medium tracking-[0.06em] text-foreground-muted uppercase">
                         {sub.plan}
                       </p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+                      <p className="mt-1 text-2xl font-semibold text-foreground tabular-nums">
                         {sub.count}
                       </p>
-                      <p className="mt-1 text-[11px] text-foreground-muted capitalize">{sub.status}</p>
+                      <p className="mt-1 text-[11px] text-foreground-muted capitalize">
+                        {sub.status}
+                      </p>
                     </div>
                   ))
                 )}
@@ -140,7 +147,10 @@ export default async function Page() {
                   <h2 className="text-sm font-semibold tracking-[0.06em] text-foreground-muted uppercase">
                     Recent developers
                   </h2>
-                  <a href="/admin/users" className="text-xs font-medium text-accent hover:underline">
+                  <a
+                    href="/admin/users"
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
                     View all
                   </a>
                 </div>
@@ -171,7 +181,9 @@ export default async function Page() {
                         <td className="px-5 py-2.5 capitalize">Admin</td>
                         <td className="px-5 py-2.5 text-foreground-secondary">Admin session</td>
                         <td className="px-5 py-2.5 text-foreground-muted">—</td>
-                        <td className="px-5 py-2.5 text-foreground-muted">{formatDateTime(new Date().toISOString())}</td>
+                        <td className="px-5 py-2.5 text-foreground-muted">
+                          {formatDateTime(new Date().toISOString())}
+                        </td>
                       </tr>
                     </tbody>
                   </table>

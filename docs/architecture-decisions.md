@@ -15,6 +15,7 @@ Region `aws-ap-southeast-1` (Singapore).
 Pooling is built in.
 
 **Consequences.**
+
 - Migrations run over the direct endpoint. Never through the pooler.
 - The pooled endpoint is PgBouncer in transaction mode. See ADR-03.
 - Region cannot change after project creation. It is set once.
@@ -29,12 +30,14 @@ Pooling is built in.
 auth server we must run.
 
 **Verified in the spike** (see `docs/formivo-spike-results.md`):
+
 - `neon_auth.user.id` is `uuid`. It equals the JWT `sub`.
 - Register, sign in, session, sign out, change password all work over HTTP.
 - Password reset request is accepted. Verification code request is accepted.
 - Google sign-in starts and returns a redirect URL.
 
 **Limits, all confirmed or documented:**
+
 - `resetPasswordForEmail` is not fully supported. Use the copied Better Auth UI
   views, restyled. Fallback: reset by email OTP.
 - No self-service email change and no way to add a password to a Google-only account.
@@ -50,6 +53,7 @@ templates inside the console).
 ## ADR-03 Tenant isolation: restricted role plus RLS, context per transaction
 
 **Decision.** Option C, hybrid.
+
 - `formivo_app` role: login, no ownership, no `BYPASSRLS`, no inheritance.
 - RLS on every tenant table.
 - Context set only with `set_config('app.user_id', ..., true)` inside a transaction.
@@ -69,6 +73,7 @@ revocation work, public intake works with no tenant context, plan cap enforced,
 app role denied on `neon_auth`, and a plain `SET` leak demonstrated on purpose.
 
 **Rules that follow.**
+
 - Never a plain `SET` or `set_config(..., false)` for tenant context.
 - Never `FORCE ROW LEVEL SECURITY` as the only defence. Keep ownership separate.
 - Every table with `workspace_id` needs a policy in the same migration.
@@ -102,6 +107,7 @@ documented path. It is beta, so it gets safeguards.
 **Verified:** the call returns 204, the auth row is gone, the app row remains.
 
 **Rules.**
+
 - Key is project-scoped, server-only, rotated on a schedule.
 - Never send the key to the browser.
 - Keep the retry table and the orphan sweep even after the flow is stable.
@@ -134,6 +140,7 @@ No second SMTP provider for auth.
 **Why.** One mail brand, one delivery log, one place to debug.
 
 **Rules.**
+
 - Verify the webhook signature before using the payload.
 - Replay guard on a body hash, because the payload has no event id.
 - Never log a code, a link or a token. `email_log` stores the recipient only.

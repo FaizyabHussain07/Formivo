@@ -7,33 +7,33 @@ Environment: free Neon branch. Fake data only. No production data.
 
 SQL applied in order: 00_reset.sql, 01_roles.sql, 02_schema.sql, 03_policies.sql, 04_fixtures.sql.
 
-| # | Check | Result | Evidence |
-| --- | --- | --- | --- |
-| S1 | Neon Auth user id column type | **pass** | neon_auth.user.id is uuid; tables in neon_auth: account, invitation, jwks, member, organization, project_config, session, user, verification |
-| S2 | Restricted roles exist with no BYPASSRLS | **pass** | formivo_app: bypassrls=false super=false; formivo_worker: bypassrls=false super=false |
-| S3 | App connects as formivo_app | **pass** | current_user = formivo_app |
-| S4 | Least privilege on ops tables and history | **pass** | audit_logs select=false, rate_limit select=false, submissions delete=false |
-| A1 | Register with email and password | **pass** | POST /sign-up/email -> 200; user.id = c98bc65b-3d30-4e6b-9046-fd6bc35e2e6d |
-| A2 | Duplicate register is rejected | **pass** | POST /sign-up/email again -> 422 User already exists. Use another email. |
-| A3 | User id is a uuid | **pass** | user.id = c98bc65b-3d30-4e6b-9046-fd6bc35e2e6d |
-| A4 | Session created | **pass** | GET /get-session -> 200; cookies = 1; session.user = muhammadfaizyab16+spike1796987151948@gmail.com |
-| A5 | Sign out clears the session | **pass** | POST /sign-out -> 200; GET /get-session after -> 200; user = none |
-| A6 | Sign in with email and password | **pass** | POST /sign-in/email -> 200; session user = muhammadfaizyab16+spike1796987151948@gmail.com |
-| A7 | Wrong password is rejected | **pass** | POST /sign-in/email (wrong) -> 401 INVALID_EMAIL_OR_PASSWORD |
-| A8 | Password reset request accepted | **pass** | POST /request-password-reset -> 200 If this email exists in our system, check your email for the reset link; mail delivery must be checked in Resend |
-| A9 | Verification code request accepted | **pass** | POST /email-otp/send-verification-otp -> 200 {"success":true} |
-| A10 | Google sign-in start | **pass** | POST /sign-in/social google -> 200; redirect set = true |
-| A11 | Change password while signed in | **pass** | POST /change-password -> 200; change back -> 200 |
-| R1 | Tenant A sees only its own forms | **pass** | select * from forms as A -> 2 rows, all in workspace A = true; table total = 3 |
-| R2 | No context returns zero rows | **pass** | select count(*) from forms with no set_config -> 0 |
-| R3 | Tenant B sees only its own form | **pass** | select * from forms as B -> 1 rows, workspace = bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb |
-| R4 | Transaction-scoped context is safe on one pooled connection | **pass** | same connection, max 1: A -> 2, B -> 1, no context -> 0 |
-| R5 | Client scope and revocation | **pass** | client sees 1 submission(s) before revoke, 0 after |
-| R6 | Public intake writes without tenant context | **pass** | record_submission -> {"submission_id":"3245b227-200c-4270-bf75-4b310480ef94","submission_count":1}; rows visible to app role with no context = 0 |
-| R7 | Plan cap is enforced | **pass** | record_submission with cap 0 -> PLAN_LIMIT |
-| R8 | App role cannot read neon_auth | **pass** | select on neon_auth -> permission denied for schema neon_auth |
-| R9 | Plain SET leaks across pooled connections (must never be used) | **pass** | after a plain SET by tenant A, a context-free query returned 2 rows (expected 2, the leak) |
-| D1 | Delete an auth user through the Neon API | **pass** | DELETE auth/users -> 204; neon_auth.user rows = 0; public.profiles rows = 1 (no cascade expected) |
+| #   | Check                                                          | Result   | Evidence                                                                                                                                             |
+| --- | -------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | Neon Auth user id column type                                  | **pass** | neon_auth.user.id is uuid; tables in neon_auth: account, invitation, jwks, member, organization, project_config, session, user, verification         |
+| S2  | Restricted roles exist with no BYPASSRLS                       | **pass** | formivo_app: bypassrls=false super=false; formivo_worker: bypassrls=false super=false                                                                |
+| S3  | App connects as formivo_app                                    | **pass** | current_user = formivo_app                                                                                                                           |
+| S4  | Least privilege on ops tables and history                      | **pass** | audit_logs select=false, rate_limit select=false, submissions delete=false                                                                           |
+| A1  | Register with email and password                               | **pass** | POST /sign-up/email -> 200; user.id = c98bc65b-3d30-4e6b-9046-fd6bc35e2e6d                                                                           |
+| A2  | Duplicate register is rejected                                 | **pass** | POST /sign-up/email again -> 422 User already exists. Use another email.                                                                             |
+| A3  | User id is a uuid                                              | **pass** | user.id = c98bc65b-3d30-4e6b-9046-fd6bc35e2e6d                                                                                                       |
+| A4  | Session created                                                | **pass** | GET /get-session -> 200; cookies = 1; session.user = muhammadfaizyab16+spike1796987151948@gmail.com                                                  |
+| A5  | Sign out clears the session                                    | **pass** | POST /sign-out -> 200; GET /get-session after -> 200; user = none                                                                                    |
+| A6  | Sign in with email and password                                | **pass** | POST /sign-in/email -> 200; session user = muhammadfaizyab16+spike1796987151948@gmail.com                                                            |
+| A7  | Wrong password is rejected                                     | **pass** | POST /sign-in/email (wrong) -> 401 INVALID_EMAIL_OR_PASSWORD                                                                                         |
+| A8  | Password reset request accepted                                | **pass** | POST /request-password-reset -> 200 If this email exists in our system, check your email for the reset link; mail delivery must be checked in Resend |
+| A9  | Verification code request accepted                             | **pass** | POST /email-otp/send-verification-otp -> 200 {"success":true}                                                                                        |
+| A10 | Google sign-in start                                           | **pass** | POST /sign-in/social google -> 200; redirect set = true                                                                                              |
+| A11 | Change password while signed in                                | **pass** | POST /change-password -> 200; change back -> 200                                                                                                     |
+| R1  | Tenant A sees only its own forms                               | **pass** | select * from forms as A -> 2 rows, all in workspace A = true; table total = 3                                                                       |
+| R2  | No context returns zero rows                                   | **pass** | select count(*) from forms with no set_config -> 0                                                                                                   |
+| R3  | Tenant B sees only its own form                                | **pass** | select * from forms as B -> 1 rows, workspace = bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb                                                                 |
+| R4  | Transaction-scoped context is safe on one pooled connection    | **pass** | same connection, max 1: A -> 2, B -> 1, no context -> 0                                                                                              |
+| R5  | Client scope and revocation                                    | **pass** | client sees 1 submission(s) before revoke, 0 after                                                                                                   |
+| R6  | Public intake writes without tenant context                    | **pass** | record_submission -> {"submission_id":"3245b227-200c-4270-bf75-4b310480ef94","submission_count":1}; rows visible to app role with no context = 0     |
+| R7  | Plan cap is enforced                                           | **pass** | record_submission with cap 0 -> PLAN_LIMIT                                                                                                           |
+| R8  | App role cannot read neon_auth                                 | **pass** | select on neon_auth -> permission denied for schema neon_auth                                                                                        |
+| R9  | Plain SET leaks across pooled connections (must never be used) | **pass** | after a plain SET by tenant A, a context-free query returned 2 rows (expected 2, the leak)                                                           |
+| D1  | Delete an auth user through the Neon API                       | **pass** | DELETE auth/users -> 204; neon_auth.user rows = 0; public.profiles rows = 1 (no cascade expected)                                                    |
 
 ## Findings that change the plan
 
@@ -53,18 +53,18 @@ alone; do not build on it.
 
 Verified over HTTP on this branch:
 
-| Action | Path | Note |
-| --- | --- | --- |
-| Register | `POST /sign-up/email` | sets a session cookie, returns the user |
-| Sign in | `POST /sign-in/email` | |
-| Session | `GET /get-session` | returns `null` when signed out |
-| Sign out | `POST /sign-out` | needs `{}` as the JSON body |
-| Change password | `POST /change-password` | `revokeOtherSessions` supported |
-| Reset request | `POST /request-password-reset` | 200 even for unknown mail |
-| Verification code | `POST /email-otp/send-verification-otp` | `/send-verification-otp` is a 404 |
-| Verification link | `POST /send-verification-email` | |
-| Google start | `POST /sign-in/social` | `{ provider: 'google', callbackURL }` |
-| Connected methods | `GET /list-accounts` | shows `credential` for password users |
+| Action            | Path                                    | Note                                    |
+| ----------------- | --------------------------------------- | --------------------------------------- |
+| Register          | `POST /sign-up/email`                   | sets a session cookie, returns the user |
+| Sign in           | `POST /sign-in/email`                   |                                         |
+| Session           | `GET /get-session`                      | returns `null` when signed out          |
+| Sign out          | `POST /sign-out`                        | needs `{}` as the JSON body             |
+| Change password   | `POST /change-password`                 | `revokeOtherSessions` supported         |
+| Reset request     | `POST /request-password-reset`          | 200 even for unknown mail               |
+| Verification code | `POST /email-otp/send-verification-otp` | `/send-verification-otp` is a 404       |
+| Verification link | `POST /send-verification-email`         |                                         |
+| Google start      | `POST /sign-in/social`                  | `{ provider: 'google', callbackURL }`   |
+| Connected methods | `GET /list-accounts`                    | shows `credential` for password users   |
 
 Three traps, all reproduced:
 

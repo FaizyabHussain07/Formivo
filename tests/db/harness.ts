@@ -35,12 +35,14 @@ export function migrationFiles(): string[] {
 
 function migrationSql(file: string): string {
   const raw = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
-  return raw
-    .replaceAll("__APP_PASSWORD__", APP_PASSWORD)
-    .replaceAll("__WORKER_PASSWORD__", WORKER_PASSWORD)
-    // PGlite has no pg_trgm; the trigram index is a production-only search optimisation.
-    .replace(/create extension if not exists pg_trgm;/g, "")
-    .replace(/create index submissions_search_trgm_idx[\s\S]*?;\n/, "");
+  return (
+    raw
+      .replaceAll("__APP_PASSWORD__", APP_PASSWORD)
+      .replaceAll("__WORKER_PASSWORD__", WORKER_PASSWORD)
+      // PGlite has no pg_trgm; the trigram index is a production-only search optimisation.
+      .replace(/create extension if not exists pg_trgm;/g, "")
+      .replace(/create index submissions_search_trgm_idx[\s\S]*?;\n/, "")
+  );
 }
 
 export async function createTestDatabase(): Promise<PGlite> {
@@ -108,11 +110,7 @@ export async function asOwner<T>(db: PGlite, fn: () => Promise<T>): Promise<T> {
   return fn();
 }
 
-export async function selectAll<T>(
-  db: PGlite,
-  sql: string,
-  params: unknown[] = [],
-): Promise<T[]> {
+export async function selectAll<T>(db: PGlite, sql: string, params: unknown[] = []): Promise<T[]> {
   const result = await db.query<T>(sql, params);
   return result.rows;
 }

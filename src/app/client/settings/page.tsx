@@ -39,7 +39,10 @@ export default async function Page() {
         aria-labelledby="notifications-heading"
         className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5"
       >
-        <h2 id="notifications-heading" className="text-[15px] leading-6 font-semibold text-foreground">
+        <h2
+          id="notifications-heading"
+          className="text-[15px] leading-6 font-semibold text-foreground"
+        >
           Notifications
         </h2>
         <div>

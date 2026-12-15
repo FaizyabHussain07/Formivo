@@ -31,10 +31,18 @@ type EmailJobRow = {
   created_at: string;
 };
 
-async function notificationCounts(): Promise<{ usersWithNotifications: number; unread: number; total: number }> {
+async function notificationCounts(): Promise<{
+  usersWithNotifications: number;
+  unread: number;
+  total: number;
+}> {
   if (!process.env.DATABASE_URL) return { usersWithNotifications: 0, unread: 0, total: 0 };
   try {
-    const rows = await adminQuery<{ users_with_notifications: string; unread: string; total: string }>(`
+    const rows = await adminQuery<{
+      users_with_notifications: string;
+      unread: string;
+      total: string;
+    }>(`
       select
         (select count(distinct user_id)::text from public.notifications)::text as users_with_notifications,
         (select count(*)::text from public.notifications where read_at is null)::text as unread,
@@ -143,37 +151,65 @@ export default async function Page() {
         )}
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="In-app notifications" value={String(notifCounts.total)} hint="Across users" icon={Bell} />
-          <StatCard label="Unread" value={String(notifCounts.unread)} hint="Still unopened" icon={Inbox} />
-          <StatCard label="Users with notifications" value={String(notifCounts.usersWithNotifications)} hint="Affected users" icon={Bell} />
-          <StatCard label="Email jobs queued" value={String(jobCounts.queued)} hint="Waiting to send" icon={Mail} />
+          <StatCard
+            label="In-app notifications"
+            value={String(notifCounts.total)}
+            hint="Across users"
+            icon={Bell}
+          />
+          <StatCard
+            label="Unread"
+            value={String(notifCounts.unread)}
+            hint="Still unopened"
+            icon={Inbox}
+          />
+          <StatCard
+            label="Users with notifications"
+            value={String(notifCounts.usersWithNotifications)}
+            hint="Affected users"
+            icon={Bell}
+          />
+          <StatCard
+            label="Email jobs queued"
+            value={String(jobCounts.queued)}
+            hint="Waiting to send"
+            icon={Mail}
+          />
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-foreground">Email delivery</h2>
-              <a href="/admin/audit" className="text-xs font-medium text-accent hover:underline">Audit log</a>
+              <a href="/admin/audit" className="text-xs font-medium text-accent hover:underline">
+                Audit log
+              </a>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3">
               <div className="rounded-lg border border-border bg-surface px-4 py-3">
-                <p className="text-[11px] leading-4 font-medium text-foreground-muted uppercase tracking-[0.06em]">
+                <p className="text-[11px] leading-4 font-medium tracking-[0.06em] text-foreground-muted uppercase">
                   Sent
                 </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-accent">{jobCounts.sent}</p>
+                <p className="mt-1 text-xl font-semibold text-accent tabular-nums">
+                  {jobCounts.sent}
+                </p>
               </div>
               <div className="rounded-lg border border-border bg-surface px-4 py-3">
-                <p className="text-[11px] leading-4 font-medium text-foreground-muted uppercase tracking-[0.06em]">
+                <p className="text-[11px] leading-4 font-medium tracking-[0.06em] text-foreground-muted uppercase">
                   Failed
                 </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-error">{jobCounts.failed}</p>
+                <p className="mt-1 text-xl font-semibold text-error tabular-nums">
+                  {jobCounts.failed}
+                </p>
               </div>
               <div className="rounded-lg border border-border bg-surface px-4 py-3">
-                <p className="text-[11px] leading-4 font-medium text-foreground-muted uppercase tracking-[0.06em]">
+                <p className="text-[11px] leading-4 font-medium tracking-[0.06em] text-foreground-muted uppercase">
                   Queued
                 </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{jobCounts.queued}</p>
+                <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+                  {jobCounts.queued}
+                </p>
               </div>
             </div>
 
@@ -182,7 +218,11 @@ export default async function Page() {
               <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px]">
                 /api/cron/notifications
               </code>{" "}
-              with <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px]">CRON_SECRET</code>.
+              with{" "}
+              <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-[11px]">
+                CRON_SECRET
+              </code>
+              .
             </p>
           </div>
 
@@ -196,11 +236,21 @@ export default async function Page() {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
                   <tr>
-                    <th scope="col" className="px-5 py-2.5">Status</th>
-                    <th scope="col" className="px-5 py-2.5">Recipient</th>
-                    <th scope="col" className="px-5 py-2.5">Provider id</th>
-                    <th scope="col" className="px-5 py-2.5">When</th>
-                    <th scope="col" className="px-5 py-2.5">Dedupe key</th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Status
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Recipient
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Provider id
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      When
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Dedupe key
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground-secondary">
@@ -219,7 +269,7 @@ export default async function Page() {
                           {row.provider_id ?? "—"}
                         </td>
                         <td className="px-5 py-2.5 text-xs">{formatDateTime(row.created_at)}</td>
-                        <td className="px-5 py-2.5 font-mono text-[11px] text-foreground-muted max-w-[160px] truncate">
+                        <td className="max-w-[160px] truncate px-5 py-2.5 font-mono text-[11px] text-foreground-muted">
                           {row.dedupe_key ?? "—"}
                         </td>
                       </tr>
@@ -235,7 +285,10 @@ export default async function Page() {
           <div className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-foreground">Recent email jobs</h2>
-              <a href="/admin/analytics" className="text-xs font-medium text-accent hover:underline">
+              <a
+                href="/admin/analytics"
+                className="text-xs font-medium text-accent hover:underline"
+              >
                 Analytics
               </a>
             </div>
@@ -244,11 +297,21 @@ export default async function Page() {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-surface-muted/60 text-[11px] tracking-[0.08em] text-foreground-muted uppercase">
                   <tr>
-                    <th scope="col" className="px-5 py-2.5">Kind</th>
-                    <th scope="col" className="px-5 py-2.5">Attempts</th>
-                    <th scope="col" className="px-5 py-2.5">Locked</th>
-                    <th scope="col" className="px-5 py-2.5">Created</th>
-                    <th scope="col" className="px-5 py-2.5">Payload</th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Kind
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Attempts
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Locked
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Created
+                    </th>
+                    <th scope="col" className="px-5 py-2.5">
+                      Payload
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground-secondary">
@@ -267,7 +330,7 @@ export default async function Page() {
                           {row.locked_until ? formatDateTime(row.locked_until) : "—"}
                         </td>
                         <td className="px-5 py-2.5 text-xs">{formatDateTime(row.created_at)}</td>
-                        <td className="px-5 py-2.5 font-mono text-[11px] text-foreground-muted max-w-[160px] truncate">
+                        <td className="max-w-[160px] truncate px-5 py-2.5 font-mono text-[11px] text-foreground-muted">
                           {row.payload}
                         </td>
                       </tr>
@@ -285,7 +348,9 @@ export default async function Page() {
           <div className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
               <h2 className="text-sm font-semibold text-foreground">In-app notification volume</h2>
-              <span className="text-[11px] text-foreground-muted">Latest {Math.min(recentLog.length, 15)}</span>
+              <span className="text-[11px] text-foreground-muted">
+                Latest {Math.min(recentLog.length, 15)}
+              </span>
             </div>
 
             <div className="mt-4 space-y-2">
@@ -296,7 +361,10 @@ export default async function Page() {
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {recentLog.map((row) => (
-                    <div key={row.id} className="rounded-lg border border-border bg-surface px-4 py-3">
+                    <div
+                      key={row.id}
+                      className="rounded-lg border border-border bg-surface px-4 py-3"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-medium text-foreground capitalize">
                           {row.status}
@@ -305,7 +373,9 @@ export default async function Page() {
                           {formatDateTime(row.created_at)}
                         </p>
                       </div>
-                      <p className="mt-1 truncate text-xs text-foreground-secondary">{row.recipient}</p>
+                      <p className="mt-1 truncate text-xs text-foreground-secondary">
+                        {row.recipient}
+                      </p>
                     </div>
                   ))}
                 </div>
