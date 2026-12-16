@@ -13,21 +13,17 @@ import { applyTheme, useTheme } from "@/components/theme/theme-toggle";
 type AccountMenuProps = {
   name: string;
   email: string;
-  context?: string;
   profileHref: string;
   settingsHref: string;
   billingHref?: string;
-  badge?: string;
 };
 
 export function AccountMenu({
   name,
   email,
-  context,
   profileHref,
   settingsHref,
   billingHref,
-  badge,
 }: AccountMenuProps) {
   const [open, setOpen] = useSession();
   const pathname = usePathname();
@@ -44,8 +40,8 @@ export function AccountMenu({
 
   return (
     <AccountMenuButton
-      avatar={<Avatar name={name} email={email} size={32} />}
-      label={context ?? name}
+      avatar={<Avatar name={name} email={email} size={34} />}
+      label={name}
       open={open}
       onOpenChange={setOpen}
     >
@@ -55,11 +51,6 @@ export function AccountMenu({
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-foreground">{name}</p>
             <p className="truncate text-xs text-foreground-muted">{email}</p>
-            {context || badge ? (
-              <p className="mt-0.5 truncate text-[11px] text-foreground-muted">
-                {context ?? badge}
-              </p>
-            ) : null}
           </div>
         </div>
 

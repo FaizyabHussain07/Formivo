@@ -1,6 +1,17 @@
-import * as simpleIcons from "simple-icons";
+import { siClaude, siCursor, siGooglegemini, siPerplexity } from "simple-icons";
 
 import { cn } from "@/lib/utils/cn";
+
+/**
+ * Named imports only: importing the whole `simple-icons` namespace adds about
+ * 5 MB of unused marks to the Worker bundle and costs CPU on every cold start.
+ */
+const MARKS: Record<string, { path?: string } | undefined> = {
+  siClaude,
+  siCursor,
+  siGooglegemini,
+  siPerplexity,
+};
 
 /**
  * Renders a Simple Icons mark (CC0) by export name. Returns nothing when the name is
@@ -15,8 +26,7 @@ export function BrandMark({
   color: string;
   className?: string;
 }) {
-  const path = (simpleIcons as unknown as Record<string, { path?: string } | undefined>)[icon]
-    ?.path;
+  const path = MARKS[icon]?.path;
   if (typeof path !== "string") return null;
 
   return (

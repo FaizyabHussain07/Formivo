@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     ".next/**",
+    ".open-next/**",
+    ".wrangler/**",
     ".qoder/**",
     ".tmp-*",
     "out/**",

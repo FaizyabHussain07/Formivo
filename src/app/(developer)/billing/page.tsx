@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { openBillingPortalAction } from "@/app/(developer)/billing/actions";
 import { TrackView } from "@/components/analytics/track-view";
-import { PricingPlans } from "@/components/billing/pricing-plans";
+import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,21 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Billing" description="Plans, usage and subscription for this workspace." />
+      <PageHeader
+        title="Billing"
+        description="Plans, usage and subscription for this workspace."
+        actions={
+          <PlanUpgradeDialog
+            currentPlanKey={entitlements.planKey}
+            currentInterval={entitlements.billingInterval === "year" ? "year" : "month"}
+            hasSubscription={Boolean(entitlements.providerSubscriptionId)}
+            checkoutEnabled={payments.checkoutEnabled}
+            checkoutLabel={payments.checkoutEnabled ? undefined : "Coming soon"}
+            yearlyAvailable={billing.yearlyConfigured}
+            defaultInterval={entitlements.billingInterval === "year" ? "year" : "month"}
+          />
+        }
+      />
 
       {sp.checkout === "success" ? (
         <Alert tone="info" title="Payment received">
@@ -235,30 +249,6 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
           </p>
         </section>
       </div>
-
-      <section aria-labelledby="plans-heading" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="plans-heading" className="text-[15px] leading-6 font-semibold text-foreground">
-            Plans
-          </h2>
-          <p className="text-xs text-foreground-muted">
-            {payments.checkoutEnabled
-              ? payments.note
-              : "Checkout is not configured on this deployment."}
-          </p>
-        </div>
-        <PricingPlans
-          variant="billing"
-          includeFree
-          currentPlanKey={entitlements.planKey}
-          currentInterval={entitlements.billingInterval === "year" ? "year" : "month"}
-          hasSubscription={Boolean(entitlements.providerSubscriptionId)}
-          checkoutEnabled={payments.checkoutEnabled}
-          checkoutLabel={payments.label}
-          yearlyAvailable={billing.yearlyConfigured}
-          defaultInterval={entitlements.billingInterval === "year" ? "year" : "month"}
-        />
-      </section>
 
       <p className="text-xs leading-5 text-foreground-muted">
         Team seats are not available yet: a workspace has a single owner account, and client views

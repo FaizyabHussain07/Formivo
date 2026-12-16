@@ -4,7 +4,9 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { auth } from "@/lib/auth/server";
+import { isGoogleAccount } from "@/lib/auth/server";
+import { readAuthSession } from "@/lib/auth/session";
+import { markProviderVerified } from "@/lib/auth/verification";
 import { getWorkspaceEntitlements, type WorkspaceEntitlements } from "@/lib/billing/entitlements";
 import type { PlanDefinition, PlanKey } from "@/lib/billing/plans";
 import { withoutContext, withTenant } from "@/lib/db/tenant";
@@ -64,8 +66,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 
   let sessionUser: AuthSessionUser | null = null;
   try {
-    const { data } = await auth.getSession();
-    sessionUser = (data?.user as AuthSessionUser | undefined) ?? null;
+    const data = await readAuthSession();
+    sessionUser = (data?.user as unknown as AuthSessionUser | null | undefined) ?? null;
   } catch {
     return null;
   }
@@ -76,13 +78,20 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 
   // Verification is our own record, so it is read from the database, not trusted
   // from a mutable client claim.
-  const verified = await withoutContext(async (client) => {
+  let verified = await withoutContext(async (client) => {
     const { rows } = await client.query<{ verified: boolean }>(
       "select public.is_email_verified($1) as verified",
       [sessionUser.id],
     );
     return rows[0]?.verified ?? false;
   });
+
+  // A Google account is already proven by the provider. Record that once so a
+  // returning Google user never sees the email-code screen.
+  if (!verified && (await isGoogleAccount())) {
+    await markProviderVerified(sessionUser.id);
+    verified = true;
+  }
 
   return { id: sessionUser.id, email, displayName, emailVerified: verified };
 });
@@ -161,32 +170,37 @@ export async function ensureAccountForSession(
   else await ensureDeveloperAccount(user);
 }
 
+type WorkspaceRow = {
+  id: string;
+  name: string;
+  slug: string | null;
+  tour_completed_at: string | null;
+  created_at: string;
+};
+
 export const getDeveloperContext = cache(async (): Promise<DeveloperContext | null> => {
   const user = await getSessionUser();
   if (!user) return null;
 
-  const isDeveloper = await withTenant(user.id, async (client) => {
-    const { rows } = await client.query(
-      "select 1 from public.account_roles where user_id = $1 and role = 'developer'",
-      [user.id],
-    );
-    return rows.length > 0;
-  });
-  if (!isDeveloper) return null;
+  // One connection and transaction for both the role check and the workspace.
+  const access = await withTenant(
+    user.id,
+    async (client): Promise<{ isDeveloper: boolean; workspace: WorkspaceRow | null }> => {
+      const roleResult = await client.query(
+        "select 1 from public.account_roles where user_id = $1 and role = 'developer'",
+        [user.id],
+      );
+      if (roleResult.rows.length === 0) return { isDeveloper: false, workspace: null };
 
-  const workspace = await withTenant(user.id, async (client) => {
-    const { rows } = await client.query<{
-      id: string;
-      name: string;
-      slug: string | null;
-      tour_completed_at: string | null;
-      created_at: string;
-    }>(
-      "select id, name, slug, tour_completed_at, created_at from public.workspaces where owner_user_id = $1",
-      [user.id],
-    );
-    return rows[0] ?? null;
-  });
+      const workspaceResult = await client.query<WorkspaceRow>(
+        "select id, name, slug, tour_completed_at, created_at from public.workspaces where owner_user_id = $1",
+        [user.id],
+      );
+      return { isDeveloper: true, workspace: workspaceResult.rows[0] ?? null };
+    },
+  );
+  if (!access.isDeveloper) return null;
+  const workspace = access.workspace;
 
   if (!workspace) {
     // Self-heal an account whose bootstrap step was interrupted.

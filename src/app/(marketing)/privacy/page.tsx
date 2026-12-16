@@ -56,7 +56,7 @@ const sections: { heading: string; paragraphs: string[]; bullets?: string[] }[] 
     heading: "Accounts, verification and sign-in",
     paragraphs: [
       "Creating an account requires an email address and a password. A new account must confirm a six-digit code sent to that address before the dashboard is reachable, so an account cannot be created for an address the person cannot access.",
-      "Passwords are handled by Neon Managed Auth, which stores a hash rather than the password itself. Formivo does not offer social sign-in, so no third party authenticates you on our behalf.",
+      "Passwords are handled by Neon Managed Auth, which stores a hash rather than the password itself. If you choose Continue with Google, Google confirms your email address for sign-in. Formivo never receives your Google password.",
     ],
   },
   {

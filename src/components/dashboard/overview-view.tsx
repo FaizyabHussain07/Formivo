@@ -9,7 +9,6 @@ import {
   Mail,
   Plus,
   Search,
-  Sparkles,
   Terminal,
   TrendingUp,
   UserPlus,
@@ -135,12 +134,12 @@ export function OverviewView({
 
       {forms.length === 0 ? (
         <section className={`${CARD} p-6`}>
-          <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-subtle px-3 py-1 text-xs font-medium text-brand-mint">
-            <Sparkles className="size-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-foreground-muted">
+            <Copy className="size-3.5" aria-hidden="true" />
             First run
           </span>
           <h2 className="mt-3 text-lg font-semibold tracking-[-0.2px] text-foreground">
-            Get your first submission in under five minutes
+            Get your first submission in minutes
           </h2>
           <p className="mt-1 max-w-xl text-sm text-foreground-secondary">
             Formivo works with the form you already have. There is no builder to learn and no API

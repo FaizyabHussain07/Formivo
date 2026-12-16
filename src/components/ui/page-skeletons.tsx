@@ -237,22 +237,20 @@ export function MarketingSkeleton({ label = "Loading page" }: { label?: string }
   return (
     <div className="flex flex-col" aria-busy="true">
       <LoadingAnnouncement label={label} />
-      <div className="border-b border-border">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-6 w-44 rounded-full" />
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-4/5" />
-            <SkeletonText lines={2} className="mt-2" />
-            <div className="mt-4 flex gap-3">
-              <Skeleton className="h-11 w-36 rounded-lg" />
-              <Skeleton className="h-11 w-40 rounded-lg" />
-            </div>
+      <div className="grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-6 w-44 rounded-full" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-4/5" />
+          <SkeletonText lines={2} className="mt-2" />
+          <div className="mt-4 flex gap-3">
+            <Skeleton className="h-11 w-36 rounded-lg" />
+            <Skeleton className="h-11 w-40 rounded-lg" />
           </div>
-          <Skeleton className="h-72 w-full rounded-lg" />
         </div>
+        <Skeleton className="h-72 w-full rounded-lg" />
       </div>
-      <div className="mx-auto grid w-full max-w-6xl gap-4 px-5 py-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
+      <div className="grid w-full max-w-6xl gap-4 px-5 py-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div key={index} className="rounded-lg border border-border bg-surface p-5">
             <Skeleton className="size-9 rounded-lg" />

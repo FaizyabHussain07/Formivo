@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { AppError } from "@/lib/errors";
 import { withoutContext } from "@/lib/db/tenant";
 
@@ -83,7 +85,7 @@ export function usageWindowFor(
  * Reads through `workspace_entitlements`, which returns counts and plan fields
  * only, never tenant content.
  */
-export async function getWorkspaceEntitlements(
+export const getWorkspaceEntitlements = cache(async function getWorkspaceEntitlements(
   workspaceId: string,
 ): Promise<WorkspaceEntitlements> {
   const now = new Date();
@@ -145,7 +147,7 @@ export async function getWorkspaceEntitlements(
     canAcceptSubmission: monthlyUsage < plan.monthlyLeads,
     canExportSubmissions: plan.canExportSubmissions,
   };
-}
+});
 
 export async function assertCanCreateForm(workspaceId: string): Promise<WorkspaceEntitlements> {
   const entitlements = await getWorkspaceEntitlements(workspaceId);

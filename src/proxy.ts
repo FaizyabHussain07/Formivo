@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { auth } from "@/lib/auth/server";
-
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/forms",
@@ -18,10 +16,18 @@ const PROTECTED_PREFIXES = [
 const AUTH_PAGES = new Set(["/login", "/signup", "/forgot-password"]);
 
 /**
- * Optimistic navigation only. Real authorization happens server-side in
- * `requireDeveloper` / `requireClient` and in the database through RLS.
+ * Session cookie name set by Neon Managed Auth. The proxy only checks that this
+ * cookie exists; it never verifies it. Real authorization always runs server-side
+ * in `requireDeveloper` / `requireClient` and in the database through RLS.
+ *
+ * Keeping this file free of auth imports keeps the middleware bundle tiny and
+ * avoids an extra auth-host request on every protected navigation. Public pages
+ * do not match the matcher at all, so they never enter middleware.
  */
-export async function proxy(request: NextRequest) {
+const SESSION_COOKIE = "__Secure-neon-auth.session_token";
+
+/** Optimistic navigation only. */
+export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
@@ -30,13 +36,7 @@ export async function proxy(request: NextRequest) {
 
   if (!isProtected && !isAuthPage) return NextResponse.next();
 
-  let signedIn = false;
-  try {
-    const { data } = await auth.getSession();
-    signedIn = Boolean(data?.user);
-  } catch {
-    signedIn = false;
-  }
+  const signedIn = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (!signedIn && isProtected && !path.startsWith("/invite/")) {
     const loginUrl = new URL("/login", request.url);
@@ -53,6 +53,18 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|formivo-logo.png|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/dashboard/:path*",
+    "/forms/:path*",
+    "/submissions/:path*",
+    "/leads/:path*",
+    "/analytics/:path*",
+    "/clients/:path*",
+    "/billing/:path*",
+    "/settings/:path*",
+    "/client/:path*",
+    "/invite/:path*",
+    "/login",
+    "/signup",
+    "/forgot-password",
   ],
 };

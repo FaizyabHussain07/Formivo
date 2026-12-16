@@ -20,11 +20,6 @@ export function HomeHero() {
       />
       <Container className="relative pt-12 pb-12 sm:pt-16 sm:pb-16 lg:pt-20">
         <div className="animate-rise flex flex-col items-center gap-6 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-subtle/60 px-3.5 py-1.5 text-[12px] font-medium text-accent-hover backdrop-blur-sm">
-            <span className="live-dot" aria-hidden="true" />
-            Form backend for developers and agencies
-          </span>
-
           <h1
             id="hero-heading"
             className="max-w-5xl text-[clamp(2.35rem,6.4vw,4.6rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance text-foreground"
@@ -73,13 +68,7 @@ export function HomeHero() {
         </div>
 
         <div className="animate-rise relative mx-auto mt-10 w-full max-w-6xl sm:mt-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-6 bottom-6 rounded-[2rem] bg-accent/[0.06] blur-2xl sm:-inset-x-6"
-          />
-          <div className="relative">
-            <DashboardShowcase />
-          </div>
+          <DashboardShowcase />
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11.5px] text-foreground-muted">

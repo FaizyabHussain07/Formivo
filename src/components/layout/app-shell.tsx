@@ -3,9 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { NavGroup, NavItem } from "@/config/navigation";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
 
 import { Logo } from "./logo";
@@ -17,7 +15,6 @@ type AppShellProps = {
   nav: NavItem[];
   groups?: NavGroup[];
   navLabel: string;
-  contextLabel: string;
   homeHref: string;
   exactHrefs?: string[];
   footer?: ReactNode;
@@ -35,7 +32,6 @@ export function AppShell({
   nav,
   groups,
   navLabel,
-  contextLabel,
   homeHref,
   exactHrefs = [],
   footer,
@@ -55,16 +51,11 @@ export function AppShell({
       >
         <div
           className={cn(
-            "group/sidebar relative flex h-16 shrink-0 items-center gap-2 border-b border-border",
+            "group/sidebar relative flex h-16 shrink-0 items-center gap-3 border-b border-border",
             collapsed ? "justify-center px-2" : "px-4",
           )}
         >
           <Logo href={homeHref} compact={collapsed} />
-          {collapsed ? null : (
-            <Badge tone="accent" className="ml-auto">
-              {contextLabel}
-            </Badge>
-          )}
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
@@ -134,16 +125,14 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 overflow-visible border-b border-border bg-background/90 px-4 backdrop-blur lg:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Logo href={homeHref} />
-            <Badge className="hidden sm:inline-flex">{contextLabel}</Badge>
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <SidebarCollapsedContext.Provider value={false}>
               {footer ? <div className="min-w-0">{footer}</div> : null}
             </SidebarCollapsedContext.Provider>
-            <ThemeToggle />
             <MobileNav items={nav} groups={groups} label={navLabel} exactHrefs={exactHrefs} />
           </div>
         </header>

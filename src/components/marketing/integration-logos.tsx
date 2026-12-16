@@ -1,6 +1,20 @@
 import { ArrowUpRight, Globe } from "lucide-react";
 import Link from "next/link";
-import * as simpleIcons from "simple-icons";
+import {
+  siDjango,
+  siExpress,
+  siFlask,
+  siHtml5,
+  siJavascript,
+  siLaravel,
+  siNextdotjs,
+  siNodedotjs,
+  siNuxt,
+  siPhp,
+  siPython,
+  siReact,
+  siVuedotjs,
+} from "simple-icons";
 
 import { Reveal } from "@/components/marketing/reveal";
 import { SectionHeading } from "@/components/marketing/section-heading";
@@ -11,26 +25,21 @@ import { Container } from "@/components/ui/container";
  * (CC0). Names are always visible, so a missing glyph never hides what is supported.
  */
 const stacks = [
-  { name: "HTML", href: "/guides/html", icon: "siHtml5", color: "#E34F26" },
-  { name: "React", href: "/guides/react", icon: "siReact", color: "#087EA4" },
-  { name: "Next.js", href: "/guides/nextjs", icon: "siNextdotjs", color: "#0B1F1C" },
-  { name: "Vue", href: "/guides/vue", icon: "siVuedotjs", color: "#42B883" },
-  { name: "Nuxt", href: "/guides/nuxt", icon: "siNuxt", color: "#059669" },
-  { name: "JavaScript", href: "/guides/javascript", icon: "siJavascript", color: "#B58900" },
-  { name: "PHP", href: "/guides/php", icon: "siPhp", color: "#777BB4" },
-  { name: "Laravel", href: "/guides/laravel", icon: "siLaravel", color: "#FF2D20" },
-  { name: "Node.js", href: "/guides/node", icon: "siNodedotjs", color: "#5FA04E" },
-  { name: "Express", href: "/guides/express", icon: "siExpress", color: "#0B1F1C" },
-  { name: "Python", href: "/guides/python", icon: "siPython", color: "#3776AB" },
-  { name: "Django", href: "/guides/django", icon: "siDjango", color: "#092E20" },
-  { name: "Flask", href: "/guides/flask", icon: "siFlask", color: "#0B1F1C" },
+  { name: "HTML", href: "/guides/html", icon: siHtml5.path, color: "#E34F26" },
+  { name: "React", href: "/guides/react", icon: siReact.path, color: "#087EA4" },
+  { name: "Next.js", href: "/guides/nextjs", icon: siNextdotjs.path, color: "#0B1F1C" },
+  { name: "Vue", href: "/guides/vue", icon: siVuedotjs.path, color: "#42B883" },
+  { name: "Nuxt", href: "/guides/nuxt", icon: siNuxt.path, color: "#059669" },
+  { name: "JavaScript", href: "/guides/javascript", icon: siJavascript.path, color: "#B58900" },
+  { name: "PHP", href: "/guides/php", icon: siPhp.path, color: "#777BB4" },
+  { name: "Laravel", href: "/guides/laravel", icon: siLaravel.path, color: "#FF2D20" },
+  { name: "Node.js", href: "/guides/node", icon: siNodedotjs.path, color: "#5FA04E" },
+  { name: "Express", href: "/guides/express", icon: siExpress.path, color: "#0B1F1C" },
+  { name: "Python", href: "/guides/python", icon: siPython.path, color: "#3776AB" },
+  { name: "Django", href: "/guides/django", icon: siDjango.path, color: "#092E20" },
+  { name: "Flask", href: "/guides/flask", icon: siFlask.path, color: "#0B1F1C" },
   { name: "Static sites", href: "/guides/static", icon: null, color: "#0F766E" },
 ] as const;
-
-function brandPath(name: string): string | undefined {
-  const icon = (simpleIcons as unknown as Record<string, { path?: string } | undefined>)[name];
-  return typeof icon?.path === "string" ? icon.path : undefined;
-}
 
 export function IntegrationLogos() {
   return (
@@ -56,7 +65,7 @@ export function IntegrationLogos() {
         <Reveal delay={80}>
           <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4 lg:grid-cols-7">
             {stacks.map((stack) => {
-              const path = stack.icon ? brandPath(stack.icon) : undefined;
+              const path = stack.icon ?? undefined;
               return (
                 <li key={stack.name}>
                   <Link

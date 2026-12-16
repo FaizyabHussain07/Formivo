@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
 
 import { resolvePostAuthPath } from "@/lib/auth/landing";
-import { auth } from "@/lib/auth/server";
+import {
+  OAUTH_SESSION_VERIFIER_PARAM,
+  exchangeOAuthSession,
+  isGoogleAccount,
+} from "@/lib/auth/server";
+import { readAuthSession } from "@/lib/auth/session";
 import { ensureAccountForSession } from "@/lib/auth/viewer";
 import { markProviderVerified } from "@/lib/auth/verification";
 
@@ -23,6 +29,27 @@ function safeNext(value: string | null): string {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+
+  // The provider redirects here with a one-time verifier token. Exchange it for
+  // a session cookie before the normal account bootstrap runs on the next hop.
+  if (url.searchParams.has(OAUTH_SESSION_VERIFIER_PARAM)) {
+    let exchanged: Response;
+    try {
+      exchanged = await exchangeOAuthSession(request);
+    } catch {
+      redirect("/login?error=google_failed");
+    }
+    if (!exchanged.ok) redirect("/login?error=google_failed");
+
+    const clean = new URL(request.url);
+    clean.searchParams.delete(OAUTH_SESSION_VERIFIER_PARAM);
+    const response = NextResponse.redirect(clean, 303);
+    for (const cookie of exchanged.headers.getSetCookie()) {
+      response.headers.append("Set-Cookie", cookie);
+    }
+    return response;
+  }
+
   const next = safeNext(url.searchParams.get("next"));
 
   const bounced = url.searchParams.get("error");
@@ -37,7 +64,7 @@ export async function GET(request: Request) {
 
   let user: GoogleUser | null = null;
   try {
-    const { data } = await auth.getSession();
+    const data = await readAuthSession();
     const raw = data?.user;
     if (raw?.id && raw.email) {
       user = {
@@ -53,7 +80,11 @@ export async function GET(request: Request) {
 
   if (!user) redirect("/login?error=google_failed");
 
-  if (user.emailVerified) {
+  // A successful Google sign-in already proves the mailbox. Do not send this
+  // user to the email-code screen, even when the session payload does not carry
+  // an emailVerified flag.
+  const verifiedByGoogle = user.emailVerified || (await isGoogleAccount());
+  if (verifiedByGoogle) {
     await markProviderVerified(user.id);
   }
 
@@ -63,7 +94,7 @@ export async function GET(request: Request) {
     redirect("/login?error=account_setup");
   }
 
-  if (!user.emailVerified) {
+  if (!verifiedByGoogle) {
     redirect(
       `/verify?email=${encodeURIComponent(user.email)}&next=${encodeURIComponent(next)}&sent=login`,
     );

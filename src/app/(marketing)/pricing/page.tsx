@@ -183,16 +183,12 @@ export default function Page() {
       />
 
       <header className="flex flex-col items-center gap-4 text-center">
-        <span className="rounded-full border border-accent/25 bg-accent-subtle px-3 py-1 text-xs font-medium text-accent-hover">
-          Simple pricing
-        </span>
         <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-[42px] sm:leading-tight">
-          Pay for forms and submissions. Everything else is included.
+          Plans for one form or a full client roster.
         </h1>
         <p className="max-w-xl text-base text-foreground-secondary">
-          Every plan includes the same public endpoint, validation, spam controls and client access
-          model. Pay monthly or yearly in USD through Polar; yearly billing includes two months
-          free.
+          Start free. Upgrade for more forms, more submissions, and more client access. Prices are
+          in USD, billed through Polar. Cancel anytime.
         </p>
       </header>
 

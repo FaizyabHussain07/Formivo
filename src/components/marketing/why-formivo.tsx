@@ -77,59 +77,64 @@ export function WhyFormivo() {
         </Reveal>
 
         <Reveal delay={80}>
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th
-                    scope="col"
-                    className="w-[26%] px-4 py-4 text-[11px] font-semibold tracking-[0.12em] text-foreground-muted uppercase"
-                  >
-                    Capability
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-4 text-[12px] font-semibold text-foreground-secondary"
-                  >
-                    Form builder
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-4 text-[12px] font-semibold text-foreground-secondary"
-                  >
-                    Email forwarding
-                  </th>
-                  <th
-                    scope="col"
-                    className="relative bg-accent-subtle/40 px-4 py-4 text-[12px] font-semibold text-accent-hover"
-                  >
-                    Formivo
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.label} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="px-4 py-4 font-medium text-foreground">
-                      {row.label}
-                    </th>
-                    <td className="px-4 py-4 text-foreground-muted">{row.builder}</td>
-                    <td className="px-4 py-4 text-foreground-muted">{row.email}</td>
-                    <td
-                      className={cn(
-                        "bg-accent-subtle/25 px-4 py-4 text-foreground",
-                        row.formivoGood && "font-medium",
-                      )}
+          <div className="scroll-x-auto scrollbar-thin rounded-xl border border-border bg-surface">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th
+                      scope="col"
+                      className="w-[26%] px-4 py-4 text-[11px] font-semibold tracking-[0.12em] text-foreground-muted uppercase"
                     >
-                      <span className="flex items-start gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                        {row.formivo}
-                      </span>
-                    </td>
+                      Capability
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-4 text-[12px] font-semibold text-foreground-secondary"
+                    >
+                      Form builder
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-4 text-[12px] font-semibold text-foreground-secondary"
+                    >
+                      Email forwarding
+                    </th>
+                    <th
+                      scope="col"
+                      className="relative bg-accent-subtle/40 px-4 py-4 text-[12px] font-semibold text-accent-hover"
+                    >
+                      Formivo
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.label} className="border-b border-border last:border-b-0">
+                      <th scope="row" className="px-4 py-4 font-medium text-foreground">
+                        {row.label}
+                      </th>
+                      <td className="px-4 py-4 text-foreground-muted">{row.builder}</td>
+                      <td className="px-4 py-4 text-foreground-muted">{row.email}</td>
+                      <td
+                        className={cn(
+                          "bg-accent-subtle/25 px-4 py-4 text-foreground",
+                          row.formivoGood && "font-medium",
+                        )}
+                      >
+                        <span className="flex items-start gap-2">
+                          <Check
+                            className="mt-0.5 size-4 shrink-0 text-accent"
+                            aria-hidden="true"
+                          />
+                          {row.formivo}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </Reveal>
 

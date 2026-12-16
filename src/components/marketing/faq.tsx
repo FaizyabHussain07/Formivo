@@ -89,7 +89,7 @@ export const faqItems = [
   {
     question: "How is my account verified?",
     answer:
-      "Signing up emails a six-digit code, sent through Resend from the Formivo domain. The dashboard stays closed until that code is entered. Sign-in is email and password only; there is no social login.",
+      "Signing up emails a six-digit code, sent through Resend from the Formivo domain. The dashboard stays closed until that code is entered. You can sign in with email and password, or continue with Google.",
   },
   {
     question: "How do I contact support?",

@@ -20,7 +20,6 @@ async function DeveloperIdentity() {
       <AccountMenu
         name={developer.user.displayName}
         email={developer.user.email}
-        context={developer.workspace.name}
         profileHref="/settings#profile"
         settingsHref="/settings"
         billingHref="/billing"
@@ -35,7 +34,6 @@ export default function DeveloperLayout({ children }: LayoutProps<"/">) {
       nav={developerNav}
       groups={developerNavGroups}
       navLabel="Developer"
-      contextLabel="Dev"
       homeHref="/dashboard"
       primaryAction={
         <ButtonLink href="/forms/new" size="sm" className="w-full justify-center">
