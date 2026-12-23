@@ -1,7 +1,7 @@
 import "server-only";
 
 import { AppError, mapDatabaseError } from "@/lib/errors";
-import { withoutContext } from "@/lib/db/tenant";
+import { publicQuery } from "@/lib/db/http";
 import { isOriginAllowed } from "@/lib/forms/origins";
 import { planFor } from "@/lib/billing/plans";
 import { enqueueSubmissionNotifications } from "@/lib/notifications/service";
@@ -26,14 +26,11 @@ const ENTITLED_STATUSES = new Set(["active", "on_trial", "past_due", "cancelled"
 
 /** The form's intake policy. Public data only: no submissions, no other forms. */
 export async function getFormIntakePolicy(formId: string): Promise<IntakePolicy | null> {
-  const policy = await withoutContext(async (client) => {
-    const { rows } = await client.query<{ policy: IntakePolicy | null }>(
-      "select public.get_form_intake_policy($1) as policy",
-      [formId],
-    );
-    return rows[0]?.policy ?? null;
-  });
-  return policy;
+  const rows = await publicQuery<{ policy: IntakePolicy | null }>(
+    "select public.get_form_intake_policy($1) as policy",
+    [formId],
+  );
+  return rows[0]?.policy ?? null;
 }
 
 export type FormOriginPolicy = { allowedOrigins: string[]; status: string };
@@ -48,13 +45,7 @@ export async function getFormOriginPolicy(formId: string): Promise<FormOriginPol
 async function enforceRateLimit(bucket: string, limit: number, label: string): Promise<void> {
   const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
   try {
-    await withoutContext(async (client) => {
-      await client.query("select public.consume_rate_limit($1, $2, $3)", [
-        bucket,
-        windowStart,
-        limit,
-      ]);
-    });
+    await publicQuery("select public.consume_rate_limit($1, $2, $3)", [bucket, windowStart, limit]);
   } catch (error) {
     if (error instanceof Error && error.message.includes("RATE_LIMITED")) {
       // Operational signal only. No IPs, payloads or personal data.
@@ -73,13 +64,11 @@ async function claimIdempotency(
   requestHash: string,
 ): Promise<IdempotencyClaim> {
   const normalizedKey = key.trim().slice(0, 255);
-  const result = await withoutContext(async (client) => {
-    const { rows } = await client.query<{ result: { status: string; submission_id?: string } }>(
-      "select public.claim_idempotency($1, $2, $3) as result",
-      [formId, normalizedKey, requestHash],
-    );
-    return rows[0]?.result;
-  });
+  const rows = await publicQuery<{ result: { status: string; submission_id?: string } }>(
+    "select public.claim_idempotency($1, $2, $3) as result",
+    [formId, normalizedKey, requestHash],
+  );
+  const result = rows[0]?.result;
 
   if (result?.status === "replay" && result.submission_id) {
     return { kind: "replay", submissionId: result.submission_id };
@@ -165,33 +154,29 @@ export async function ingestSubmission(input: IngestInput): Promise<IngestResult
   }
 
   try {
-    const result = await withoutContext(async (client) => {
-      const { rows } = await client.query<{
-        result: { submission_id?: string; usage_count?: number; usage_limit?: number } | null;
-      }>("select public.record_submission($1, $2, $3, $4, $5, $6, $7, $8) as result", [
-        policy.form_id,
-        window.start,
-        window.end,
-        maxSubmissions,
-        JSON.stringify(payload.data),
-        input.sourceOrigin ?? null,
-        JSON.stringify(payload.metadata),
-        searchTextFor(payload.data),
-      ]);
-      return rows[0]?.result ?? null;
-    });
+    const recorded = await publicQuery<{
+      result: { submission_id?: string; usage_count?: number; usage_limit?: number } | null;
+    }>("select public.record_submission($1, $2, $3, $4, $5, $6, $7, $8) as result", [
+      policy.form_id,
+      window.start,
+      window.end,
+      maxSubmissions,
+      JSON.stringify(payload.data),
+      input.sourceOrigin ?? null,
+      JSON.stringify(payload.metadata),
+      searchTextFor(payload.data),
+    ]);
+    const result = recorded[0]?.result ?? null;
 
     const submissionId = result?.submission_id;
     if (!submissionId) throw new AppError("INTERNAL_ERROR");
 
     if (idempotencyKey) {
-      await withoutContext(async (client) => {
-        await client.query("select public.complete_idempotency($1, $2, $3)", [
-          policy.form_id,
-          idempotencyKey.trim().slice(0, 255),
-          submissionId,
-        ]);
-      });
+      await publicQuery("select public.complete_idempotency($1, $2, $3)", [
+        policy.form_id,
+        idempotencyKey.trim().slice(0, 255),
+        submissionId,
+      ]);
     }
 
     // Best effort, after the submission is committed. A notification failure must
@@ -206,12 +191,10 @@ export async function ingestSubmission(input: IngestInput): Promise<IngestResult
     };
   } catch (error) {
     if (idempotencyKey) {
-      await withoutContext(async (client) => {
-        await client.query("select public.release_idempotency($1, $2)", [
-          policy.form_id,
-          idempotencyKey.trim().slice(0, 255),
-        ]);
-      }).catch(() => undefined);
+      await publicQuery("select public.release_idempotency($1, $2)", [
+        policy.form_id,
+        idempotencyKey.trim().slice(0, 255),
+      ]).catch(() => undefined);
     }
     if (error instanceof AppError) throw error;
     throw mapDatabaseError(error instanceof Error ? error.message : "INTERNAL_ERROR");

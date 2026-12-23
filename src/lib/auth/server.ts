@@ -55,28 +55,6 @@ export async function exchangeOAuthSession(request: Request): Promise<Response> 
   });
 }
 
-/**
- * True when the current session has a linked Google account.
- *
- * Google has already verified the mailbox, so asking that user for a second
- * email code adds a step without adding proof. The provider check runs on the
- * server with the signed session cookie; the browser cannot claim it.
- */
-export async function isGoogleAccount(): Promise<boolean> {
-  try {
-    const { data, error } = await auth.listAccounts();
-    if (error || !Array.isArray(data)) return false;
-    return data.some(
-      (account) =>
-        typeof account === "object" &&
-        account !== null &&
-        (account as { providerId?: unknown }).providerId === "google",
-    );
-  } catch {
-    return false;
-  }
-}
-
 export type AuthUser = {
   id: string;
   email: string;

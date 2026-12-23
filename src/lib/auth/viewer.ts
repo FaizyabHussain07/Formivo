@@ -4,9 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { isGoogleAccount } from "@/lib/auth/server";
 import { readAuthSession } from "@/lib/auth/session";
-import { markProviderVerified } from "@/lib/auth/verification";
 import { getWorkspaceEntitlements, type WorkspaceEntitlements } from "@/lib/billing/entitlements";
 import type { PlanDefinition, PlanKey } from "@/lib/billing/plans";
 import { withoutContext, withTenant } from "@/lib/db/tenant";
@@ -77,21 +75,15 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const displayName = sessionUser.name?.trim() || email.split("@")[0] || "Developer";
 
   // Verification is our own record, so it is read from the database, not trusted
-  // from a mutable client claim.
-  let verified = await withoutContext(async (client) => {
+  // from a mutable client claim. A trusted Google sign-in writes that record
+  // through the `/auth/google` callback; other accounts write it after the code.
+  const verified = await withoutContext(async (client) => {
     const { rows } = await client.query<{ verified: boolean }>(
       "select public.is_email_verified($1) as verified",
       [sessionUser.id],
     );
     return rows[0]?.verified ?? false;
   });
-
-  // A Google account is already proven by the provider. Record that once so a
-  // returning Google user never sees the email-code screen.
-  if (!verified && (await isGoogleAccount())) {
-    await markProviderVerified(sessionUser.id);
-    verified = true;
-  }
 
   return { id: sessionUser.id, email, displayName, emailVerified: verified };
 });

@@ -2,14 +2,14 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
 import { resolvePostAuthPath } from "@/lib/auth/landing";
-import {
-  OAUTH_SESSION_VERIFIER_PARAM,
-  exchangeOAuthSession,
-  isGoogleAccount,
-} from "@/lib/auth/server";
+import { OAUTH_SESSION_VERIFIER_PARAM, exchangeOAuthSession } from "@/lib/auth/server";
 import { readAuthSession } from "@/lib/auth/session";
 import { ensureAccountForSession } from "@/lib/auth/viewer";
-import { markProviderVerified } from "@/lib/auth/verification";
+import {
+  isAccountVerified,
+  issueVerificationCode,
+  markProviderVerified,
+} from "@/lib/auth/verification";
 
 /**
  * Landing point after the Google consent screen.
@@ -80,23 +80,27 @@ export async function GET(request: Request) {
 
   if (!user) redirect("/login?error=google_failed");
 
-  // A successful Google sign-in already proves the mailbox. Do not send this
-  // user to the email-code screen, even when the session payload does not carry
-  // an emailVerified flag.
-  const verifiedByGoogle = user.emailVerified || (await isGoogleAccount());
-  if (verifiedByGoogle) {
-    await markProviderVerified(user.id);
-  }
-
   try {
     await ensureAccountForSession({ id: user.id, email: user.email, name: user.name ?? "" }, next);
   } catch {
     redirect("/login?error=account_setup");
   }
 
-  if (!verifiedByGoogle) {
+  // Trust only the provider's own `email_verified` claim, which the auth session
+  // reports as `emailVerified`. A Google profile that has not confirmed its mailbox
+  // goes through our email-code verification, just like an email/password account.
+  const trustedByGoogle = user.emailVerified;
+  if (trustedByGoogle) {
+    await markProviderVerified(user.id);
+  }
+
+  const verified = trustedByGoogle || (await isAccountVerified(user.id));
+  if (!verified) {
+    const issued = await issueVerificationCode({ id: user.id, email: user.email });
     redirect(
-      `/verify?email=${encodeURIComponent(user.email)}&next=${encodeURIComponent(next)}&sent=login`,
+      `/verify?email=${encodeURIComponent(user.email)}&next=${encodeURIComponent(next)}&sent=${
+        issued.sent ? "login" : issued.reason
+      }`,
     );
   }
 

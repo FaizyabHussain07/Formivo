@@ -1,5 +1,6 @@
 import "server-only";
 
+import { publicQuery } from "@/lib/db/http";
 import { withoutContext } from "@/lib/db/tenant";
 import { sendEmail } from "@/lib/email/resend";
 import { getPublicEnv } from "@/lib/env/public";
@@ -19,13 +20,11 @@ import { submissionNotificationEmail } from "./email-template";
  */
 export async function enqueueSubmissionNotifications(submissionId: string): Promise<number> {
   try {
-    return await withoutContext(async (client) => {
-      const { rows } = await client.query<{ count: number }>(
-        "select public.create_submission_notifications($1) as count",
-        [submissionId],
-      );
-      return Number(rows[0]?.count ?? 0);
-    });
+    const rows = await publicQuery<{ count: number }>(
+      "select public.create_submission_notifications($1) as count",
+      [submissionId],
+    );
+    return Number(rows[0]?.count ?? 0);
   } catch (error) {
     console.error(
       "[formivo] could not enqueue submission notifications:",
